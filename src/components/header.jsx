@@ -11,7 +11,7 @@ export default function Header() {
             Home
           </Link>
           <Link 
-            to="/products" 
+            to="/crop" 
             className='text-green-800 hover:text-green-600 font-medium transition-colors duration-200'
           >
             Products
