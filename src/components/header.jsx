@@ -37,6 +37,12 @@ export default function Header() {
             Products
           </Link>
           <Link 
+            to="/Awareness" 
+            className='text-green-800 hover:text-green-600 font-medium transition-colors duration-200'
+          >
+            Awareness
+          </Link>
+          <Link 
             to="/about" 
             className='text-green-800 hover:text-green-600 font-medium transition-colors duration-200'
           >
@@ -54,17 +60,23 @@ export default function Header() {
           >
             Cart
           </Link>
-          <Link 
-            to="/login" 
-            className='text-green-800 hover:text-green-600 font-medium transition-colors duration-200'
-          >
-            Login
-          </Link>
         </div>
         </div>
 
-        {/* Right side spacer for balance */}
-        <div className="flex items-center w-auto">
+        {/* Login and Signup Buttons */}
+        <div className="flex items-center space-x-4">
+          <Link 
+            to="/login" 
+            className='text-green-800 hover:text-green-600 font-medium transition-colors duration-200 px-4 py-2 border border-green-800 rounded-md hover:bg-green-50'
+          >
+            Login
+          </Link>
+          <Link 
+            to="/signup" 
+            className='bg-green-800 text-white hover:bg-green-700 font-medium transition-colors duration-200 px-4 py-2 rounded-md'
+          >
+            Sign Up
+          </Link>
         </div>
       </header>   
     </>
