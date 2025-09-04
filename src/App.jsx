@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import './App.css'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { Toaster } from 'react-hot-toast'
 import HomePage from './pages/home/homePage'
 
 function App() {
@@ -10,9 +11,12 @@ function App() {
     <>
       <BrowserRouter>
         <Routes>
-          <Route path='/*' element={<HomePage />} />
+          <Route path='/*'
+           element={<HomePage />} 
+           />
         </Routes>
       </BrowserRouter>
+      <Toaster position="top-right" />
     </>
   )
 }
