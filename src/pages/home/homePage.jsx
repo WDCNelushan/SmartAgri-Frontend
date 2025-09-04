@@ -3,6 +3,7 @@ import Header from "../../components/header";
 import { Link, Routes, Route } from 'react-router-dom';
 import { Leaf, ShoppingCart, Truck, Users } from 'lucide-react';
 import Crop from "./crop";
+import logoImg from '/Logo.png';
 
 export default function HomePage() {
   return (
@@ -19,11 +20,12 @@ export default function HomePage() {
               <section className="py-20 px-4">
                 <div className="max-w-6xl mx-auto text-center">
                   <div className="flex justify-center mb-6">
-                    <div className="w-16 h-16 bg-green-800 rounded-full flex items-center justify-center">
-                      <Leaf className="w-8 h-8 text-white" />
-                    </div>
+                    <img 
+                      src={logoImg} 
+                      alt="SmartAgri Logo" 
+                      className="w-60 h-60 object-contain"
+                    />
                   </div>
-                  <h1 className="text-5xl font-bold text-green-800 mb-4">SmartAgri</h1>
                   <p className="text-xl text-gray-600 mb-8 max-w-2xl mx-auto">
                     Your trusted partner in modern agricultural solutions. Quality products for sustainable farming.
                   </p>
