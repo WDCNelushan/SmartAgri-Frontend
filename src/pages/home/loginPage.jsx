@@ -58,7 +58,7 @@ export default function LoginPage() {
               }else if(userRole === 'agriOfficer'){
                 window.location.href = '/agriOfficer/dashboard';
               }else if(userRole === 'farmer'){
-                window.location.href = '/farmer';
+                window.location.href = '/farmer/OverView';
               }else if(userRole === 'buyer'){
                 window.location.href = '/';
               }else if(userRole === 'driver'){

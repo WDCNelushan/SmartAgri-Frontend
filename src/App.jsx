@@ -18,6 +18,7 @@ function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path = "/farmer/*" element = {<FarmerHomePage />} />
+          
         </Routes>
       </BrowserRouter>
       <Toaster position="top-right" />
