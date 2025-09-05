@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import Header from '../components/header';
-import Footer from '../components/footer';
-import SearchBar from '../components/SearchBar';
-import CategorySection from '../components/CategorySection';
-import ArticleCard from '../components/ArticleCard';
-import useVideos from '../hooks/useVideos.js';
-import useArticles from '../hooks/useArticles.js';
+import Header from '../../components/header.jsx';
+import Footer from '../../components/footer.jsx';
+import SearchBar from '../../components/SearchBar.jsx';
+import CategorySection from '../../components/CategorySection';
+import ArticleCard from '../../components/ArticleCard';
+import useVideos from '../../hooks/useVideos.js';
+import useArticles from '../../hooks/useArticles.js';
 
 export default function GovSupport(){
   const [searchTerm, setSearchTerm] = useState('');
@@ -24,6 +24,157 @@ export default function GovSupport(){
           duration: '15:30',
           views: '2.5K'
         },
+        {
+          id: 1,
+          title: 'Rice Cultivation Techniques',
+          description: 'Learn modern rice farming methods that increase yield and reduce water consumption.',
+          thumbnail: 'https://images.unsplash.com/photo-1590620240073-9d2bef0c4501',
+          duration: '15:30',
+          views: '2.5K'
+        },
+        {
+          id: 1,
+          title: 'Rice Cultivation Techniques',
+          description: 'Learn modern rice farming methods that increase yield and reduce water consumption.',
+          thumbnail: 'https://images.unsplash.com/photo-1590620240073-9d2bef0c4501',
+          duration: '15:30',
+          views: '2.5K'
+        },
+        {
+          id: 1,
+          title: 'Rice Cultivation Techniques',
+          description: 'Learn modern rice farming methods that increase yield and reduce water consumption.',
+          thumbnail: 'https://images.unsplash.com/photo-1590620240073-9d2bef0c4501',
+          duration: '15:30',
+          views: '2.5K'
+        },
+        {
+          id: 1,
+          title: 'Rice Cultivation Techniques',
+          description: 'Learn modern rice farming methods that increase yield and reduce water consumption.',
+          thumbnail: 'https://images.unsplash.com/photo-1590620240073-9d2bef0c4501',
+          duration: '15:30',
+          views: '2.5K'
+        },
+        {
+          id: 1,
+          title: 'Rice Cultivation Techniques',
+          description: 'Learn modern rice farming methods that increase yield and reduce water consumption.',
+          thumbnail: 'https://images.unsplash.com/photo-1590620240073-9d2bef0c4501',
+          duration: '15:30',
+          views: '2.5K'
+        }
+
+        // More videos...
+      ]
+    },
+    {
+      name: 'Crop Cultivation',
+      videos: [
+        {
+          id: 1,
+          title: 'Rice Cultivation Techniques',
+          description: 'Learn modern rice farming methods that increase yield and reduce water consumption.',
+          thumbnail: 'https://images.unsplash.com/photo-1590620240073-9d2bef0c4501',
+          duration: '15:30',
+          views: '2.5K'
+        },
+        {
+          id: 1,
+          title: 'Rice Cultivation Techniques',
+          description: 'Learn modern rice farming methods that increase yield and reduce water consumption.',
+          thumbnail: 'https://images.unsplash.com/photo-1590620240073-9d2bef0c4501',
+          duration: '15:30',
+          views: '2.5K'
+        },
+        {
+          id: 1,
+          title: 'Rice Cultivation Techniques',
+          description: 'Learn modern rice farming methods that increase yield and reduce water consumption.',
+          thumbnail: 'https://images.unsplash.com/photo-1590620240073-9d2bef0c4501',
+          duration: '15:30',
+          views: '2.5K'
+        },
+        {
+          id: 1,
+          title: 'Rice Cultivation Techniques',
+          description: 'Learn modern rice farming methods that increase yield and reduce water consumption.',
+          thumbnail: 'https://images.unsplash.com/photo-1590620240073-9d2bef0c4501',
+          duration: '15:30',
+          views: '2.5K'
+        },
+        {
+          id: 1,
+          title: 'Rice Cultivation Techniques',
+          description: 'Learn modern rice farming methods that increase yield and reduce water consumption.',
+          thumbnail: 'https://images.unsplash.com/photo-1590620240073-9d2bef0c4501',
+          duration: '15:30',
+          views: '2.5K'
+        },
+        {
+          id: 1,
+          title: 'Rice Cultivation Techniques',
+          description: 'Learn modern rice farming methods that increase yield and reduce water consumption.',
+          thumbnail: 'https://images.unsplash.com/photo-1590620240073-9d2bef0c4501',
+          duration: '15:30',
+          views: '2.5K'
+        }
+
+        // More videos...
+      ]
+    },
+    {
+      name: 'Crop Cultivation',
+      videos: [
+        {
+          id: 1,
+          title: 'Rice Cultivation Techniques',
+          description: 'Learn modern rice farming methods that increase yield and reduce water consumption.',
+          thumbnail: 'https://images.unsplash.com/photo-1590620240073-9d2bef0c4501',
+          duration: '15:30',
+          views: '2.5K'
+        },
+        {
+          id: 1,
+          title: 'Rice Cultivation Techniques',
+          description: 'Learn modern rice farming methods that increase yield and reduce water consumption.',
+          thumbnail: 'https://images.unsplash.com/photo-1590620240073-9d2bef0c4501',
+          duration: '15:30',
+          views: '2.5K'
+        },
+        {
+          id: 1,
+          title: 'Rice Cultivation Techniques',
+          description: 'Learn modern rice farming methods that increase yield and reduce water consumption.',
+          thumbnail: 'https://images.unsplash.com/photo-1590620240073-9d2bef0c4501',
+          duration: '15:30',
+          views: '2.5K'
+        },
+        {
+          id: 1,
+          title: 'Rice Cultivation Techniques',
+          description: 'Learn modern rice farming methods that increase yield and reduce water consumption.',
+          thumbnail: 'https://images.unsplash.com/photo-1590620240073-9d2bef0c4501',
+          duration: '15:30',
+          views: '2.5K'
+        },
+        {
+          id: 1,
+          title: 'Rice Cultivation Techniques',
+          description: 'Learn modern rice farming methods that increase yield and reduce water consumption.',
+          thumbnail: 'https://images.unsplash.com/photo-1590620240073-9d2bef0c4501',
+          duration: '15:30',
+          views: '2.5K'
+        },
+        {
+          id: 1,
+          title: 'Rice Cultivation Techniques',
+          description: 'Learn modern rice farming methods that increase yield and reduce water consumption.',
+          thumbnail: 'https://images.unsplash.com/photo-1590620240073-9d2bef0c4501',
+          duration: '15:30',
+          views: '2.5K'
+        }
+
         // More videos...
       ]
     },
@@ -31,6 +182,27 @@ export default function GovSupport(){
   ];
   
   const articles = [
+    {
+      id: 1,
+      title: 'PM-KISAN Scheme: Complete Guide for Farmers',
+      description: 'Learn how to enroll in the Pradhan Mantri Kisan Samman Nidhi scheme...',
+      author: 'Ministry of Agriculture',
+      date: 'Aug 15, 2023'
+    },
+    {
+      id: 1,
+      title: 'PM-KISAN Scheme: Complete Guide for Farmers',
+      description: 'Learn how to enroll in the Pradhan Mantri Kisan Samman Nidhi scheme...',
+      author: 'Ministry of Agriculture',
+      date: 'Aug 15, 2023'
+    },
+    {
+      id: 1,
+      title: 'PM-KISAN Scheme: Complete Guide for Farmers',
+      description: 'Learn how to enroll in the Pradhan Mantri Kisan Samman Nidhi scheme...',
+      author: 'Ministry of Agriculture',
+      date: 'Aug 15, 2023'
+    },
     {
       id: 1,
       title: 'PM-KISAN Scheme: Complete Guide for Farmers',
