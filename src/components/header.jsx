@@ -11,7 +11,7 @@ export default function Header() {
             <img 
               src={logoImg} 
               alt="SmartAgri Logo" 
-              className="h-12 w-auto object-contain"
+              className="h-16 w-auto object-contain ml-50"
               onError={(e) => {
                 console.log('Logo failed to load:', e.target.src);
                 e.target.style.display = 'none';
