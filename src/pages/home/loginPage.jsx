@@ -3,6 +3,7 @@ import axios from 'axios';
 import {toast} from 'react-hot-toast';
 import logoImg from '/Logo.png';
 
+
 export default function LoginPage() {
 
     const [email, setEmail] = useState('');
@@ -37,7 +38,7 @@ export default function LoginPage() {
         }
 
         try {
-            const res = await axios.post("http://localhost:5000/api/users/login", { 
+            const res = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/users/login`, { 
               email: email, 
               password: password 
             });
@@ -59,7 +60,7 @@ export default function LoginPage() {
               }else if(userRole === 'farmer'){
                 window.location.href = '/farmer';
               }else if(userRole === 'buyer'){
-                window.location.href = '/buyer/dashboard';
+                window.location.href = '/';
               }else if(userRole === 'driver'){
                 window.location.href = '/driver/dashboard';
               }else{
@@ -72,28 +73,41 @@ export default function LoginPage() {
 
         } catch (error) {
             console.error('Login error:', error);
-            toast.error('Login failed. Please try again.');
+            
+            // Handle different types of errors
+            if (error.response) {
+                // Server responded with error status (400, 401, 500, etc.)
+                const errorData = error.response.data;
+                const errorMessage = errorData.message || `Server error: ${error.response.status}`;
+                toast.error(errorMessage);
+                console.error('Server error details:', errorData);
+            } else if (error.request) {
+                // Request was made but no response received
+                toast.error('Unable to connect to server. Please check if the server is running.');
+                console.error('Network error:', error.request);
+            } else {
+                // Something else happened
+                toast.error('An unexpected error occurred. Please try again.');
+                console.error('Unexpected error:', error.message);
+            }
         }
     }
 
   return (
     <div className="min-h-screen w-full bg-green-50">
-      <header className="bg-white w-full h-[80px] relative flex items-center shadow-md px-4 lg:px-8">
-        <img 
-          src={logoImg} 
-          alt="SmartAgri Logo" 
-          className="h-18 w-auto object-contain ml-50"
-          onError={(e) => {
-            console.log('Logo failed to load:', e.target.src);
-            e.target.style.display = 'none';
-          }}
-          onLoad={() => console.log('Logo loaded successfully')}
-        />
-      </header>
-
-      <main className="flex items-center justify-center min-h-[calc(100vh-8rem)] p-4">
+      <main className="flex items-center justify-center min-h-screen p-4">
         <div className="w-full max-w-md bg-white rounded-xl shadow-lg p-8 border border-gray-200">
           <div className="text-center mb-6">
+            <img 
+              src={logoImg} 
+              alt="SmartAgri Logo" 
+              className="h-20 w-auto object-contain mx-auto mb-4"
+              onError={(e) => {
+                console.log('Logo failed to load:', e.target.src);
+                e.target.style.display = 'none';
+              }}
+              onLoad={() => console.log('Logo loaded successfully')}
+            />
             <h1 className="text-3xl font-bold text-gray-800">Log In to SmartAgri</h1>
           </div>
           <form onSubmit={login} className="space-y-5">
