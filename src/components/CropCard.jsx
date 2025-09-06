@@ -19,7 +19,7 @@ export default function CropCard(props) {
     };
 
     return (
-        <Link to={`/productInfo/${props.crops.cropID}`} className="group"> 
+        <Link to={`/cropOverView/${props.crops.cropID}`} className="group"> 
             <div className="bg-white rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden transform group-hover:-translate-y-2 border border-gray-100 m-4 max-w-sm mx-auto">
                 {/* Image Section */}
                 <div className="relative overflow-hidden">

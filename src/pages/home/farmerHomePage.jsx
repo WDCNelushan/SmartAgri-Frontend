@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, Routes, Route } from 'react-router-dom';
-import { Package, ShoppingCart, Users } from 'lucide-react';
+import { Package, ShoppingCart, Users, Home } from 'lucide-react';
 import ControllerPriceCrops from '../Farmer/ControllerPriceCrops';
 import OverView from '../Farmer/OverView';
 import CropList from '../Farmer/CropList';
@@ -45,6 +45,12 @@ export default function FarmerHomePage() {
                         <div className="text-green-200 text-xs font-semibold uppercase tracking-wider px-3 py-2">
                             Main Menu
                         </div>
+                        
+                        <Link to="/" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+                            <Home className="w-4 h-4 mr-3" />
+                            <span className="font-medium">Go to Home</span>
+                            <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
+                        </Link>
                         
                         <Link to="/Farmer/OverView" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
                             <span className="font-medium">Overview</span>
