@@ -16,7 +16,7 @@ export default function CropCard(props) {
     };
 
     return (
-        <div className="group"> 
+        <Link to={`/farmer/addCropForm/${controlPrice.ControlPriceID}`} state={{ controlPrice }} className="group"> 
             <div className="bg-white rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden transform group-hover:-translate-y-2 border border-gray-100 m-4 max-w-sm mx-auto">
                 {/* Image Section */}
                 <div className="relative overflow-hidden">
@@ -58,6 +58,6 @@ export default function CropCard(props) {
                     </div>
                 </div>
             </div>
-        </div>
+        </Link>
     );
 }

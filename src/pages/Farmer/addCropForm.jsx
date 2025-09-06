@@ -1,0 +1,312 @@
+import { useParams, useLocation, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import axios from 'axios';
+import toast from 'react-hot-toast';
+import { FileUploadToSupabase } from '../../utils/supabase';
+
+
+
+
+export default function AddCropForm() {
+    const { controlPriceId } = useParams();
+    const location = useLocation();
+    const navigate = useNavigate();
+    const controlPrice = location.state?.controlPrice;
+
+    // Form state variables
+    const [cropID, setCropID] = useState("");
+    const [name, setName] = useState(controlPrice?.ControlPriceCropName || "");
+    const [quantity, setQuantity] = useState("");
+    const [harvestDate, setHarvestDate] = useState("");
+    const [expectedPeriod, setExpectedPeriod] = useState("7");
+    const [isTransportProvided, setIsTransportProvided] = useState(false);
+    const [price, setPrice] = useState("");
+    const [mainImageFiles, setMainImageFiles] = useState([]);
+    const [additionalImageFiles, setAdditionalImageFiles] = useState([]);
+    const [description, setDescription] = useState("");
+    const [loading, setLoading] = useState(false);
+
+    // Validation function for price
+    const validatePrice = (priceValue) => {
+        const numPrice = parseFloat(priceValue);
+        const controlPriceValue = controlPrice?.ControlPrice || 0;
+        
+        if (numPrice >= controlPriceValue) {
+            return false;
+        }
+        return true;
+    };
+
+    async function handleSubmit() {
+        // Validation
+        if (!name || !quantity || !harvestDate || !price || !description) {
+            toast.error("Please fill in all required fields");
+            return;
+        }
+
+        if (!validatePrice(price)) {
+            toast.error(`Price must be lower than the control price of Rs. ${controlPrice?.ControlPrice?.toLocaleString()}`);
+            return;
+        }
+
+        if (parseFloat(quantity) <= 0) {
+            toast.error("Quantity must be greater than 0");
+            return;
+        }
+
+        if (parseFloat(expectedPeriod) <= 0) {
+            toast.error("Expected period must be greater than 0");
+            return;
+        }
+
+        setLoading(true);
+
+        try {
+            // Upload main images
+            const mainImagePromises = Array.from(mainImageFiles).map(file => FileUploadToSupabase(file));
+            const mainImageUrls = await Promise.all(mainImagePromises);
+
+            // Upload additional images
+            const additionalImagePromises = Array.from(additionalImageFiles).map(file => FileUploadToSupabase(file));
+            const additionalImageUrls = await Promise.all(additionalImagePromises);
+
+            const cropData = {
+                name: name,
+                quantity: parseFloat(quantity),
+                harvestDate: harvestDate,
+                expectedPeriod: parseInt(expectedPeriod),
+                isTransportProvided: isTransportProvided,
+                price: parseFloat(price),
+                ControlPrice: controlPrice?.ControlPrice || 0,
+                main_image: mainImageUrls,
+                additional_images: additionalImageUrls,
+                description: description
+            };
+
+            const token = localStorage.getItem("token");
+
+            await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/crops/`, cropData, {
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            });
+
+            toast.success('Crop added successfully!');
+            navigate("/farmer/CropList");
+
+        } catch (err) {
+            console.error('Error adding crop:', err);
+            const errorMessage = err.response?.data?.message || 'Failed to add crop';
+            toast.error(errorMessage);
+        } finally {
+            setLoading(false);
+        }
+    }
+
+    return (
+        <div className="p-4">
+            <div className="bg-white rounded-lg shadow-lg border max-w-4xl mx-auto">
+                <div className="bg-green-800 text-white p-4">
+                    <h1 className="text-2xl font-bold text-center">Add New Crop</h1>
+                    <p className="text-center mt-1">Fill in the details to add a new crop for sale</p>
+                </div>
+
+                {controlPrice && (
+                    <div className="bg-green-50 p-4 border-b">
+                        <h2 className="text-lg font-semibold text-green-800 mb-2">Based on Control Price:</h2>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                            <div>
+                                <span className="font-medium">Crop Name:</span> {controlPrice.ControlPriceCropName}
+                            </div>
+                            <div>
+                                <span className="font-medium">Control Price:</span> Rs. {controlPrice.ControlPrice?.toLocaleString()}
+                            </div>
+                            <div>
+                                <span className="font-medium">Control ID:</span> {controlPrice.ControlPriceID}
+                            </div>
+                        </div>
+                        <p className="text-green-700 text-sm mt-2">
+                            ⚠️ Your selling price must be lower than the control price
+                        </p>
+                    </div>
+                )}
+                
+                <div className="p-6">
+                    <form className="space-y-6">
+                        {/* Basic Information */}
+                        <div className="grid grid-cols-1 gap-4">
+                            <div>
+                                <label className="block text-sm font-medium mb-1" htmlFor="name">
+                                    Crop Name <span className="text-red-500">*</span>
+                                </label>
+                                <input 
+                                    type="text" 
+                                    id="name"
+                                    placeholder="Enter crop name"
+                                    value={name} 
+                                    onChange={(e) => setName(e.target.value)}
+                                    className="w-full p-3 border rounded-lg focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-200"
+                                />
+                            </div>
+                        </div>
+
+                        {/* Quantity and Dates */}
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label className="block text-sm font-medium mb-1" htmlFor="quantity">
+                                    Quantity (kg) <span className="text-red-500">*</span>
+                                </label>
+                                <input 
+                                    type="number" 
+                                    id="quantity"
+                                    placeholder="0"
+                                    min="0"
+                                    step="0.01"
+                                    value={quantity} 
+                                    onChange={(e) => setQuantity(e.target.value)}
+                                    className="w-full p-3 border rounded-lg focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-200"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-medium mb-1" htmlFor="harvestDate">
+                                    Harvest Date <span className="text-red-500">*</span>
+                                </label>
+                                <input 
+                                    type="date" 
+                                    id="harvestDate"
+                                    value={harvestDate} 
+                                    onChange={(e) => setHarvestDate(e.target.value)}
+                                    className="w-full p-3 border rounded-lg focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-200"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-medium mb-1" htmlFor="expectedPeriod">
+                                    Expected Period (days)
+                                </label>
+                                <input 
+                                    type="number" 
+                                    id="expectedPeriod"
+                                    placeholder="7"
+                                    min="1"
+                                    value={expectedPeriod} 
+                                    onChange={(e) => setExpectedPeriod(e.target.value)}
+                                    className="w-full p-3 border rounded-lg focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-200"
+                                />
+                            </div>
+                        </div>
+
+                        {/* Price */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-sm font-medium mb-1" htmlFor="price">
+                                    Selling Price (Rs.) <span className="text-red-500">*</span>
+                                </label>
+                                <input 
+                                    type="number" 
+                                    id="price"
+                                    placeholder="0.00"
+                                    max={controlPrice?.ControlPrice || 999999}
+                                    step="0.01"
+                                    value={price} 
+                                    onChange={(e) => {
+                                        setPrice(e.target.value);
+                                        if (e.target.value && !validatePrice(e.target.value)) {
+                                            e.target.style.borderColor = '#ef4444';
+                                        } else {
+                                            e.target.style.borderColor = '#d1d5db';
+                                        }
+                                    }}
+                                    className="w-full p-3 border rounded-lg focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-200"
+                                />
+                                {price && !validatePrice(price) && (
+                                    <p className="text-red-500 text-sm mt-1">
+                                        Price must be less than Rs. {controlPrice?.ControlPrice?.toLocaleString()}
+                                    </p>
+                                )}
+                            </div>
+
+                            <div className="flex items-center">
+                                <input 
+                                    type="checkbox" 
+                                    id="transport"
+                                    checked={isTransportProvided}
+                                    onChange={(e) => setIsTransportProvided(e.target.checked)}
+                                    className="h-4 w-4 text-green-600 focus:ring-green-500 border-gray-300 rounded"
+                                />
+                                <label htmlFor="transport" className="ml-2 block text-sm text-gray-900">
+                                    Transport Provided
+                                </label>
+                            </div>
+                        </div>
+
+                        {/* Images */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-sm font-medium mb-1" htmlFor="mainImages">
+                                    Main Images
+                                </label>
+                                <input 
+                                    type="file" 
+                                    id="mainImages"
+                                    onChange={(e) => setMainImageFiles(e.target.files)}
+                                    multiple
+                                    accept="image/*"
+                                    className="w-full p-3 border rounded-lg focus:outline-none focus:border-green-500"
+                                />
+                                <p className="text-xs text-gray-500 mt-1">Select main crop images</p>
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-medium mb-1" htmlFor="additionalImages">
+                                    Additional Images
+                                </label>
+                                <input 
+                                    type="file" 
+                                    id="additionalImages"
+                                    onChange={(e) => setAdditionalImageFiles(e.target.files)}
+                                    multiple
+                                    accept="image/*"
+                                    className="w-full p-3 border rounded-lg focus:outline-none focus:border-green-500"
+                                />
+                                <p className="text-xs text-gray-500 mt-1">Select additional crop images</p>
+                            </div>
+                        </div>
+
+                        {/* Description */}
+                        <div>
+                            <label className="block text-sm font-medium mb-1" htmlFor="description">
+                                Crop Description <span className="text-red-500">*</span>
+                            </label>
+                            <textarea 
+                                id="description"
+                                placeholder="Enter detailed crop description, quality, farming methods, etc..."
+                                rows="4"
+                                value={description} 
+                                onChange={(e) => setDescription(e.target.value)}
+                                className="w-full p-3 border rounded-lg focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-200"
+                            />
+                        </div>
+
+                        {/* Submit Button */}
+                        <div className="text-center pt-4">
+                            <button 
+                                type="button"
+                                onClick={handleSubmit}
+                                disabled={loading || (price && !validatePrice(price))}
+                                className={`px-8 py-3 rounded-lg font-medium transition-colors duration-200 ${
+                                    loading || (price && !validatePrice(price))
+                                        ? 'bg-gray-400 text-gray-200 cursor-not-allowed'
+                                        : 'bg-green-800 text-white hover:bg-green-700'
+                                }`}
+                            >
+                                {loading ? 'Adding Crop...' : 'Add Crop'}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    );
+}

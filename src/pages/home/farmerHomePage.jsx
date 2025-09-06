@@ -4,6 +4,8 @@ import { Package, ShoppingCart, Users, Home } from 'lucide-react';
 import ControllerPriceCrops from '../Farmer/ControllerPriceCrops';
 import OverView from '../Farmer/OverView';
 import CropList from '../Farmer/CropList';
+import AddCropForm from '../Farmer/addCropForm';
+import EditCropForm from '../Farmer/EditCropForm';
 
 
 export default function FarmerHomePage() {
@@ -91,6 +93,8 @@ export default function FarmerHomePage() {
                         <Route path="/OverView" element={<OverView/>} />
                         <Route path="/ControllerPriceCrops" element={<ControllerPriceCrops />} />
                         <Route path="/CropList" element={<CropList/>} />
+                        <Route path="/addCropForm/:controlPriceId" element={<AddCropForm />} />
+                        <Route path="/editCrop/:cropId" element={<EditCropForm />} />
                         <Route path="*" element={
                             <div className="bg-gray-100 p-6 rounded text-center">
                                 <h1 className="text-2xl font-bold mb-2">404 - Page Not Found</h1>
