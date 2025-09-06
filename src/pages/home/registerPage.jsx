@@ -201,27 +201,55 @@ export default function RegisterPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Role Selection */}
-            <div>
-              <label htmlFor="role" className="block text-sm font-medium text-gray-700 mb-1">
+            <div className="mb-6">
+              <label className="block text-sm font-semibold text-gray-700 mb-3">
                 I am a <span className="text-red-500">*</span>
               </label>
-              <select
-                id="role"
-                name="role"
-                value={formData.role}
-                onChange={handleInputChange}
-                className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 transition-all
-                  ${errors.role
-                    ? "border-red-500 focus:ring-red-200"
-                    : "border-gray-300 focus:ring-teal-200"
-                  }`}
-              >
-                <option value="farmer">Farmer</option>
-                <option value="buyer">Buyer</option>
-                <option value="driver">Driver</option>
-              </select>
+              <div className="bg-gray-100 p-1 rounded-xl shadow-inner">
+                <div className="grid grid-cols-3 gap-1">
+                  <button
+                    type="button"
+                    onClick={() => handleInputChange({ target: { name: 'role', value: 'farmer' } })}
+                    className={`px-4 py-3 rounded-lg font-semibold text-sm transition-all duration-300 transform hover:scale-105 flex items-center justify-center gap-2 ${
+                      formData.role === 'farmer'
+                        ? 'bg-green-600 text-white shadow-lg'
+                        : 'bg-white text-gray-600 hover:bg-green-50 hover:text-green-700'
+                    }`}
+                  >
+                    <span className="text-lg">🌾</span>
+                    Farmer
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleInputChange({ target: { name: 'role', value: 'buyer' } })}
+                    className={`px-4 py-3 rounded-lg font-semibold text-sm transition-all duration-300 transform hover:scale-105 flex items-center justify-center gap-2 ${
+                      formData.role === 'buyer'
+                        ? 'bg-blue-600 text-white shadow-lg'
+                        : 'bg-white text-gray-600 hover:bg-blue-50 hover:text-blue-700'
+                    }`}
+                  >
+                    <span className="text-lg">🛒</span>
+                    Buyer
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleInputChange({ target: { name: 'role', value: 'driver' } })}
+                    className={`px-4 py-3 rounded-lg font-semibold text-sm transition-all duration-300 transform hover:scale-105 flex items-center justify-center gap-2 ${
+                      formData.role === 'driver'
+                        ? 'bg-purple-600 text-white shadow-lg'
+                        : 'bg-white text-gray-600 hover:bg-purple-50 hover:text-purple-700'
+                    }`}
+                  >
+                    <span className="text-lg">🚛</span>
+                    Driver
+                  </button>
+                </div>
+              </div>
               {errors.role && (
-                <p className="text-red-500 text-xs mt-1">{errors.role}</p>
+                <p className="text-red-500 text-sm mt-2 flex items-center gap-1">
+                  <span className="text-xs">⚠️</span>
+                  {errors.role}
+                </p>
               )}
             </div>
 

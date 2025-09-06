@@ -2,6 +2,7 @@ import { useState } from 'react'
 import './App.css'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
+import { AuthProvider } from './context/AuthContext'
 import HomePage from './pages/home/homePage'
 import LoginPage from './pages/home/loginPage'
 import RegisterPage from './pages/home/registerPage'
@@ -12,15 +13,18 @@ function App() {
 
   return (
     <>
-      <BrowserRouter>
-        <Routes>
-          <Route path='/*' element={<HomePage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-          <Route path = "/farmer/*" element = {<FarmerHomePage />} />
-        </Routes>
-      </BrowserRouter>
-      <Toaster position="top-right" />
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path='/*' element={<HomePage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path = "/farmer/*" element = {<FarmerHomePage />} />
+            
+          </Routes>
+        </BrowserRouter>
+        <Toaster position="top-right" />
+      </AuthProvider>
     </>
   )
 }
