@@ -21,35 +21,7 @@ function App() {
 
   return (
     <>
-      <BrowserRouter>
-        <Routes>
-          <Route path='/*' element={<HomePage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-          <Route path = "/farmer/*" element = {<FarmerHomePage />} />
-
-          {/* About Us */}
-          <Route path="/about" element={<AboutUsPage />} />
-          <Route path="/aboutFarmer" element={<FarmerReviews />} />
-          {/* <Route path="/aboutDriver" element={<DriverReviews />} /> */}
-          <Route path="/aboutDash" element={<AboutUsDashboard />} />
-
-          {/* FAQ */}
-          {/* <Route path="/faq" element={<FAQView />} /> */}
-          {/* <Route path="/faqDash" element={<FAQDashboard />} /> */}
-          
-
-          {/* Contact Us */}
-          {/* <Route path="/contact" element={<ContactUsPage />} /> */}
-
-          {/* Ticketings */}
-          {/* <Route path="/ticket" element={<TicketsViews />} /> */}
-          
-          
-
-        </Routes>
-      </BrowserRouter>
-      <Toaster position="top-right" />
+      
     </>
   )
 }
