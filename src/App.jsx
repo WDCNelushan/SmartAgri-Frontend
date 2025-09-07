@@ -30,8 +30,8 @@ function App() {
             <Route path="/register" element={<RegisterPage />} />
             <Route path = "/farmer/*" element = {<FarmerHomePage />} />
             <Route path="/about" element={<AboutUsPage />} />
-            <Route path="/reviews" element={<FarmerReviews />} />
-            <Route path="/admin/aboutus" element={<AboutUsDashboard />} />
+            <Route path="/aboutFarmer" element={<FarmerReviews />} />
+            <Route path="/aboutDash" element={<AboutUsDashboard />} />
             
           </Routes>
         </BrowserRouter>

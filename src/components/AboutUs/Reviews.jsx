@@ -10,19 +10,17 @@ export default function Reviews() {
     userEmail: "",
     userRole: "",
     reviewText: "",
-    rating: 5,
+    rating: 0,
   });
   const [errors, setErrors] = useState({});
   const [showForm, setShowForm] = useState(false);
+  const [editingReview, setEditingReview] = useState(null); // stores review being edited
 
-  // Simulate logged-in user
   useEffect(() => {
-    setCurrentUser({
-      // _id: uuidv4(), // dummy ObjectId for testing
-      //name: "John Doe",
-      //email: "johndoe@example.com",
-      //role: "farmer",
-    });
+    const user = JSON.parse(localStorage.getItem("user"));
+    if (user) {
+      setCurrentUser(user);
+    }
   }, []);
 
   // Fetch reviews from backend
@@ -58,6 +56,32 @@ export default function Reviews() {
       ...prev,
       [id]: value,
     }));
+
+    // Live validation
+    setErrors((prev) => {
+      const newErrors = { ...prev };
+
+      if (id === "reviewText") {
+        if (!value.trim()) {
+          newErrors.reviewText = "Review cannot be empty.";
+        } else if (value.trim().length < 10) {
+          newErrors.reviewText = "Review must be at least 10 characters long.";
+        } else {
+          delete newErrors.reviewText;
+        }
+      }
+
+      if (id === "rating") {
+        const ratingValue = parseInt(value);
+        if (ratingValue < 1 || ratingValue > 5) {
+          newErrors.rating = "Rating must be between 1 and 5.";
+        } else {
+          delete newErrors.rating;
+        }
+      }
+
+      return newErrors;
+    });
   };
 
   // Validation
@@ -88,9 +112,16 @@ export default function Reviews() {
         targetType: "system",
       };
 
+      const token = localStorage.getItem("token"); // or however you store it
+
       const res = await axios.post(
-        "http://localhost:5000/api/reviews/target/system",
-        newReview
+        "http://localhost:5000/api/reviews",
+        newReview,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`, // or however you store it
+          },
+        }
       );
 
       // Add new review to UI
@@ -104,18 +135,78 @@ export default function Reviews() {
         userEmail: currentUser.email,
         userRole: currentUser.role,
         reviewText: "",
-        rating: 5,
+        rating: 0,
       });
       setErrors({});
       setShowForm(false);
       alert("✅ Thank you for your review!");
     } catch (error) {
-      console.error(error);
-      alert("❌ Error submitting review!");
+      // console.error(error);
+
+      // Check if backend sent a message
+      if (
+        error.response &&
+        error.response.data &&
+        error.response.data.message
+      ) {
+        alert(`❌ ${error.response.data.message}`); // Shows "You have already reviewed this target"
+      } else {
+        alert("❌ Error submitting review!");
+      }
     }
   };
 
-   const calculateAverage = () => {
+  // Handle Edit Review
+  const handleEditReview = async (reviewId, updatedData) => {
+    try {
+      const token = localStorage.getItem("token");
+      const res = await axios.put(
+        `http://localhost:5000/api/reviews/${reviewId}`,
+        updatedData,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      // Update review in UI
+      setReviews((prev) =>
+        prev.map((review) =>
+          review._id === reviewId ? { ...review, ...res.data.review } : review
+        )
+      );
+
+      setEditingReview(null); // exit edit mode
+      alert("✅ Review updated successfully!");
+    } catch (error) {
+      console.error("Edit error:", error);
+      alert(`❌ ${error.response?.data?.message || "Failed to update review"}`);
+    }
+  };
+
+  // Handle Delete Review
+  const handleDeleteReview = async (reviewId) => {
+    if (!window.confirm("Are you sure you want to delete this review?")) return;
+
+    try {
+      const token = localStorage.getItem("token");
+      await axios.delete(`http://localhost:5000/api/reviews/${reviewId}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      // Remove from UI
+      setReviews((prev) => prev.filter((review) => review._id !== reviewId));
+      alert("✅ Review deleted successfully!");
+    } catch (error) {
+      console.error("Delete error:", error);
+      alert(`❌ ${error.response?.data?.message || "Failed to delete review"}`);
+    }
+  };
+
+  const calculateAverage = () => {
     if (!reviews || reviews.length === 0) return 0;
     const sum = reviews.reduce((acc, review) => acc + review.rating, 0);
     return (sum / reviews.length).toFixed(1); // keep 1 decimal place
@@ -141,9 +232,6 @@ export default function Reviews() {
     }
     return stars;
   };
-
-  
-
 
   const getRoleIcon = (role) => {
     switch (role) {
@@ -335,7 +423,7 @@ export default function Reviews() {
                 placeholder="Share your experience with SmartAgri..."
                 className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 resize-none"
                 rows="4"
-                required
+                // required
               />
               {errors.reviewText && (
                 <p className="text-red-500 text-sm">{errors.reviewText}</p>
@@ -353,6 +441,7 @@ export default function Reviews() {
 
               <button
                 type="submit"
+                onClick={handleSubmit}
                 className="bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white px-8 py-3 rounded-xl font-semibold transition-all duration-200 transform hover:scale-105 shadow-lg"
                 disabled={Object.keys(errors).length > 0}
               >
@@ -360,6 +449,98 @@ export default function Reviews() {
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* Edit Review Form */}
+      {editingReview && currentUser && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-2xl shadow-xl p-8 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-2xl font-bold text-gray-800">
+                Edit Your Review
+              </h3>
+              <button
+                onClick={() => setEditingReview(null)}
+                className="text-gray-500 hover:text-gray-700 text-2xl"
+              >
+                &times;
+              </button>
+            </div>
+
+            <div className="mb-4 p-4 bg-yellow-50 rounded-lg">
+              <p className="text-sm text-yellow-800">
+                ⚠️ Note: Editing will update the "Edited on" date.
+              </p>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleEditReview(editingReview._id, {
+                  comment: editingReview.comment,
+                  rating: editingReview.rating,
+                });
+              }}
+              className="space-y-6"
+            >
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  Rating *
+                </label>
+                <select
+                  value={editingReview.rating}
+                  onChange={(e) =>
+                    setEditingReview({
+                      ...editingReview,
+                      rating: parseInt(e.target.value),
+                    })
+                  }
+                  className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-500"
+                >
+                  <option value="5">⭐⭐⭐⭐⭐ Excellent</option>
+                  <option value="4">⭐⭐⭐⭐ Very Good</option>
+                  <option value="3">⭐⭐⭐ Good</option>
+                  <option value="2">⭐⭐ Fair</option>
+                  <option value="1">⭐ Poor</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                  Your Review *
+                </label>
+                <textarea
+                  value={editingReview.comment}
+                  onChange={(e) =>
+                    setEditingReview({
+                      ...editingReview,
+                      comment: e.target.value,
+                    })
+                  }
+                  className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-500 resize-none"
+                  rows="4"
+                  required
+                />
+              </div>
+
+              <div className="flex justify-end space-x-4">
+                <button
+                  type="button"
+                  onClick={() => setEditingReview(null)}
+                  className="px-6 py-3 border border-gray-300 text-gray-700 rounded-xl font-medium hover:bg-gray-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="bg-gradient-to-r from-green-600 to-green-700 hover:from-blue-700 hover:to-blue-800 text-white px-8 py-3 rounded-xl font-semibold transition-all transform hover:scale-105"
+                >
+                  Save Changes
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
 
@@ -376,7 +557,7 @@ export default function Reviews() {
                 <div className="flex items-start justify-between mb-6">
                   <div className="flex items-center space-x-4">
                     <img
-                      src={review.reviewer?.profilePic}
+                      src={review.reviewer?.profilePic || "https://uxwing.com/wp-content/themes/uxwing/download/peoples-avatars/user-profile-icon.png"}
                       alt={review.reviewer?.name}
                       className="w-16 h-16 rounded-full object-cover ring-4 ring-green-100"
                     />
@@ -403,20 +584,24 @@ export default function Reviews() {
                       {renderStars(review.rating)}
                     </div>
 
-                     {/* Dates */}
-   <p className="text-xs text-gray-400 mt-2">
-    {review.updatedAt && review.updatedAt !== review.createdAt
-      ? `Edited on ${new Date(review.updatedAt).toLocaleDateString("en-US", {
-          year: "numeric",
-          month: "long",
-          day: "numeric",
-        })}`
-      : `Posted on ${new Date(review.createdAt).toLocaleDateString("en-US", {
-          year: "numeric",
-          month: "long",
-          day: "numeric",
-        })}`}
-  </p>
+                    {/* Dates */}
+                    <p className="text-xs text-gray-400 mt-2">
+                      {review.updatedAt && review.updatedAt !== review.createdAt
+                        ? `Edited on ${new Date(
+                            review.updatedAt
+                          ).toLocaleDateString("en-US", {
+                            year: "numeric",
+                            month: "long",
+                            day: "numeric",
+                          })}`
+                        : `Posted on ${new Date(
+                            review.createdAt
+                          ).toLocaleDateString("en-US", {
+                            year: "numeric",
+                            month: "long",
+                            day: "numeric",
+                          })}`}
+                    </p>
                     {/* <span className="text-sm text-gray-500">{review.date}</span> */}
                   </div>
                 </div>
@@ -440,19 +625,78 @@ export default function Reviews() {
                     <span className="text-sm text-gray-500">
                       {review.reviewer?.email || "No email"}
                     </span>
-                    <div className="flex items-center space-x-1 text-green-600">
-                      <svg
-                        className="w-4 h-4"
-                        fill="currentColor"
-                        viewBox="0 0 20 20"
-                      >
-                        <path
-                          fillRule="evenodd"
-                          d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                          clipRule="evenodd"
-                        />
-                      </svg>
-                      <span className="text-sm font-medium">Verified User</span>
+
+                    <div className="flex items-center space-x-3">
+                      {/* Verified Badge */}
+                      <div className="flex items-center space-x-1 text-green-600">
+                        <svg
+                          className="w-4 h-4"
+                          fill="currentColor"
+                          viewBox="0 0 20 20"
+                        >
+                          <path
+                            fillRule="evenodd"
+                            d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                            clipRule="evenodd"
+                          />
+                        </svg>
+                        <span className="text-sm font-medium">
+                          Verified User
+                        </span>
+                      </div>
+
+                      {/* DEBUG: Check ID types and values */}
+                      {(() => {
+                        const reviewId = review.reviewer?._id;
+                        const currentUserId = currentUser?._id;
+                        const isMatch =
+                          String(reviewId) === String(currentUserId);
+
+                        console.log("---------- DEBUG START ----------");
+                        console.log(
+                          "Review ID:",
+                          reviewId,
+                          "| Type:",
+                          typeof reviewId
+                        );
+                        console.log(
+                          "Current User ID:",
+                          currentUserId,
+                          "| Type:",
+                          typeof currentUserId
+                        );
+                        console.log("Are they equal? (stringified):", isMatch);
+                        console.log(
+                          "Raw comparison (reviewId === currentUserId):",
+                          reviewId === currentUserId
+                        );
+                        console.log("---------- DEBUG END ----------");
+
+                        return null; // Don't render anything, just log
+                      })()}
+
+                      {/* Edit & Delete Buttons (only for own reviews) */}
+                      {currentUser &&
+                        review.reviewer &&
+                        String(review.reviewer._id) ===
+                          String(currentUser.id) && (
+                          <div className="flex items-center space-x-2">
+                            <button
+                              onClick={() => setEditingReview(review)}
+                              className="text-blue-600 hover:text-blue-800 text-sm font-medium transition-colors"
+                              title="Edit Review"
+                            >
+                              ✏️ Edit
+                            </button>
+                            <button
+                              onClick={() => handleDeleteReview(review._id)}
+                              className="text-red-600 hover:text-red-800 text-sm font-medium transition-colors"
+                              title="Delete Review"
+                            >
+                              🗑️ Delete
+                            </button>
+                          </div>
+                        )}
                     </div>
                   </div>
                 </div>
@@ -466,9 +710,13 @@ export default function Reviews() {
       <div className="mt-16 bg-gradient-to-r from-green-50 to-green-100 rounded-2xl p-8">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 text-center">
           <div>
-            <div className="text-3xl font-bold text-green-700 mb-2">{average}</div>
+            <div className="text-3xl font-bold text-green-700 mb-2">
+              {average}
+            </div>
             <div className="text-sm text-gray-600">Average Rating</div>
-            <div className="flex justify-center mt-2">{renderStars(average)}</div>
+            <div className="flex justify-center mt-2">
+              {renderStars(average)}
+            </div>
           </div>
           <div>
             <div className="text-3xl font-bold text-green-700 mb-2">
