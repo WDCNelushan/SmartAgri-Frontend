@@ -6,7 +6,7 @@ import { mockReviewsData } from "../../components/AboutUs/ReviewsData";
 import FarmersReviews from "../../components/AboutUs/FarmersReviews";
 import DriversReviews from "../../components/AboutUs/DriversReviews";
 import SystemReviews from "../../components/AboutUs/SystemReviews";
-// import ReportGenerator from "../../components/AboutUs/ReportGenerator";
+import ReportGenerator from "../../components/AboutUs/ReportGenerator";
 import DeleteConfirmModal from "../../components/AboutUs/DeleteConfirmModal";
 import NotificationToast from "../../components/AboutUs/NotificationToast";
 
@@ -65,7 +65,7 @@ const AboutUsDashboard = () => {
               <Shield className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h1 className="text-3xl font-bold text-green-800">Admin Reviews Dashboard</h1>
+              <h1 className="text-3xl font-bold text-green-800">Reviews Dashboard</h1>
               <p className="text-gray-600">Manage and moderate user reviews across all platforms</p>
             </div>
           </div>
