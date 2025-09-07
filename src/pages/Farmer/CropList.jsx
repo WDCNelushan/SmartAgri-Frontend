@@ -18,15 +18,13 @@ export default function CropList() {
     const fetchCrops = async () => {
         try {
             const token = localStorage.getItem("token");
-            const response = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/crops/`, {
+            const response = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/crops/own`, {
                 headers: {
                     Authorization: `Bearer ${token}`
                 }
             });
             
-            // Filter crops to show only the current farmer's crops
-            // Since backend returns all crops, we need to filter by farmerId
-            // For now, we'll show all crops - you may want to add farmerId filtering in backend
+            // Now using the /own endpoint which returns only the authenticated farmer's crops
             setCrops(response.data.list || []);
             setLoading(false);
         } catch (error) {
