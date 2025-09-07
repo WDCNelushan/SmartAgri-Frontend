@@ -51,7 +51,7 @@ export default function CropCard(props) {
                                     <p className="font-semibold text-gray-800">LKR {props.crops.price.toLocaleString()}</p>
                                     {/* Control Price - smaller and secondary */}
                                     <p className="text-xs text-red-500">
-                                        Control: {props.crops.ControlPrice ? `LKR ${props.crops.ControlPrice.toLocaleString()}` : 'N/A'}
+                                        Control Price: {props.crops.ControlPrice ? `LKR ${props.crops.ControlPrice.toLocaleString()}` : 'N/A'}
                                     </p>
                                 </div>
                             )}
