@@ -9,10 +9,10 @@ export const supabase = createClient(supabaseUrl, supabaseKey);
 /**
  * Upload file to Supabase storage
  * @param {File} file - The file to upload
- * @param {string} bucket - The storage bucket name (default: 'crop-images')
+ * @param {string} bucket - The storage bucket name (default: 'Crops')
  * @returns {Promise<string>} - The public URL of the uploaded file
  */
-export async function FileUploadToSupabase(file, bucket = 'crop-images') {
+export async function FileUploadToSupabase(file, bucket = 'Crops') {
     try {
         // Generate unique filename
         const fileExt = file.name.split('.').pop();
@@ -42,10 +42,10 @@ export async function FileUploadToSupabase(file, bucket = 'crop-images') {
 /**
  * Delete file from Supabase storage
  * @param {string} filePath - The file path in storage
- * @param {string} bucket - The storage bucket name (default: 'crop-images')
+ * @param {string} bucket - The storage bucket name (default: 'Crops')
  * @returns {Promise<boolean>} - Success status
  */
-export async function deleteFileFromSupabase(filePath, bucket = 'crop-images') {
+export async function deleteFileFromSupabase(filePath, bucket = 'Crops') {
     try {
         const { error } = await supabase.storage
             .from(bucket)
