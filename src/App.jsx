@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import './App.css'
-import { BrowserRouter, Routes, Route} from 'react-router-dom'
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
 import { AuthProvider } from './context/AuthContext'
 import HomePage from './pages/home/homePage'
@@ -17,6 +17,7 @@ function App() {
 
   return (
     <>
+
       <AuthProvider>
         <BrowserRouter>
           <Routes>
@@ -33,6 +34,7 @@ function App() {
         </BrowserRouter>
         <Toaster position="top-right" />
       </AuthProvider>
+
     </>
   )
 }
