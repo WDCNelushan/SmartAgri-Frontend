@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Link, Routes, Route } from 'react-router-dom';
-import { Package, ShoppingCart, Users, Home } from 'lucide-react';
+import { Package, ShoppingCart, Users, Home, Star } from 'lucide-react';
 import ControllerPriceCrops from '../Farmer/ControllerPriceCrops';
 import OverView from '../Farmer/OverView';
 import CropList from '../Farmer/CropList';
 import AddCropForm from '../Farmer/addCropForm';
 import EditCropForm from '../Farmer/EditCropForm';
+import FarmerReviews from '../AboutUsPage/FarmerReviews';
 
 
 export default function FarmerHomePage() {
@@ -68,6 +69,12 @@ export default function FarmerHomePage() {
                             <span className="font-medium">Crop List</span>
                             <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
                         </Link>
+                        
+                        <Link to="/Farmer/Reviews" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+                           
+                            <span className="font-medium">Reviews</span>
+                            <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
+                        </Link>
                     </div>
                 </nav>
 
@@ -93,6 +100,7 @@ export default function FarmerHomePage() {
                         <Route path="/OverView" element={<OverView/>} />
                         <Route path="/ControllerPriceCrops" element={<ControllerPriceCrops />} />
                         <Route path="/CropList" element={<CropList/>} />
+                        <Route path="/Reviews" element={<FarmerReviews/>} />
                         <Route path="/addCropForm/:controlPriceId" element={<AddCropForm />} />
                         <Route path="/editCrop/:cropId" element={<EditCropForm />} />
                         <Route path="*" element={
