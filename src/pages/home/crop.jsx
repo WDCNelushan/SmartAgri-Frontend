@@ -15,7 +15,9 @@ export default function Crop() {
         if (loading === "loading" && !cropsLoaded) {
             axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/crops/`)
                 .then((res) => {
-                    setCropData(res.data.list);
+                    // Filter crops to only show approved ones
+                    const approvedCrops = res.data.list.filter(crop => crop.state === "Approv");
+                    setCropData(approvedCrops);
                     setLoading("loaded");
                     setCropsLoaded(true);
                 }).catch((err) => {
@@ -32,14 +34,18 @@ export default function Crop() {
         if (query === "") {
             axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/crops/`)
                 .then((res) => {
-                    setCropData(res.data.list);
+                    // Filter crops to only show approved ones
+                    const approvedCrops = res.data.list.filter(crop => crop.state === "Approv");
+                    setCropData(approvedCrops);
                     setLoading("loaded");
                     setCropsLoaded(true);
                 }).catch((err) => toast.error("Error fetching crop data"));
         } else {
             axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/crops/search/${query}`)
                 .then((res) => {
-                    setCropData(res.data.list);
+                    // Filter search results to only show approved crops
+                    const approvedCrops = res.data.list.filter(crop => crop.state === "Approv");
+                    setCropData(approvedCrops);
                     setLoading("loaded");
                     setCropsLoaded(true);
                 }).catch((err) => toast.error("Error fetching crop data"));
