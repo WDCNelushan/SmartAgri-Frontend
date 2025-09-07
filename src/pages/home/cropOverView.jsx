@@ -130,7 +130,7 @@ export default function CropOverView() {
         }
 
         // Simple buy now action without modal
-        toast.success(`${purchaseQuantity} kg of ${cropData.name} purchased for $${calculateTotalPrice()}!`);
+        toast.success(`${purchaseQuantity} kg of ${cropData.name} purchased for LKR ${calculateTotalPrice()}!`);
     };
 
     const handleToggleFavorite = () => {
@@ -147,7 +147,7 @@ export default function CropOverView() {
         if (navigator.share) {
             navigator.share({
                 title: cropData.name,
-                text: `Check out this ${cropData.name} for $${cropData.price}/kg`,
+                text: `Check out this ${cropData.name} for LKR ${cropData.price}/kg`,
                 url: window.location.href
             });
         } else {
@@ -309,12 +309,12 @@ export default function CropOverView() {
                                 {/* Price Section */}
                                 <div className="bg-green-50 p-4 rounded-lg border border-green-100">
                                     <div className="text-3xl font-bold text-green-800 mb-2">
-                                        ${cropData.price}.00
+                                        LKR {cropData.price}.00
                                         <span className="text-lg font-normal text-gray-600 ml-2">per kg</span>
                                     </div>
                                     {cropData.ControlPrice && cropData.ControlPrice !== cropData.price && (
                                         <div className="text-sm text-gray-600">
-                                            Control Price: ${cropData.ControlPrice}.00
+                                            Control Price: LKR {cropData.ControlPrice}.00
                                         </div>
                                     )}
                                 </div>
@@ -362,7 +362,7 @@ export default function CropOverView() {
                                                 </button>
                                             </div>
                                             <span className="text-lg font-semibold text-green-800">
-                                                Total: ${(cropData.price * purchaseQuantity).toFixed(2)}
+                                                Total: LKR {(cropData.price * purchaseQuantity).toFixed(2)}
                                             </span>
                                         </div>
 

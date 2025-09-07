@@ -211,7 +211,7 @@ export default function CropList() {
                                                 </div>
 
                                                 {/* Details Grid */}
-                                                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:w-96">
+                                                <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 lg:w-auto">
                                                     <div className="text-center">
                                                         <div className="flex items-center justify-center w-8 h-8 bg-blue-100 rounded-full mx-auto mb-1">
                                                             <Package className="w-4 h-4 text-blue-600" />
@@ -223,8 +223,15 @@ export default function CropList() {
                                                         <div className="flex items-center justify-center w-8 h-8 bg-green-100 rounded-full mx-auto mb-1">
                                                             <DollarSign className="w-4 h-4 text-green-600" />
                                                         </div>
-                                                        <p className="text-xs text-gray-500">Price</p>
-                                                        <p className="font-semibold text-sm">Rs. {crop.price?.toLocaleString()}</p>
+                                                        <p className="text-xs text-gray-500">Market Price</p>
+                                                        <p className="font-semibold text-sm">LKR {crop.price?.toLocaleString()}</p>
+                                                    </div>
+                                                    <div className="text-center">
+                                                        <div className="flex items-center justify-center w-8 h-8 bg-yellow-100 rounded-full mx-auto mb-1">
+                                                            <DollarSign className="w-4 h-4 text-yellow-600" />
+                                                        </div>
+                                                        <p className="text-xs text-gray-500">Control Price</p>
+                                                        <p className="font-semibold text-sm">LKR {crop.ControlPrice?.toLocaleString()}</p>
                                                     </div>
                                                     <div className="text-center">
                                                         <div className="flex items-center justify-center w-8 h-8 bg-purple-100 rounded-full mx-auto mb-1">

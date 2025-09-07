@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom";
-import { Calendar, Package, MapPin, CheckCircle, Clock, XCircle } from "lucide-react";
 
 export default function CropCard(props) {
     const getStateColor = (state) => {
@@ -12,9 +11,9 @@ export default function CropCard(props) {
 
     const getStateIcon = (state) => {
         switch(state) {
-            case 'Approv': return <CheckCircle className="w-4 h-4" />;
-            case 'reject': return <XCircle className="w-4 h-4" />;
-            default: return <Clock className="w-4 h-4" />;
+            case 'Approv': return '✓';
+            case 'reject': return '✗';
+            default: return '⏳';
         }
     };
 
@@ -36,36 +35,35 @@ export default function CropCard(props) {
                 </div>
 
                 {/* Content Section */}
-                <div className="p-2">
-                    <div className="mb-3">
-                        <h3 className="text-lg font-bold text-gray-800 mb-1 line-clamp-1">{props.crops.name}</h3>
-                    </div>
-
-                    <div className="space-y-2">
+                <div className="p-3">
+                    <div className="mb-2">
+                        <h3 className="text-lg font-bold text-gray-800 mb-2 line-clamp-1">{props.crops.name}</h3>
+                        
                         {/* Quantity */}
-                        <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
-                                <Package className="w-4 h-4 text-green-400" />
-                            </div>
-                            <div>
-                                <p className="text-sm text-gray-500">Quantity</p>
-                                <p className="font-semibold text-gray-800">{props.crops.quantity} units</p>
-                            </div>
-                        </div>
-                        {/* Expected Period */}
-                        {props.crops.expectedPeriod && (
-                            <div className="flex items-center gap-3">
-                                <div className="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center">
-                                    <Clock className="w-4 h-4 text-purple-600" />
-                                </div>
+                        <p className="text-sm text-gray-500 mb-1">Quantity: <span className="font-semibold text-gray-800">{props.crops.quantity} units</span></p>
+                        
+                        {/* Price and Expected Period - Horizontal Layout */}
+                        <div className="flex justify-between items-center">
+                            {/* Price */}
+                            {props.crops.price && (
                                 <div>
-                                    <p className="text-sm text-gray-500">Expected Period</p>
+                                    <p className="text-sm text-gray-500">Price</p>
+                                    <p className="font-semibold text-gray-800">LKR {props.crops.price.toLocaleString()}</p>
+                                    {/* Control Price - smaller and secondary */}
+                                    <p className="text-xs text-red-500">
+                                        Control: {props.crops.ControlPrice ? `LKR ${props.crops.ControlPrice.toLocaleString()}` : 'N/A'}
+                                    </p>
+                                </div>
+                            )}
+
+                            {/* Expected Period */}
+                            {props.crops.expectedPeriod && (
+                                <div className="text-right">
+                                    <p className="text-sm text-gray-500">Period</p>
                                     <p className="font-semibold text-gray-800">{props.crops.expectedPeriod} days</p>
                                 </div>
-                            </div>
-                        )}
-
-                      
+                            )}
+                        </div>
                     </div>
                 </div>
             </div>
