@@ -10,7 +10,7 @@ import FarmerHomePage from './pages/home/farmerHomePage'
 import AboutUsPage from "./pages/AboutUsPage/AboutUsPage";
 import FarmerReviews from "./pages/AboutUsPage/FarmerReviews";
 import AboutUsDashboard from "./pages/AboutUsPage/AboutUsDashboard";
-import GovSupport from './pages/home/gov_support'
+import GovSupport from './pages/awarenessPage/gov_support'
 
 function App() {
   const [count, setCount] = useState(0)
@@ -28,7 +28,7 @@ function App() {
             <Route path="/about" element={<AboutUsPage />} />
             <Route path="/reviews" element={<FarmerReviews />} />
             <Route path="/admin/aboutus" element={<AboutUsDashboard />} />
-            <Route path="/govsupport" element={<GovSupport />} />
+            <Route path="/awareness" element={<GovSupport />} />
             
           </Routes>
         </BrowserRouter>

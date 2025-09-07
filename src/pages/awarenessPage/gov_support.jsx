@@ -2,10 +2,10 @@ import { useState } from 'react';
 import Header from '../../components/header.jsx';
 import Footer from '../../components/footer.jsx';
 import SearchBar from '../../components/SearchBar.jsx';
-import CategorySection from '../../components/CategorySection';
-import ArticleCard from '../../components/ArticleCard';
-import useVideos from '../../hooks/useVideos.js';
-import useArticles from '../../hooks/useArticles.js';
+import CategorySection from '../../components/CategorySection.jsx';
+import ArticleCard from '../../components/ArticleCard.jsx';
+//import useVideos from '../../hooks/useVideos.js';
+//import useArticles from '../../hooks/useArticles.js';
 
 export default function GovSupport(){
   const [searchTerm, setSearchTerm] = useState('');
