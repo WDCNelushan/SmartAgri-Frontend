@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import axios from 'axios';
 import {toast} from 'react-hot-toast';
+import { useAuth } from '../../context/AuthContext';
 import logoImg from '/Logo.png';
 
 
@@ -10,6 +11,7 @@ export default function LoginPage() {
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [errors, setErrors] = useState({});
+    const { login } = useAuth();
 
     function validateForm() {
         const newErrors = {};
@@ -30,7 +32,7 @@ export default function LoginPage() {
         return Object.keys(newErrors).length === 0;
     }
 
-    async function login (e){
+    async function handleLogin (e){
         e.preventDefault();
 
         if (!validateForm()) {
@@ -47,10 +49,11 @@ export default function LoginPage() {
 
             if(data.success){
               toast.success('Login successful!');
-              localStorage.setItem('token', data.token);
+              
+              // Use the auth context login function
+              login(data.user, data.token);
 
               //Redirect based on role
-
               const userRole = data.user.role;
 
               if(userRole === 'admin'){
@@ -58,11 +61,11 @@ export default function LoginPage() {
               }else if(userRole === 'agriOfficer'){
                 window.location.href = '/agriOfficer/dashboard';
               }else if(userRole === 'farmer'){
-                window.location.href = '/farmer';
+                window.location.href = '/';
               }else if(userRole === 'buyer'){
                 window.location.href = '/';
               }else if(userRole === 'driver'){
-                window.location.href = '/driver/dashboard';
+                window.location.href = '/';
               }else{
                 window.location.href = '/';
               }
@@ -110,7 +113,7 @@ export default function LoginPage() {
             />
             <h1 className="text-3xl font-bold text-gray-800">Log In to SmartAgri</h1>
           </div>
-          <form onSubmit={login} className="space-y-5">
+          <form onSubmit={handleLogin} className="space-y-5">
             {/* Email Field */}
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
