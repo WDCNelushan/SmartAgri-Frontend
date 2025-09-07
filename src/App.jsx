@@ -28,6 +28,9 @@ function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path = "/farmer/*" element = {<FarmerHomePage />} />
+            <Route path="/about" element={<AboutUsPage />} />
+            <Route path="/reviews" element={<FarmerReviews />} />
+            <Route path="/admin/aboutus" element={<AboutUsDashboard />} />
             
           </Routes>
         </BrowserRouter>
