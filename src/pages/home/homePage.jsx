@@ -3,7 +3,7 @@ import Header from "../../components/header";
 import { Link, Routes, Route } from 'react-router-dom';
 import { Leaf, ShoppingCart, Truck, Users } from 'lucide-react';
 import Crop from "./crop";
-import { CropOverView } from "./cropOverView";
+import CropOverView from "./cropOverView";
 import logoImg from '/Logo.png';
 
 export default function HomePage() {

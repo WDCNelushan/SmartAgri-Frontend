@@ -7,6 +7,15 @@ import HomePage from './pages/home/homePage'
 import LoginPage from './pages/home/loginPage'
 import RegisterPage from './pages/home/registerPage'
 import FarmerHomePage from './pages/home/farmerHomePage'
+//Communication Management
+import AboutUsPage from "./pages/AboutUsPage/AboutUsPage";
+// import FAQView from "./pages/FAQ/FAQView";
+// import ContactUsPage from "./pages/ContactUs/ContactUsPage";
+import FarmerReviews from "./pages/AboutUsPage/FarmerReviews";
+// import DriverReviews from "./pages/AboutUsPage/DriverReviews";
+import AboutUsDashboard from "./pages/AboutUsPage/AboutUsDashboard";
+// import ContactUsDashboard from "./pages/ContactUs/ContactUsDashboard"
+// import TicketsViews from "./pages/Tickets/TicketsViews"
 
 function App() {
   const [count, setCount] = useState(0)
@@ -20,6 +29,9 @@ function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path = "/farmer/*" element = {<FarmerHomePage />} />
+            <Route path="/about" element={<AboutUsPage />} />
+            <Route path="/reviews" element={<FarmerReviews />} />
+            <Route path="/admin/aboutus" element={<AboutUsDashboard />} />
             
           </Routes>
         </BrowserRouter>

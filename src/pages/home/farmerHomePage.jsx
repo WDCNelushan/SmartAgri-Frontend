@@ -1,15 +1,18 @@
 import { useState } from 'react';
 import { Link, Routes, Route } from 'react-router-dom';
-import { Package, ShoppingCart, Users, Home } from 'lucide-react';
+import { Package, ShoppingCart, Users, Home, Star } from 'lucide-react';
 import ControllerPriceCrops from '../Farmer/ControllerPriceCrops';
 import OverView from '../Farmer/OverView';
 import CropList from '../Farmer/CropList';
 import AddCropForm from '../Farmer/addCropForm';
 import EditCropForm from '../Farmer/EditCropForm';
+import FarmerReviews from '../AboutUsPage/FarmerReviews';
+import { useAuth } from '../../context/AuthContext';
 
 
 export default function FarmerHomePage() {
-    const [user, setUser] = useState("farmer"); // Mock user state
+    const [userState, setUserState] = useState("farmer"); // Mock user state
+    const { user, isAuthenticated } = useAuth(); // Get actual logged user
 
     return (
        <div className="bg-gray-50 w-full h-screen flex">
@@ -35,8 +38,12 @@ export default function FarmerHomePage() {
                             <span className="text-white font-semibold text-sm">👤</span>
                         </div>
                         <div>
-                            <p className="text-white font-medium text-sm">John Farmer</p>
-                            <p className="text-green-200 text-xs">Active Session</p>
+                            <p className="text-white font-medium text-sm">
+                                {user?.name || user?.fullName || user?.username || 'Guest User'}
+                            </p>
+                            <p className="text-green-200 text-xs">
+                                {isAuthenticated ? 'Active Session' : 'Not Authenticated'}
+                            </p>
                         </div>
                     </div>
                 </div>
@@ -68,6 +75,12 @@ export default function FarmerHomePage() {
                             <span className="font-medium">Crop List</span>
                             <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
                         </Link>
+                        
+                        <Link to="/Farmer/Reviews" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+                           
+                            <span className="font-medium">Reviews</span>
+                            <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
+                        </Link>
                     </div>
                 </nav>
 
@@ -87,12 +100,13 @@ export default function FarmerHomePage() {
             <div className="flex-1 h-screen bg-white overflow-auto">
                 {/* Main Content Area */}
                 <div className="p-6">
-                    {user != null && 
+                    {isAuthenticated && 
                     
                     <Routes path="/*">
                         <Route path="/OverView" element={<OverView/>} />
                         <Route path="/ControllerPriceCrops" element={<ControllerPriceCrops />} />
                         <Route path="/CropList" element={<CropList/>} />
+                        <Route path="/Reviews" element={<FarmerReviews/>} />
                         <Route path="/addCropForm/:controlPriceId" element={<AddCropForm />} />
                         <Route path="/editCrop/:cropId" element={<EditCropForm />} />
                         <Route path="*" element={
