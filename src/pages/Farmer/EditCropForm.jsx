@@ -1,8 +1,7 @@
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
-import axios from 'axios';
 import toast from 'react-hot-toast';
-import { FileUploadToSupabase } from '../../utils/supabase';
+import { updateCropWithImages, getCropById, validateImageFiles } from '../../utils/azureBackendApi';
 
 
 
@@ -21,7 +20,7 @@ export default function EditCropForm() {
     const [expectedPeriod, setExpectedPeriod] = useState(cropData?.expectedPeriod || "7");
     const [isTransportProvided, setIsTransportProvided] = useState(cropData?.isTransportProvided || false);
     const [price, setPrice] = useState(cropData?.price || "");
-    const [mainImageFiles, setMainImageFiles] = useState([]);
+    const [mainImageFile, setMainImageFile] = useState(null);
     const [additionalImageFiles, setAdditionalImageFiles] = useState([]);
     const [description, setDescription] = useState(cropData?.description || "");
     const [loading, setLoading] = useState(false);
@@ -36,14 +35,7 @@ export default function EditCropForm() {
 
     const fetchCropData = async () => {
         try {
-            const token = localStorage.getItem("token");
-            const response = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/crops/${cropId}`, {
-                headers: {
-                    Authorization: `Bearer ${token}`
-                }
-            });
-            
-            const fetchedCrop = response.data.crop;
+            const fetchedCrop = await getCropById(cropId);
             setCrop(fetchedCrop);
             
             // Update form fields with fetched data
@@ -95,24 +87,26 @@ export default function EditCropForm() {
             return;
         }
 
+        // Validate image files if new ones are selected
+        if (mainImageFile) {
+            const mainImageValidation = validateImageFiles([mainImageFile], 1);
+            if (!mainImageValidation.isValid) {
+                toast.error(`Main image: ${mainImageValidation.errors.join(', ')}`);
+                return;
+            }
+        }
+
+        if (additionalImageFiles && additionalImageFiles.length > 0) {
+            const additionalImagesValidation = validateImageFiles(additionalImageFiles, 5);
+            if (!additionalImagesValidation.isValid) {
+                toast.error(`Additional images: ${additionalImagesValidation.errors.join(', ')}`);
+                return;
+            }
+        }
+
         setLoading(true);
 
         try {
-            let mainImageUrls = crop.main_image || [];
-            let additionalImageUrls = crop.additional_images || [];
-
-            // Upload new main images if selected
-            if (mainImageFiles.length > 0) {
-                const mainImagePromises = Array.from(mainImageFiles).map(file => FileUploadToSupabase(file));
-                mainImageUrls = await Promise.all(mainImagePromises);
-            }
-
-            // Upload new additional images if selected
-            if (additionalImageFiles.length > 0) {
-                const additionalImagePromises = Array.from(additionalImageFiles).map(file => FileUploadToSupabase(file));
-                additionalImageUrls = await Promise.all(additionalImagePromises);
-            }
-
             const updateData = {
                 name: name,
                 quantity: parseFloat(quantity),
@@ -121,26 +115,24 @@ export default function EditCropForm() {
                 isTransportProvided: isTransportProvided,
                 price: parseFloat(price),
                 ControlPrice: crop?.ControlPrice || 0,
-                main_image: mainImageUrls,
-                additional_images: additionalImageUrls,
                 description: description
             };
 
-            const token = localStorage.getItem("token");
-
-            await axios.put(`${import.meta.env.VITE_BACKEND_URL}/api/crops/${cropId}`, updateData, {
-                headers: {
-                    Authorization: `Bearer ${token}`
-                }
-            });
+            // Use the new Azure backend API
+            const response = await updateCropWithImages(
+                cropId,
+                updateData,
+                mainImageFile,
+                additionalImageFiles
+            );
 
             toast.success('Crop updated successfully!');
+            console.log('Crop updated:', response);
             navigate("/farmer/CropList");
 
         } catch (err) {
             console.error('Error updating crop:', err);
-            const errorMessage = err.response?.data?.message || 'Failed to update crop';
-            toast.error(errorMessage);
+            toast.error(err.message || 'Failed to update crop');
         } finally {
             setLoading(false);
         }
@@ -336,18 +328,22 @@ export default function EditCropForm() {
                         {/* New Images Upload */}
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                                <label className="block text-sm font-medium mb-1" htmlFor="mainImages">
-                                    Replace Main Images
+                                <label className="block text-sm font-medium mb-1" htmlFor="mainImage">
+                                    Replace Main Image
                                 </label>
                                 <input 
                                     type="file" 
-                                    id="mainImages"
-                                    onChange={(e) => setMainImageFiles(e.target.files)}
-                                    multiple
+                                    id="mainImage"
+                                    onChange={(e) => setMainImageFile(e.target.files[0] || null)}
                                     accept="image/*"
                                     className="w-full p-3 border rounded-lg focus:outline-none focus:border-green-500"
                                 />
-                                <p className="text-xs text-gray-500 mt-1">Select new main images (optional)</p>
+                                <p className="text-xs text-gray-500 mt-1">Select new main image (optional, max 5MB)</p>
+                                {mainImageFile && (
+                                    <p className="text-xs text-green-600 mt-1">
+                                        New file selected: {mainImageFile.name}
+                                    </p>
+                                )}
                             </div>
 
                             <div>
@@ -362,7 +358,12 @@ export default function EditCropForm() {
                                     accept="image/*"
                                     className="w-full p-3 border rounded-lg focus:outline-none focus:border-green-500"
                                 />
-                                <p className="text-xs text-gray-500 mt-1">Select new additional images (optional)</p>
+                                <p className="text-xs text-gray-500 mt-1">Select new additional images (optional, max 5 files, 5MB each)</p>
+                                {additionalImageFiles && additionalImageFiles.length > 0 && (
+                                    <p className="text-xs text-green-600 mt-1">
+                                        New files selected: {additionalImageFiles.length} file(s)
+                                    </p>
+                                )}
                             </div>
                         </div>
 

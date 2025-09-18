@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
-import axios from "axios";
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import { Edit, Trash2, Eye, Calendar, Package, DollarSign, CheckCircle, Clock, XCircle, Search, Filter, Leaf } from 'lucide-react';
+import { getOwnCrops, deleteCrop } from '../../utils/azureBackendApi';
 
 export default function CropList() {
     const [crops, setCrops] = useState([]);
@@ -17,15 +17,10 @@ export default function CropList() {
 
     const fetchCrops = async () => {
         try {
-            const token = localStorage.getItem("token");
-            const response = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/crops/own`, {
-                headers: {
-                    Authorization: `Bearer ${token}`
-                }
-            });
-            
-            // Now using the /own endpoint which returns only the authenticated farmer's crops
-            setCrops(response.data.list || []);
+            const cropsList = await getOwnCrops();
+            console.log('Fetched crops:', cropsList); // Debug log
+            console.log('First crop:', cropsList[0]); // Debug log for first crop
+            setCrops(cropsList);
             setLoading(false);
         } catch (error) {
             console.error('Error fetching crops:', error);
@@ -35,19 +30,14 @@ export default function CropList() {
     };
 
     const handleDelete = async (cropId) => {
-        if (window.confirm('Are you sure you want to delete this crop?')) {
+        if (window.confirm('Are you sure you want to delete this crop? This will also delete all associated images.')) {
             try {
-                const token = localStorage.getItem("token");
-                await axios.delete(`${import.meta.env.VITE_BACKEND_URL}/api/crops/${cropId}`, {
-                    headers: {
-                        Authorization: `Bearer ${token}`
-                    }
-                });
-                toast.success('Crop deleted successfully');
+                await deleteCrop(cropId);
+                toast.success('Crop and images deleted successfully');
                 fetchCrops(); // Refresh the list
             } catch (error) {
                 console.error('Error deleting crop:', error);
-                toast.error(error.response?.data?.message || 'Failed to delete crop');
+                toast.error(error.message || 'Failed to delete crop');
             }
         }
     };
@@ -119,6 +109,15 @@ export default function CropList() {
                         <div className="text-right">
                             <p className="text-2xl font-bold">{filteredCrops.length}</p>
                             <p className="text-green-100 text-sm">Total Crops</p>
+                            <button
+                                onClick={() => {
+                                    console.log('Current crops data:', crops);
+                                    fetchCrops();
+                                }}
+                                className="mt-2 px-3 py-1 bg-green-600 hover:bg-green-500 text-white text-xs rounded"
+                            >
+                                Debug Refresh
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -185,13 +184,25 @@ export default function CropList() {
                                         {/* Image */}
                                         <div className="lg:w-32 lg:h-32 w-full h-48 flex-shrink-0">
                                             <img
-                                                src={crop.main_image && crop.main_image.length > 0 ? crop.main_image[0] : '/placeholder-crop.jpg'}
+                                                src={crop.main_image || 'https://via.placeholder.com/300x300?text=No+Image'}
                                                 alt={crop.name}
                                                 className="w-full h-full object-cover rounded-lg"
                                                 onError={(e) => {
-                                                    e.target.src = '/placeholder-crop.jpg';
+                                                    console.log('Image failed to load:', crop.main_image); // Debug log
+                                                    e.target.src = 'https://via.placeholder.com/300x300?text=No+Image';
+                                                }}
+                                                onLoad={() => {
+                                                    console.log('Image loaded successfully:', crop.main_image); // Debug log
                                                 }}
                                             />
+                                            {/* Debug info */}
+                                            <div className="text-xs text-gray-500 mt-1 truncate bg-gray-100 p-1 rounded">
+                                                {crop.main_image ? (
+                                                    <span className="text-green-600">✓ Image URL: {crop.main_image.substring(0, 50)}...</span>
+                                                ) : (
+                                                    <span className="text-red-600">✗ No image</span>
+                                                )}
+                                            </div>
                                         </div>
 
                                         {/* Content */}

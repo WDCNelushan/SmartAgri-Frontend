@@ -1,10 +1,10 @@
-import axios from "axios";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import { Calendar, Package, DollarSign, Clock, Truck, FileText, User, Leaf, ShoppingCart, Plus, Minus, Heart, Share2, MapPin, Star } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import BuyerLoginModal from '../../components/BuyerLoginModal';
+import { getCropById } from '../../utils/azureBackendApi';
 
 export default function CropOverView() {
     const params = useParams();
@@ -20,22 +20,26 @@ export default function CropOverView() {
     const { user, isAuthenticated } = useAuth();
 
     useEffect(() => {
-        axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/crops/${paramsId}`)
-            .then((response) => {
-                console.log(response.data);
-                if (response.data?.crop) {
-                    setCropData(response.data.crop);
-                    setCurrentImage(response.data.crop.main_image?.[0] || null);
+        const fetchCropData = async () => {
+            try {
+                const crop = await getCropById(paramsId);
+                console.log('Fetched crop:', crop);
+                if (crop) {
+                    setCropData(crop);
+                    // main_image is now a single URL string, not an array
+                    setCurrentImage(crop.main_image || null);
                     setStatus("found");
                 } else {
                     setStatus("notfound");
                 }
-            })
-            .catch((error) => {
+            } catch (error) {
                 console.error("Error fetching crop data:", error);
                 setStatus("notfound");
                 toast.error("Failed to fetch crop details");
-            });
+            }
+        };
+
+        fetchCropData();
     }, [paramsId]);
 
     const formatDate = (dateString) => {
@@ -88,7 +92,7 @@ export default function CropOverView() {
             price: cropData.price,
             quantity: purchaseQuantity,
             farmerId: cropData.farmerId,
-            image: cropData.main_image?.[0] || '',
+            image: cropData.main_image || '',
             addedAt: new Date().toISOString()
         };
 
@@ -254,18 +258,18 @@ export default function CropOverView() {
                                 </div>
                                 
                                 {/* Additional Images Thumbnails */}
-                                {(cropData.main_image?.length > 0 || cropData.additional_images?.length > 0) && (
+                                {(cropData.main_image || (cropData.additional_images && cropData.additional_images.length > 0)) && (
                                     <div className="grid grid-cols-4 gap-2">
                                         {/* Main Image Thumbnail */}
-                                        {cropData.main_image && cropData.main_image.length > 0 && (
+                                        {cropData.main_image && (
                                             <div 
-                                                onClick={() => setCurrentImage(cropData.main_image[0])}
+                                                onClick={() => setCurrentImage(cropData.main_image)}
                                                 className={`aspect-square bg-gray-100 rounded border overflow-hidden cursor-pointer hover:opacity-75 transition-opacity duration-200 ${
-                                                    currentImage === cropData.main_image[0] ? 'border-green-500 border-2' : 'border-green-100'
+                                                    currentImage === cropData.main_image ? 'border-green-500 border-2' : 'border-green-100'
                                                 }`}
                                             >
                                                 <img 
-                                                    src={cropData.main_image[0]} 
+                                                    src={cropData.main_image} 
                                                     alt={`${cropData.name} main`}
                                                     className="w-full h-full object-cover"
                                                     onError={(e) => {
