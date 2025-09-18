@@ -3,6 +3,7 @@ import './App.css'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
 import { AuthProvider } from './context/AuthContext'
+import { CartProvider } from './context/CartContext'
 import HomePage from './pages/home/homePage'
 import LoginPage from './pages/home/loginPage'
 import RegisterPage from './pages/home/registerPage'
@@ -14,6 +15,7 @@ import AboutUsPage from "./pages/AboutUsPage/AboutUsPage";
 import FarmerReviews from "./pages/AboutUsPage/FarmerReviews";
 // import DriverReviews from "./pages/AboutUsPage/DriverReviews";
 import AboutUsDashboard from "./pages/AboutUsPage/AboutUsDashboard";
+import CropOverview from "./pages/home/cropOverView";
 // import ContactUsDashboard from "./pages/ContactUs/ContactUsDashboard"
 // import TicketsViews from "./pages/Tickets/TicketsViews"
 
@@ -23,19 +25,21 @@ function App() {
   return (
     <>
       <AuthProvider>
-        <BrowserRouter>
-          <Routes>
-            <Route path='/*' element={<HomePage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            <Route path = "/farmer/*" element = {<FarmerHomePage />} />
-            <Route path="/about" element={<AboutUsPage />} />
-            <Route path="/reviews" element={<FarmerReviews />} />
-            <Route path="/admin/aboutus" element={<AboutUsDashboard />} />
-            
-          </Routes>
-        </BrowserRouter>
-        <Toaster position="top-right" />
+        <CartProvider>
+          <BrowserRouter>
+            <Routes>
+              <Route path='/*' element={<HomePage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route path="/farmer/*" element={<FarmerHomePage />} />
+              <Route path="/about" element={<AboutUsPage />} />
+              <Route path="/reviews" element={<FarmerReviews />} />
+              <Route path="/admin/aboutus" element={<AboutUsDashboard />} />
+              <Route path="/crop/:cropId" element={<CropOverview />} />
+            </Routes>
+          </BrowserRouter>
+          <Toaster position="top-right" />
+        </CartProvider>
       </AuthProvider>
     </>
   )
