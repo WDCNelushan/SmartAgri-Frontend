@@ -4,7 +4,7 @@ import toast from "react-hot-toast";
 import { Calendar, Package, DollarSign, Clock, Truck, FileText, User, Leaf, ShoppingCart, Plus, Minus, Heart, Share2, MapPin, Star } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import BuyerLoginModal from '../../components/BuyerLoginModal';
-import { getCropById } from '../../utils/azureBackendApi';
+import { getCropById } from '../../utils/azureBackendForCropsApi';
 
 export default function CropOverView() {
     const params = useParams();

@@ -1,7 +1,7 @@
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
-import { createCropWithImages, validateImageFiles } from '../../utils/azureBackendApi';
+import { createCropWithImages, validateImageFiles } from '../../utils/azureBackendForCropsApi';
 
 
 

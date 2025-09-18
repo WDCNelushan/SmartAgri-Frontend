@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import { Edit, Trash2, Eye, Calendar, Package, DollarSign, CheckCircle, Clock, XCircle, Search, Filter, Leaf } from 'lucide-react';
-import { getOwnCrops, deleteCrop } from '../../utils/azureBackendApi';
+import { getOwnCrops, deleteCrop } from '../../utils/azureBackendForCropsApi';
 
 export default function CropList() {
     const [crops, setCrops] = useState([]);
