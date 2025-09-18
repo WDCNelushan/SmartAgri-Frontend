@@ -291,23 +291,23 @@ export default function EditCropForm() {
                         </div>
 
                         {/* Current Images Display */}
-                        {(crop.main_image?.length > 0 || crop.additional_images?.length > 0) && (
+                        {(crop.main_image || crop.additional_images?.length > 0) && (
                             <div className="border border-gray-200 rounded-lg p-4">
                                 <h3 className="text-sm font-medium text-gray-900 mb-3">Current Images</h3>
                                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                                    {crop.main_image?.map((imageUrl, index) => (
-                                        <div key={`main-${index}`} className="relative">
+                                    {crop.main_image && (
+                                        <div className="relative">
                                             <img
-                                                src={imageUrl}
-                                                alt={`Main ${index + 1}`}
+                                                src={crop.main_image}
+                                                alt="Main image"
                                                 className="w-full h-20 object-cover rounded-lg"
                                                 onError={(e) => {
-                                                    e.target.src = '/placeholder-crop.jpg';
+                                                    e.target.src = '/placeholder-crop.svg';
                                                 }}
                                             />
                                             <span className="absolute top-1 left-1 bg-blue-500 text-white text-xs px-1 rounded">Main</span>
                                         </div>
-                                    ))}
+                                    )}
                                     {crop.additional_images?.map((imageUrl, index) => (
                                         <div key={`additional-${index}`} className="relative">
                                             <img
@@ -315,7 +315,7 @@ export default function EditCropForm() {
                                                 alt={`Additional ${index + 1}`}
                                                 className="w-full h-20 object-cover rounded-lg"
                                                 onError={(e) => {
-                                                    e.target.src = '/placeholder-crop.jpg';
+                                                    e.target.src = '/placeholder-crop.svg';
                                                 }}
                                             />
                                             <span className="absolute top-1 left-1 bg-gray-500 text-white text-xs px-1 rounded">Add</span>

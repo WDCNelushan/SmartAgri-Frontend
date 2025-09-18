@@ -240,7 +240,7 @@ export default function CropOverView() {
                                             alt={cropData.name}
                                             className="w-full h-96 object-cover"
                                             onError={(e) => {
-                                                e.target.src = 'https://via.placeholder.com/400x400?text=Crop+Image';
+                                                e.target.src = '/placeholder-crop.svg';
                                             }}
                                         />
                                     ) : (
@@ -273,7 +273,7 @@ export default function CropOverView() {
                                                     alt={`${cropData.name} main`}
                                                     className="w-full h-full object-cover"
                                                     onError={(e) => {
-                                                        e.target.src = 'https://via.placeholder.com/100x100?text=Crop';
+                                                        e.target.src = '/placeholder-crop.svg';
                                                     }}
                                                 />
                                             </div>
@@ -292,7 +292,7 @@ export default function CropOverView() {
                                                     alt={`${cropData.name} ${index + 1}`}
                                                     className="w-full h-full object-cover"
                                                     onError={(e) => {
-                                                        e.target.src = 'https://via.placeholder.com/100x100?text=Crop';
+                                                        e.target.src = '/placeholder-crop.svg';
                                                     }}
                                                 />
                                             </div>

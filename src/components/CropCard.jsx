@@ -23,11 +23,11 @@ export default function CropCard(props) {
                 {/* Image Section */}
                 <div className="relative overflow-hidden">
                     <img
-                        src={props.crops.main_image || 'https://via.placeholder.com/400x300?text=Crop+Image'}
+                        src={props.crops.main_image || '/placeholder-crop.svg'}
                         alt={props.crops.name}
                         className="w-full h-40 object-cover transition-transform duration-300 group-hover:scale-110"
                         onError={(e) => {
-                            e.target.src = 'https://via.placeholder.com/400x300?text=Crop+Image';
+                            e.target.src = '/placeholder-crop.svg';
                         }}
                     />
                     

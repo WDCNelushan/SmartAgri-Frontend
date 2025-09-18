@@ -184,12 +184,12 @@ export default function CropList() {
                                         {/* Image */}
                                         <div className="lg:w-32 lg:h-32 w-full h-48 flex-shrink-0">
                                             <img
-                                                src={crop.main_image || 'https://via.placeholder.com/300x300?text=No+Image'}
+                                                src={crop.main_image || '/placeholder-crop.svg'}
                                                 alt={crop.name}
                                                 className="w-full h-full object-cover rounded-lg"
                                                 onError={(e) => {
                                                     console.log('Image failed to load:', crop.main_image); // Debug log
-                                                    e.target.src = 'https://via.placeholder.com/300x300?text=No+Image';
+                                                    e.target.src = '/placeholder-crop.svg';
                                                 }}
                                                 onLoad={() => {
                                                     console.log('Image loaded successfully:', crop.main_image); // Debug log
