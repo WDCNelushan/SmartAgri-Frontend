@@ -5,6 +5,8 @@ import { Toaster } from 'react-hot-toast'
 import { AuthProvider } from './context/AuthContext'
 import HomePage from './pages/home/homePage'
 import LoginPage from './pages/home/loginPage'
+import ForgotPasswordPage from './pages/home/forgetPasswordPage'
+import ResetPasswordPage from './pages/home/resetPasswordPage'
 import RegisterPage from './pages/home/registerPage'
 import FarmerHomePage from './pages/home/farmerHomePage'
 import AboutUsPage from "./pages/AboutUsPage/AboutUsPage";
@@ -23,6 +25,8 @@ function App() {
           <Routes>
             <Route path='/*' element={<HomePage />} />
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path = "/farmer/*" element = {<FarmerHomePage />} />
             <Route path="/about" element={<AboutUsPage />} />
