@@ -14,7 +14,9 @@ import FarmerReviews from "./pages/AboutUsPage/FarmerReviews";
 import BuyerHomePage from './pages/home/buyerHomePage';
 import AboutUsDashboard from "./pages/AboutUsPage/AboutUsDashboard";
 import ProfilePage from './pages/home/profilePage';
+import EditProfilePage from './pages/home/egitProfilePage';
 import GovSupport from './pages/home/gov_support'
+import DriverHomePage from './pages/home/driverHomePage'
 
 function App() {
   const [count, setCount] = useState(0)
@@ -32,7 +34,9 @@ function App() {
             <Route path="/register" element={<RegisterPage />} />
             <Route path = "/farmer/*" element = {<FarmerHomePage />} />
             <Route path = "/buyer/*" element = {<BuyerHomePage />} />
+            <Route path = "/driver/*" element = {<DriverHomePage />} />
             <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/profile/edit" element={<EditProfilePage />} />
             <Route path="/about" element={<AboutUsPage />} />
             <Route path="/reviews" element={<FarmerReviews />} />
             <Route path="/admin/aboutus" element={<AboutUsDashboard />} />

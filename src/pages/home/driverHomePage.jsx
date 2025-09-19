@@ -1,0 +1,129 @@
+import { useState } from 'react';
+import { Link, Routes, Route } from 'react-router-dom';
+import { Package, ShoppingCart, Users, Home, Star } from 'lucide-react';
+import OverView from '../driver/Overview';
+import AvailabelJobs from '../driver/availableJobs';
+import { useAuth } from '../../context/AuthContext';
+
+export default function DriverHomePage() {
+    const [userState, setUserState] = useState("driver"); // Mock user state
+    const { user, isAuthenticated } = useAuth(); // Get actual logged user
+
+    return (
+        <div className="bg-gray-50 w-full h-screen flex">
+        {/* Sidebar */}
+        <div className="w-64 h-screen bg-green-800 text-white shadow-2xl border-r border-green-700">
+            
+            {/* Logo */}
+            <div className="px-6 py-6 border-b border-green-700 bg-gradient-to-r from-green-800 to-green-700">
+            <div className="flex items-center space-x-3">
+                <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-green-600 rounded-lg flex items-center justify-center shadow-lg">
+                <span className="text-white font-bold text-lg">🛒</span>
+                </div>
+                <div>
+                <h2 className="text-xl font-bold text-white">SmartAgri</h2>
+                <p className="text-green-200 text-sm font-medium">Driver Dashboard</p>
+                </div>
+            </div>
+            </div>
+
+            {/* User Profile */}
+            <div className="px-6 py-4 border-b border-green-700 bg-green-700/50">
+            <div className="flex items-center space-x-3">
+                <div className="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center">
+                <span className="text-white font-semibold text-sm">👤</span>
+                </div>
+                <div>
+                <p className="text-white font-medium text-sm">
+                    {user?.name || 'Guest Buyer'}
+                </p>
+                <p className="text-green-200 text-xs">
+                    {isAuthenticated ? 'Active Session' : 'Not Authenticated'}
+                </p>
+                </div>
+            </div>
+            </div>
+
+            {/* Navigation Menu */}
+            <nav className="px-4 py-6 flex-1">
+            <div className="space-y-2">
+                <div className="text-green-200 text-xs font-semibold uppercase tracking-wider px-3 py-2">
+                Main Menu
+                </div>
+
+                <Link to="/" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+                <Home className="w-4 h-4 mr-3" />
+                <span className="font-medium">Go to Home</span>
+                <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
+                </Link>
+
+                <Link to="/Driver/OverView" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+                <span className="font-medium">Overview</span>
+                <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
+                </Link>
+
+                <Link to="/Driver/AvailableJobs" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+                <Package className="w-4 h-4 mr-3" />
+                <span className="font-medium">Available Jobs</span>
+                <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
+                </Link>
+
+                {/*<Link to="/Buyer/OrderList" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+                <ShoppingCart className="w-4 h-4 mr-3" />
+                <span className="font-medium">My Orders</span>
+                <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
+                </Link>
+
+                <Link to="/Buyer/AwarenessHub" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+                <BookOpen className="w-4 h-4 mr-3" />
+                <span className="font-medium">Awareness Hub</span>
+                <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
+                </Link>
+
+                <Link to="/Buyer/Reviews" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+                <Star className="w-4 h-4 mr-3" />
+                <span className="font-medium">SubmiReview</span>
+                <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
+                </Link>*/}
+            </div>
+            </nav>
+
+            {/* Footer */}
+            <div className="px-6 py-4 border-t border-green-700 bg-green-700/50">
+            <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+                <span className="text-green-200 text-xs">System Active</span>
+                </div>
+                <button className="text-green-200 hover:text-white transition-colors duration-200">
+                <span className="text-sm">⚙️</span>
+                </button>
+            </div>
+            </div>
+        </div>
+
+        {/* Main Content */}
+        <div className="flex-1 h-screen bg-white overflow-auto">
+            <div className="p-6">
+                {isAuthenticated && 
+
+                <Routes path="/*">
+                    <Route path="/OverView" element={<OverView />} />
+                    <Route path="/AvailableJobs" element={<AvailabelJobs />} />
+                    {/*<Route path="/OrderList" element={<OrderList />} />
+                    <Route path="/OrderDetails/:id" element={<OrderDetails />} />
+                    <Route path="/Reviews" element={<ReviewFarmerForm />} />
+                    <Route path="/AwarenessHub" element={<AwarenessHub />} />*/}
+                    <Route path="*" element={
+                        <div className="bg-gray-100 p-6 rounded text-center">
+                            <h1 className="text-2xl font-bold mb-2">404 - Page Not Found</h1>
+                            <p className="text-gray-600">The page you're looking for doesn't exist</p>
+                        </div>
+                    } />
+                </Routes>
+                }
+            </div>
+        </div>
+    </div>
+    )
+}
