@@ -36,7 +36,7 @@ function App() {
             <Route path="/about" element={<AboutUsPage />} />
             <Route path="/reviews" element={<FarmerReviews />} />
             <Route path="/admin/aboutus" element={<AboutUsDashboard />} />
-            <Route path="/" element={<GovSupport />} />
+            <Route path="/Awareness" element={<GovSupport />} />
             
           </Routes>
         </BrowserRouter>
