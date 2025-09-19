@@ -113,16 +113,25 @@ const OrderForm = ({ cropId, cropName, stockLevel, price, onOrderComplete }) => 
         throw new Error('User must be logged in to place an order');
       }
 
+      // Log the cropId for debugging
+      console.log('CropId received:', cropId);
+
       const orderData = {
         email: formData.email,
         address: formData.address,
         phone: formData.phone,
+        status: 'Pending',
+        farmerId: cropId.split('-')[0], // Extract farmerId from cropId
         orderedItems: [{
           cropId: cropId,
+          cropName: cropName,
           quantity: formData.quantity,
           price: price
         }]
       };
+
+      // Log the complete order data for debugging
+      console.log('Submitting order data:', orderData);
 
       // Get the token from localStorage
       const token = localStorage.getItem('token');

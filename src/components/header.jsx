@@ -27,7 +27,7 @@ export default function Header() {
       case 'agriOfficer':
         return '/agriOfficer/dashboard';
       case 'driver':
-        return '/driver/dashboard';
+        return '/driver';
       default:
         return '/';
     }
