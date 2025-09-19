@@ -17,6 +17,8 @@ export default function Header() {
     switch (user.role) {
       case 'farmer':
         return '/farmer/OverView';
+      case 'buyer':
+        return '/buyer/OverView';
       case 'admin':
         return '/admin/dashboard';
       case 'agriOfficer':

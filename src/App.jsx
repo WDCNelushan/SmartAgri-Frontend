@@ -11,7 +11,9 @@ import RegisterPage from './pages/home/registerPage'
 import FarmerHomePage from './pages/home/farmerHomePage'
 import AboutUsPage from "./pages/AboutUsPage/AboutUsPage";
 import FarmerReviews from "./pages/AboutUsPage/FarmerReviews";
+import BuyerHomePage from './pages/home/buyerHomePage';
 import AboutUsDashboard from "./pages/AboutUsPage/AboutUsDashboard";
+import ProfilePage from './pages/home/profilePage';
 import GovSupport from './pages/home/gov_support'
 
 function App() {
@@ -29,6 +31,8 @@ function App() {
             <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path = "/farmer/*" element = {<FarmerHomePage />} />
+            <Route path = "/buyer/*" element = {<BuyerHomePage />} />
+            <Route path="/profile" element={<ProfilePage />} />
             <Route path="/about" element={<AboutUsPage />} />
             <Route path="/reviews" element={<FarmerReviews />} />
             <Route path="/admin/aboutus" element={<AboutUsDashboard />} />
