@@ -45,6 +45,7 @@ export default function Reviews() {
         userName: currentUser.name,
         userEmail: currentUser.email,
         userRole: currentUser.role,
+        profilePic: currentUser.profilePic,
       }));
     }
   }, [currentUser]);
@@ -102,6 +103,7 @@ export default function Reviews() {
   // Submit review
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     if (!validateForm()) return;
 
     try {
@@ -141,7 +143,7 @@ export default function Reviews() {
       setShowForm(false);
       alert("✅ Thank you for your review!");
     } catch (error) {
-      // console.error(error);
+      //  console.error(error);
 
       // Check if backend sent a message
       if (
@@ -301,12 +303,24 @@ export default function Reviews() {
         </p>
 
         {currentUser && (
+          <>
           <button
             onClick={() => setShowForm(!showForm)}
             className="bg-gradient-to-r from-green-600 to-green-700 text-white px-8 py-3 rounded-full font-semibold hover:from-green-700 hover:to-green-800 transition-all duration-200 transform hover:scale-105 shadow-lg"
           >
             {showForm ? "Cancel" : "Share Your Experience"}
           </button>
+
+          {/*Reviews Farmers & Drivers*/}
+          {currentUser.role === "buyer" && (
+            <button
+            onClick={() => window.location.href = "/aboutTargets"} // or use navigate if using React Router
+          className="ml-4 bg-gradient-to-r from-green-600 to-green-700 text-white px-8 py-3 rounded-full font-semibold hover:from-green-700 hover:to-green-800 transition-all duration-200 transform hover:scale-105 shadow-lg"
+        >
+          Review Farmers & Drivers
+        </button>
+          )}
+          </>
         )}
       </div>
 
@@ -547,162 +561,180 @@ export default function Reviews() {
       {/* Display reviews */}
       <div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          {reviews.map((review, index) => (
-            <div
-              key={index}
-              className="bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden group"
-            >
-              <div className="p-8">
-                {/* Header */}
-                <div className="flex items-start justify-between mb-6">
-                  <div className="flex items-center space-x-4">
-                    <img
-                      src={review.reviewer?.profilePic || "https://uxwing.com/wp-content/themes/uxwing/download/peoples-avatars/user-profile-icon.png"}
-                      alt={review.reviewer?.name}
-                      className="w-16 h-16 rounded-full object-cover ring-4 ring-green-100"
-                    />
-                    <div>
-                      <h5 className="font-bold text-lg text-gray-800">
-                        {review.reviewer?.name || "Anonymous"}
-                      </h5>
-                      <div className="flex items-center space-x-2 mt-1">
-                        {getRoleIcon(review.reviewer?.role)}
-                        <span
-                          className={`px-3 py-1 rounded-full text-xs font-semibold ${getRoleBadgeColor(
-                            review.reviewer?.role
-                          )}`}
-                        >
-                          {review.reviewer?.role.charAt(0).toUpperCase() +
-                            review.reviewer?.role.slice(1)}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
+          {reviews.map(
+            (review, index) => (
+              console.log(`Review #${index} reviewer:`, review.reviewer),
+              console.log(`Profile pic value:`, review.reviewer?.profilePic),
+              (
+                // ... rest of your JSX
 
-                  <div className="text-right">
-                    <div className="flex space-x-1 mb-2">
-                      {renderStars(review.rating)}
-                    </div>
+                <div
+                  key={index}
+                  className="bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden group"
+                >
+                  <div className="p-8">
+                    {/* Header */}
+                    <div className="flex items-start justify-between mb-6">
+                      <div className="flex items-center space-x-4">
+                        <img
+                          src={review.reviewer?.profilePic }
+                          alt={review.reviewer?.name || "User"}
+                          className="w-16 h-16 rounded-full object-cover ring-4 ring-green-100"
+                          onError={(e) => {
+    e.target.src = "/placeholder-avatar.png"; // fallback if image fails
+  }}
+                        />
+                         
 
-                    {/* Dates */}
-                    <p className="text-xs text-gray-400 mt-2">
-                      {review.updatedAt && review.updatedAt !== review.createdAt
-                        ? `Edited on ${new Date(
-                            review.updatedAt
-                          ).toLocaleDateString("en-US", {
-                            year: "numeric",
-                            month: "long",
-                            day: "numeric",
-                          })}`
-                        : `Posted on ${new Date(
-                            review.createdAt
-                          ).toLocaleDateString("en-US", {
-                            year: "numeric",
-                            month: "long",
-                            day: "numeric",
-                          })}`}
-                    </p>
-                    {/* <span className="text-sm text-gray-500">{review.date}</span> */}
-                  </div>
-                </div>
-
-                {/* Review Text */}
-                <div className="relative">
-                  <div className="absolute top-0 left-0 text-6xl text-green-100 font-serif leading-none">
-                    "
-                  </div>
-                  <p className="text-gray-700 leading-relaxed pl-8 italic">
-                    {review.comment}
-                  </p>
-                  <div className="absolute bottom-0 right-0 text-6xl text-green-100 font-serif leading-none transform rotate-180">
-                    "
-                  </div>
-                </div>
-
-                {/* Footer */}
-                <div className="mt-6 pt-4 border-t border-gray-100">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-500">
-                      {review.reviewer?.email || "No email"}
-                    </span>
-
-                    <div className="flex items-center space-x-3">
-                      {/* Verified Badge */}
-                      <div className="flex items-center space-x-1 text-green-600">
-                        <svg
-                          className="w-4 h-4"
-                          fill="currentColor"
-                          viewBox="0 0 20 20"
-                        >
-                          <path
-                            fillRule="evenodd"
-                            d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                            clipRule="evenodd"
-                          />
-                        </svg>
-                        <span className="text-sm font-medium">
-                          Verified User
-                        </span>
-                      </div>
-
-                      {/* DEBUG: Check ID types and values */}
-                      {(() => {
-                        const reviewId = review.reviewer?._id;
-                        const currentUserId = currentUser?._id;
-                        const isMatch =
-                          String(reviewId) === String(currentUserId);
-
-                        console.log("---------- DEBUG START ----------");
-                        console.log(
-                          "Review ID:",
-                          reviewId,
-                          "| Type:",
-                          typeof reviewId
-                        );
-                        console.log(
-                          "Current User ID:",
-                          currentUserId,
-                          "| Type:",
-                          typeof currentUserId
-                        );
-                        console.log("Are they equal? (stringified):", isMatch);
-                        console.log(
-                          "Raw comparison (reviewId === currentUserId):",
-                          reviewId === currentUserId
-                        );
-                        console.log("---------- DEBUG END ----------");
-
-                        return null; // Don't render anything, just log
-                      })()}
-
-                      {/* Edit & Delete Buttons (only for own reviews) */}
-                      {currentUser &&
-                        review.reviewer &&
-                        String(review.reviewer._id) ===
-                          String(currentUser.id) && (
-                          <div className="flex items-center space-x-2">
-                            <button
-                              onClick={() => setEditingReview(review)}
-                              className="text-blue-600 hover:text-blue-800 text-sm font-medium transition-colors"
-                              title="Edit Review"
+                        {/* /> */}
+                        <div>
+                          <h5 className="font-bold text-lg text-gray-800">
+                            {review.reviewer?.name || "Anonymous"}
+                          </h5>
+                          <div className="flex items-center space-x-2 mt-1">
+                            {getRoleIcon(review.reviewer?.role)}
+                            <span
+                              className={`px-3 py-1 rounded-full text-xs font-semibold ${getRoleBadgeColor(
+                                review.reviewer?.role
+                              )}`}
                             >
-                              ✏️ Edit
-                            </button>
-                            <button
-                              onClick={() => handleDeleteReview(review._id)}
-                              className="text-red-600 hover:text-red-800 text-sm font-medium transition-colors"
-                              title="Delete Review"
-                            >
-                              🗑️ Delete
-                            </button>
+                              {review.reviewer?.role.charAt(0).toUpperCase() +
+                                review.reviewer?.role.slice(1)}
+                            </span>
                           </div>
-                        )}
+                        </div>
+                      </div>
+
+                      <div className="text-right">
+                        <div className="flex space-x-1 mb-2">
+                          {renderStars(review.rating)}
+                        </div>
+
+                        {/* Dates */}
+                        <p className="text-xs text-gray-400 mt-2">
+                          {review.updatedAt &&
+                          review.updatedAt !== review.createdAt
+                            ? `Edited on ${new Date(
+                                review.updatedAt
+                              ).toLocaleDateString("en-US", {
+                                year: "numeric",
+                                month: "long",
+                                day: "numeric",
+                              })}`
+                            : `Posted on ${new Date(
+                                review.createdAt
+                              ).toLocaleDateString("en-US", {
+                                year: "numeric",
+                                month: "long",
+                                day: "numeric",
+                              })}`}
+                        </p>
+                        {/* <span className="text-sm text-gray-500">{review.date}</span> */}
+                      </div>
+                    </div>
+
+                    {/* Review Text */}
+                    <div className="relative">
+                      <div className="absolute top-0 left-0 text-6xl text-green-100 font-serif leading-none">
+                        "
+                      </div>
+                      <p className="text-gray-700 leading-relaxed pl-8 italic">
+                        {review.comment}
+                      </p>
+                      <div className="absolute bottom-0 right-0 text-6xl text-green-100 font-serif leading-none transform rotate-180">
+                        "
+                      </div>
+                    </div>
+
+                    {/* Footer */}
+                    <div className="mt-6 pt-4 border-t border-gray-100">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-gray-500">
+                          {review.reviewer?.email || "No email"}
+                        </span>
+
+                        <div className="flex items-center space-x-3">
+                          {/* Verified Badge */}
+                          <div className="flex items-center space-x-1 text-green-600">
+                            <svg
+                              className="w-4 h-4"
+                              fill="currentColor"
+                              viewBox="0 0 20 20"
+                            >
+                              <path
+                                fillRule="evenodd"
+                                d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                                clipRule="evenodd"
+                              />
+                            </svg>
+                            <span className="text-sm font-medium">
+                              Verified User
+                            </span>
+                          </div>
+
+                          {/* DEBUG: Check ID types and values */}
+                          {(() => {
+                            const reviewId = review.reviewer?._id;
+                            const currentUserId = currentUser?._id;
+                            const isMatch =
+                              String(reviewId) === String(currentUserId);
+
+                            console.log("---------- DEBUG START ----------");
+                            console.log(
+                              "Review ID:",
+                              reviewId,
+                              "| Type:",
+                              typeof reviewId
+                            );
+                            console.log(
+                              "Current User ID:",
+                              currentUserId,
+                              "| Type:",
+                              typeof currentUserId
+                            );
+                            console.log(
+                              "Are they equal? (stringified):",
+                              isMatch
+                            );
+                            console.log(
+                              "Raw comparison (reviewId === currentUserId):",
+                              reviewId === currentUserId
+                            );
+                            console.log("---------- DEBUG END ----------");
+
+                            return null; // Don't render anything, just log
+                          })()}
+
+                          {/* Edit & Delete Buttons (only for own reviews) */}
+                          {currentUser &&
+                            review.reviewer &&
+                            String(review.reviewer._id) ===
+                              String(currentUser.id) && (
+                              <div className="flex items-center space-x-2">
+                                <button
+                                  onClick={() => setEditingReview(review)}
+                                  className="text-blue-600 hover:text-blue-800 text-sm font-medium transition-colors"
+                                  title="Edit Review"
+                                >
+                                  ✏️ Edit
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteReview(review._id)}
+                                  className="text-red-600 hover:text-red-800 text-sm font-medium transition-colors"
+                                  title="Delete Review"
+                                >
+                                  🗑️ Delete
+                                </button>
+                              </div>
+                            )}
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            </div>
-          ))}
+              )
+            )
+          )}
         </div>
       </div>
 
