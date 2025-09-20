@@ -11,19 +11,16 @@ import ResetPasswordPage from './pages/home/resetPasswordPage'
 import RegisterPage from './pages/home/registerPage'
 import FarmerHomePage from './pages/home/farmerHomePage'
 import DriverHomePage from './pages/home/driverHomePage'
-//Communication Management
-import AboutUsPage from "./pages/AboutUsPage/AboutUsPage";
-import FarmerReviews from "./pages/AboutUsPage/FarmerReviews";
 import BuyerHomePage from './pages/home/buyerHomePage';
-import AboutUsDashboard from "./pages/AboutUsPage/AboutUsDashboard";
+import AgriOfficerHomePage from './pages/home/agriOfficerHomePage'
 import ProfilePage from './pages/home/profilePage';
 import EditProfilePage from './pages/home/egitProfilePage';
 import GovSupport from './pages/home/gov_support'
-import DriverHomePage from './pages/home/driverHomePage'
-import AgriOfficerHomePage from './pages/home/agriOfficerHomePage'
-
-import DriverReviews from "./pages/AboutUsPage/DriverReviews";
+//Communication Management
+import AboutUsPage from "./pages/AboutUsPage/AboutUsPage";
+import FarmerReviews from "./pages/AboutUsPage/FarmerReviews";
 import AboutUsDashboard from "./pages/AboutUsPage/AboutUsDashboard";
+import DriverReviews from "./pages/AboutUsPage/DriverReviews";
 import CropOverview from "./pages/home/cropOverView";
 // import ContactUsDashboard from "./pages/ContactUs/ContactUsDashboard"
 // import TicketsViews from "./pages/Tickets/TicketsViews"
