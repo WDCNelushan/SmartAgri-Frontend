@@ -19,10 +19,10 @@ import AboutUsDashboard from "./pages/AboutUsPage/AboutUsDashboard";
 import ProfilePage from './pages/home/profilePage';
 import EditProfilePage from './pages/home/egitProfilePage';
 import GovSupport from './pages/home/gov_support'
-import DriverHomePage from './pages/home/driverHomePage'
+//import DriverHomePage from './pages/home/driverHomePage'
 
 import DriverReviews from "./pages/AboutUsPage/DriverReviews";
-import AboutUsDashboard from "./pages/AboutUsPage/AboutUsDashboard";
+//import AboutUsDashboard from "./pages/AboutUsPage/AboutUsDashboard";
 import CropOverview from "./pages/home/cropOverView";
 // import ContactUsDashboard from "./pages/ContactUs/ContactUsDashboard"
 // import TicketsViews from "./pages/Tickets/TicketsViews"
@@ -35,37 +35,23 @@ function App() {
     <>
 
       <AuthProvider>
-        <BrowserRouter>
-          <Routes>
-            <Route path='/*' element={<HomePage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-            <Route path="/reset-password" element={<ResetPasswordPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            <Route path = "/farmer/*" element = {<FarmerHomePage />} />
-            <Route path = "/buyer/*" element = {<BuyerHomePage />} />
-            <Route path = "/driver/*" element = {<DriverHomePage />} />
-            <Route path="/profile" element={<ProfilePage />} />
-            <Route path="/profile/edit" element={<EditProfilePage />} />
-            <Route path="/about" element={<AboutUsPage />} />
-            <Route path="/reviews" element={<FarmerReviews />} />
-            <Route path="/admin/aboutus" element={<AboutUsDashboard />} />
-            <Route path="/Awareness" element={<GovSupport />} />
-            
-          </Routes>
-        </BrowserRouter>
-        <Toaster position="top-right" />
         <CartProvider>
           <BrowserRouter>
             <Routes>
               <Route path='/*' element={<HomePage />} />
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/farmer/*" element={<FarmerHomePage />} />
+              <Route path="/buyer/*" element={<BuyerHomePage />} />
               <Route path="/driver/*" element={<DriverHomePage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/profile/edit" element={<EditProfilePage />} />
               <Route path="/about" element={<AboutUsPage />} />
               <Route path="/reviews" element={<FarmerReviews />} />
               <Route path="/admin/aboutus" element={<AboutUsDashboard />} />
+              <Route path="/Awareness" element={<GovSupport />} />
               <Route path="/crop/:cropId" element={<CropOverview />} />
             </Routes>
           </BrowserRouter>
