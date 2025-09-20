@@ -1,8 +1,7 @@
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
-import axios from 'axios';
 import toast from 'react-hot-toast';
-import { FileUploadToSupabase } from '../../utils/supabase';
+import { createCropWithImages, validateImageFiles } from '../../utils/azureBackendForCropsApi';
 
 
 
@@ -14,14 +13,13 @@ export default function AddCropForm() {
     const controlPrice = location.state?.controlPrice;
 
     // Form state variables
-    const [cropID, setCropID] = useState("");
     const [name, setName] = useState(controlPrice?.ControlPriceCropName || "");
     const [quantity, setQuantity] = useState("");
     const [harvestDate, setHarvestDate] = useState("");
     const [expectedPeriod, setExpectedPeriod] = useState("7");
     const [isTransportProvided, setIsTransportProvided] = useState(false);
     const [price, setPrice] = useState("");
-    const [mainImageFiles, setMainImageFiles] = useState([]);
+    const [mainImageFile, setMainImageFile] = useState(null);
     const [additionalImageFiles, setAdditionalImageFiles] = useState([]);
     const [description, setDescription] = useState("");
     const [loading, setLoading] = useState(false);
@@ -59,17 +57,26 @@ export default function AddCropForm() {
             return;
         }
 
+        // Validate image files
+        if (mainImageFile) {
+            const mainImageValidation = validateImageFiles([mainImageFile], 1);
+            if (!mainImageValidation.isValid) {
+                toast.error(`Main image: ${mainImageValidation.errors.join(', ')}`);
+                return;
+            }
+        }
+
+        if (additionalImageFiles && additionalImageFiles.length > 0) {
+            const additionalImagesValidation = validateImageFiles(additionalImageFiles, 5);
+            if (!additionalImagesValidation.isValid) {
+                toast.error(`Additional images: ${additionalImagesValidation.errors.join(', ')}`);
+                return;
+            }
+        }
+
         setLoading(true);
 
         try {
-            // Upload main images
-            const mainImagePromises = Array.from(mainImageFiles).map(file => FileUploadToSupabase(file));
-            const mainImageUrls = await Promise.all(mainImagePromises);
-
-            // Upload additional images
-            const additionalImagePromises = Array.from(additionalImageFiles).map(file => FileUploadToSupabase(file));
-            const additionalImageUrls = await Promise.all(additionalImagePromises);
-
             const cropData = {
                 name: name,
                 quantity: parseFloat(quantity),
@@ -78,26 +85,23 @@ export default function AddCropForm() {
                 isTransportProvided: isTransportProvided,
                 price: parseFloat(price),
                 ControlPrice: controlPrice?.ControlPrice || 0,
-                main_image: mainImageUrls,
-                additional_images: additionalImageUrls,
                 description: description
             };
 
-            const token = localStorage.getItem("token");
-
-            await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/crops/`, cropData, {
-                headers: {
-                    Authorization: `Bearer ${token}`
-                }
-            });
+            // Use the new Azure backend API
+            const response = await createCropWithImages(
+                cropData,
+                mainImageFile,
+                additionalImageFiles
+            );
 
             toast.success('Crop added successfully!');
+            console.log('Crop created:', response);
             navigate("/farmer/CropList");
 
         } catch (err) {
             console.error('Error adding crop:', err);
-            const errorMessage = err.response?.data?.message || 'Failed to add crop';
-            toast.error(errorMessage);
+            toast.error(err.message || 'Failed to add crop');
         } finally {
             setLoading(false);
         }
@@ -244,18 +248,22 @@ export default function AddCropForm() {
                         {/* Images */}
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                                <label className="block text-sm font-medium mb-1" htmlFor="mainImages">
-                                    Main Images
+                                <label className="block text-sm font-medium mb-1" htmlFor="mainImage">
+                                    Main Image
                                 </label>
                                 <input 
                                     type="file" 
-                                    id="mainImages"
-                                    onChange={(e) => setMainImageFiles(e.target.files)}
-                                    multiple
+                                    id="mainImage"
+                                    onChange={(e) => setMainImageFile(e.target.files[0] || null)}
                                     accept="image/*"
                                     className="w-full p-3 border rounded-lg focus:outline-none focus:border-green-500"
                                 />
-                                <p className="text-xs text-gray-500 mt-1">Select main crop images</p>
+                                <p className="text-xs text-gray-500 mt-1">Select main crop image (max 5MB)</p>
+                                {mainImageFile && (
+                                    <p className="text-xs text-green-600 mt-1">
+                                        Selected: {mainImageFile.name}
+                                    </p>
+                                )}
                             </div>
 
                             <div>
@@ -270,7 +278,12 @@ export default function AddCropForm() {
                                     accept="image/*"
                                     className="w-full p-3 border rounded-lg focus:outline-none focus:border-green-500"
                                 />
-                                <p className="text-xs text-gray-500 mt-1">Select additional crop images</p>
+                                <p className="text-xs text-gray-500 mt-1">Select additional images (max 5 files, 5MB each)</p>
+                                {additionalImageFiles && additionalImageFiles.length > 0 && (
+                                    <p className="text-xs text-green-600 mt-1">
+                                        Selected: {additionalImageFiles.length} file(s)
+                                    </p>
+                                )}
                             </div>
                         </div>
 
