@@ -29,8 +29,23 @@ export default function BuyerHomePage() {
             {/* User Profile */}
             <div className="px-6 py-4 border-b border-green-700 bg-green-700/50">
             <div className="flex items-center space-x-3">
-                <div className="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center">
-                <span className="text-white font-semibold text-sm">👤</span>
+                <div className="w-8 h-8 rounded-full overflow-hidden bg-green-500 flex items-center justify-center">
+                {user?.profilePic ? (
+                    <img 
+                    src={user.profilePic} 
+                    alt={user.name || 'User'} 
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                        e.target.style.display = 'none';
+                        e.target.nextSibling.style.display = 'flex';
+                    }}
+                    />
+                ) : null}
+                <span 
+                    className={`text-white font-semibold text-sm ${user?.profilePic ? 'hidden' : 'flex'} items-center justify-center w-full h-full`}
+                >
+                    👤
+                </span>
                 </div>
                 <div>
                 <p className="text-white font-medium text-sm">

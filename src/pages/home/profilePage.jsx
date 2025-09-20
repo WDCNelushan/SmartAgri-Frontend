@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import axios from 'axios';
+import apiClient from '../../utils/axiosConfig';
 import { toast } from 'react-hot-toast';
 import Header from '../../components/header';
 import Footer from '../../components/footer';
@@ -23,14 +23,7 @@ export default function ProfilePage() {
     }
 
     try {
-      const token = localStorage.getItem('token');
-      if (!token) throw new Error('No token found');
-
-      const response = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/users/${currentUser.id}`, {
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
-      });
+      const response = await apiClient.get(`/api/users/${currentUser.id}`);
 
       const { success, user, message } = response.data;
 
