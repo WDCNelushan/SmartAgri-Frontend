@@ -6,11 +6,16 @@ import OverView from '../Farmer/OverView';
 import CropList from '../Farmer/CropList';
 import AddCropForm from '../Farmer/addCropForm';
 import EditCropForm from '../Farmer/EditCropForm';
+
 import FarmerReviews from '../Farmer/FarmerReviews';
+import { useAuth } from '../../context/AuthContext';
+
+
 
 
 export default function FarmerHomePage() {
-    const [user, setUser] = useState("farmer"); // Mock user state
+    const [userState, setUserState] = useState("farmer"); // Mock user state
+    const { user, isAuthenticated } = useAuth(); // Get actual logged user
 
     return (
        <div className="bg-gray-50 w-full h-screen flex">
@@ -36,8 +41,12 @@ export default function FarmerHomePage() {
                             <span className="text-white font-semibold text-sm">👤</span>
                         </div>
                         <div>
-                            <p className="text-white font-medium text-sm">John Farmer</p>
-                            <p className="text-green-200 text-xs">Active Session</p>
+                            <p className="text-white font-medium text-sm">
+                                {user?.name || user?.fullName || user?.username || 'Guest User'}
+                            </p>
+                            <p className="text-green-200 text-xs">
+                                {isAuthenticated ? 'Active Session' : 'Not Authenticated'}
+                            </p>
                         </div>
                     </div>
                 </div>
@@ -94,7 +103,7 @@ export default function FarmerHomePage() {
             <div className="flex-1 h-screen bg-white overflow-auto">
                 {/* Main Content Area */}
                 <div className="p-6">
-                    {user != null && 
+                    {isAuthenticated && 
                     
                     <Routes path="/*">
                         <Route path="/OverView" element={<OverView/>} />
