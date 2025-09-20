@@ -1,10 +1,15 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
-import { Calendar, Package, DollarSign, Clock, Truck, FileText, User, Leaf, ShoppingCart, Plus, Minus, Heart, Share2, MapPin, Star } from 'lucide-react';
+import { Calendar, Package, DollarSign, Clock, Truck, FileText, User, Leaf, Plus, Minus, Heart, Share2, MapPin, Star, ShoppingCart } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useCart } from '../../context/CartContext';
 import BuyerLoginModal from '../../components/BuyerLoginModal';
+
 import { getCropById } from '../../utils/azureBackendForCropsApi';
+
+import OrderForm from '../../components/OrderForm';
+
 
 export default function CropOverView() {
     const params = useParams();
@@ -15,9 +20,11 @@ export default function CropOverView() {
     const [isFavorite, setIsFavorite] = useState(false);
     const [currentImage, setCurrentImage] = useState(null);
     const [showBuyerModal, setShowBuyerModal] = useState(false);
+    const [showOrderForm, setShowOrderForm] = useState(false);
     const [modalMessage, setModalMessage] = useState("");
     const navigate = useNavigate();
     const { user, isAuthenticated } = useAuth();
+    const { addToCart } = useCart();
 
     useEffect(() => {
         const fetchCropData = async () => {
@@ -96,21 +103,7 @@ export default function CropOverView() {
             addedAt: new Date().toISOString()
         };
 
-        // Get existing cart from localStorage
-        const existingCart = JSON.parse(localStorage.getItem('cart') || '[]');
-        
-        // Check if item already exists in cart
-        const existingItemIndex = existingCart.findIndex(item => item.cropId === cropData.cropID);
-        
-        if (existingItemIndex > -1) {
-            // Update quantity if item exists
-            existingCart[existingItemIndex].quantity += purchaseQuantity;
-        } else {
-            // Add new item to cart
-            existingCart.push(cartItem);
-        }
-
-        localStorage.setItem('cart', JSON.stringify(existingCart));
+        addToCart(cartItem);
         toast.success(`${purchaseQuantity} kg of ${cropData.name} added to cart!`);
     };
 
@@ -133,8 +126,7 @@ export default function CropOverView() {
             return;
         }
 
-        // Simple buy now action without modal
-        toast.success(`${purchaseQuantity} kg of ${cropData.name} purchased for LKR ${calculateTotalPrice()}!`);
+        setShowOrderForm(true);
     };
 
     const handleToggleFavorite = () => {
@@ -142,21 +134,31 @@ export default function CropOverView() {
             toast.error("Please login to add to favorites");
             return;
         }
-        
         setIsFavorite(!isFavorite);
         toast.success(isFavorite ? "Removed from favorites" : "Added to favorites");
     };
 
-    const handleShare = () => {
+    const handleShare = async () => {
         if (navigator.share) {
-            navigator.share({
-                title: cropData.name,
-                text: `Check out this ${cropData.name} for LKR ${cropData.price}/kg`,
-                url: window.location.href
-            });
+            try {
+                await navigator.share({
+                    title: cropData.name,
+                    text: `Check out this ${cropData.name} for LKR ${cropData.price}/kg`,
+                    url: window.location.href
+                });
+                toast.success("Shared successfully!");
+            } catch (error) {
+                console.error("Error sharing:", error);
+                toast.error("Failed to share");
+            }
         } else {
-            navigator.clipboard.writeText(window.location.href);
-            toast.success("Link copied to clipboard!");
+            // Fallback if Web Share API is not available
+            try {
+                await navigator.clipboard.writeText(window.location.href);
+                toast.success("Link copied to clipboard!");
+            } catch (error) {
+                toast.error("Failed to copy link");
+            }
         }
     };
 
@@ -473,6 +475,35 @@ export default function CropOverView() {
                 onClose={() => setShowBuyerModal(false)}
                 message={modalMessage}
             />
+
+            {/* Order Form Modal */}
+            {showOrderForm && (
+                <div className="fixed inset-0 bg-white bg-opacity-95 z-50">
+                    <div className="min-h-screen flex flex-col">
+                        <div className="flex justify-between items-center px-6 py-4 border-b">
+                            <h2 className="text-2xl font-semibold text-green-700">Create Order</h2>
+                            <button 
+                                onClick={() => setShowOrderForm(false)}
+                                className="text-gray-500 hover:text-gray-700 p-2 rounded-full hover:bg-gray-100"
+                            >
+                                ✕
+                            </button>
+                        </div>
+                        <div className="flex-1 overflow-y-auto py-4">
+                            <OrderForm 
+                                cropId={cropData.cropID}
+                                cropName={cropData.name}
+                                stockLevel={cropData.quantity}
+                                price={cropData.price}
+                                onOrderComplete={() => {
+                                    setShowOrderForm(false);
+                                    navigate('/orders');
+                                }}
+                            />
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

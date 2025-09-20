@@ -59,13 +59,13 @@ export default function LoginPage() {
               if(userRole === 'admin'){
                 window.location.href = '/admin/dashboard';
               }else if(userRole === 'agriOfficer'){
-                window.location.href = '/agriOfficer/dashboard';
+                window.location.href = '/agriOfficer';
               }else if(userRole === 'farmer'){
                 window.location.href = '/';
               }else if(userRole === 'buyer'){
                 window.location.href = '/';
               }else if(userRole === 'driver'){
-                window.location.href = '/';
+                window.location.href = '/driver';
               }else{
                 window.location.href = '/';
               }
