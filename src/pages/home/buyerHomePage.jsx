@@ -3,6 +3,7 @@ import { Link, Routes, Route } from 'react-router-dom';
 import { Package, ShoppingCart, Users, Home, Star } from 'lucide-react';
 import OverView from '../buyer/Overview';
 import { useAuth } from '../../context/AuthContext';
+import { getUserProfilePictureUrl } from '../../utils/azureBackendForUsersApi';
 
 export default function BuyerHomePage() {
     const [userState, setUserState] = useState("buyer"); // Mock user state
@@ -30,22 +31,14 @@ export default function BuyerHomePage() {
             <div className="px-6 py-4 border-b border-green-700 bg-green-700/50">
             <div className="flex items-center space-x-3">
                 <div className="w-8 h-8 rounded-full overflow-hidden bg-green-500 flex items-center justify-center">
-                {user?.profilePic ? (
                     <img 
-                    src={user.profilePic} 
-                    alt={user.name || 'User'} 
-                    className="w-full h-full object-cover"
-                    onError={(e) => {
-                        e.target.style.display = 'none';
-                        e.target.nextSibling.style.display = 'flex';
-                    }}
+                        src={getUserProfilePictureUrl(user)} 
+                        alt={user?.name || 'User'} 
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                            e.target.src = '/images/default-profile.png';
+                        }}
                     />
-                ) : null}
-                <span 
-                    className={`text-white font-semibold text-sm ${user?.profilePic ? 'hidden' : 'flex'} items-center justify-center w-full h-full`}
-                >
-                    👤
-                </span>
                 </div>
                 <div>
                 <p className="text-white font-medium text-sm">

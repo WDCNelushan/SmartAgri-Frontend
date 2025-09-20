@@ -157,11 +157,19 @@ export default function RegisterPage() {
   function handleFileChange(e, fileType) {
     const selectedFiles = Array.from(e.target.files);
     
-    if (selectedFiles.length === 0) return;
+    console.log(`[DEBUG] handleFileChange called for ${fileType}:`, selectedFiles);
+    
+    if (selectedFiles.length === 0) {
+      console.log(`[DEBUG] No files selected for ${fileType}`);
+      return;
+    }
 
     // Validate files
     const validation = validateImageFiles(selectedFiles, fileType === 'profilePicture' ? 1 : 5);
+    console.log(`[DEBUG] File validation for ${fileType}:`, validation);
+    
     if (!validation.isValid) {
+      console.log(`[DEBUG] File validation failed for ${fileType}:`, validation.errors);
       setErrors(prev => ({
         ...prev,
         [fileType]: validation.errors.join(', ')
@@ -177,11 +185,13 @@ export default function RegisterPage() {
 
     if (fileType === 'profilePicture') {
       const file = selectedFiles[0];
+      console.log(`[DEBUG] Setting profile picture file:`, file);
       setFiles(prev => ({ ...prev, [fileType]: file }));
       
       // Create preview
       const reader = new FileReader();
       reader.onload = (e) => {
+        console.log(`[DEBUG] Profile picture preview created`);
         setPreviews(prev => ({ ...prev, [fileType]: e.target.result }));
       };
       reader.readAsDataURL(file);
@@ -248,6 +258,9 @@ export default function RegisterPage() {
         password: formData.password,
         role: formData.role
       };
+      
+      console.log(`[DEBUG] Form submission - Current files state:`, files);
+      console.log(`[DEBUG] Profile picture file:`, files.profilePicture);
 
       // Add role-specific data
       if (formData.role === 'buyer') {
@@ -276,6 +289,11 @@ export default function RegisterPage() {
       }
 
       // Use the registerUser function from our API
+      console.log(`[DEBUG] Calling registerUser with:`, {
+        userData,
+        profilePicture: files.profilePicture,
+        roleSpecificFiles
+      });
       const response = await registerUser(userData, files.profilePicture, roleSpecificFiles);
 
       if (response.success) {

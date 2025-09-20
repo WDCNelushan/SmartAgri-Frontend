@@ -11,6 +11,39 @@ const API_BASE_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000'
 // ====================== AUTHENTICATION ======================
 
 /**
+ * Set default profile picture for user
+ * @param {string} userId - User ID
+ * @returns {Promise<Object>} - API response
+ */
+export async function setDefaultProfilePicture(userId) {
+    try {
+        const token = getAuthToken();
+        
+        if (!token) {
+            throw new Error("Authentication token not found");
+        }
+
+        const defaultProfileUrl = '/images/default-profile.png';
+
+        const response = await axios.patch(
+            `${API_BASE_URL}/api/users/${userId}/profile-picture-url`,
+            { profilePictureUrl: defaultProfileUrl },
+            {
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json',
+                }
+            }
+        );
+
+        return response.data;
+    } catch (error) {
+        console.error('Error setting default profile picture:', error);
+        throw new Error(error.response?.data?.message || 'Failed to set default profile picture');
+    }
+}
+
+/**
  * Register a new user (Farmer, Buyer, Driver)
  * @param {Object} userData - User registration data
  * @param {File} profilePicture - Profile picture file (optional)
@@ -40,52 +73,81 @@ export async function registerUser(userData, profilePicture = null, roleSpecific
                         (roleSpecificFiles.farmPictures && roleSpecificFiles.farmPictures.length > 0) ||
                         (roleSpecificFiles.vehiclePictures && roleSpecificFiles.vehiclePictures.length > 0);
 
-        if (hasFiles) {
-            try {
-                // Auto-login to get authentication token for file uploads
-                const loginResponse = await loginUser(userData.email, userData.password);
-                
-                if (loginResponse.success) {
-                    const userId = loginResponse.user.id;
-                    const uploadPromises = [];
+        // Always set up user profile, either with uploaded picture or default
+        try {
+            // Auto-login to get authentication token for file uploads
+            const loginResponse = await loginUser(userData.email, userData.password);
+            
+            if (loginResponse.success) {
+                const userId = loginResponse.user.id;
+                const uploadPromises = [];
 
-                    // Upload profile picture if provided
-                    if (profilePicture) {
-                        uploadPromises.push(uploadProfilePicture(userId, profilePicture));
-                    }
-
-                    // Upload role-specific files
-                    if (roleSpecificFiles.shopPictures && roleSpecificFiles.shopPictures.length > 0) {
-                        roleSpecificFiles.shopPictures.forEach(file => {
-                            uploadPromises.push(uploadShopPictures(userId, file));
-                        });
-                    }
-
-                    if (roleSpecificFiles.farmPictures && roleSpecificFiles.farmPictures.length > 0) {
-                        roleSpecificFiles.farmPictures.forEach(file => {
-                            uploadPromises.push(uploadFarmPictures(userId, file));
-                        });
-                    }
-
-                    if (roleSpecificFiles.vehiclePictures && roleSpecificFiles.vehiclePictures.length > 0) {
-                        roleSpecificFiles.vehiclePictures.forEach(file => {
-                            uploadPromises.push(uploadVehiclePictures(userId, file));
-                        });
-                    }
-
-                    // Wait for all file uploads to complete
-                    if (uploadPromises.length > 0) {
-                        await Promise.all(uploadPromises);
-                        response.data.message += ' Images uploaded successfully.';
-                    }
-
-                    // Clear the auto-login token since this is just for file upload
-                    logoutUser();
+                // Upload profile picture if provided, otherwise set default
+                if (profilePicture) {
+                    console.log(`[DEBUG API] Uploading profile picture for user ${userId}:`, profilePicture);
+                    uploadPromises.push(uploadProfilePicture(userId, profilePicture));
+                } else {
+                    console.log(`[DEBUG API] Setting default profile picture for user ${userId}`);
+                    // Set default profile picture for all new users
+                    uploadPromises.push(setDefaultProfilePicture(userId));
                 }
-            } catch (uploadError) {
-                // If file upload fails, we still return success since user was created
-                console.warn('Some file uploads failed:', uploadError);
+
+                // Upload role-specific files
+                if (roleSpecificFiles.shopPictures && roleSpecificFiles.shopPictures.length > 0) {
+                    roleSpecificFiles.shopPictures.forEach(file => {
+                        uploadPromises.push(uploadShopPictures(userId, file));
+                    });
+                }
+
+                if (roleSpecificFiles.farmPictures && roleSpecificFiles.farmPictures.length > 0) {
+                    roleSpecificFiles.farmPictures.forEach(file => {
+                        uploadPromises.push(uploadFarmPictures(userId, file));
+                    });
+                }
+
+                if (roleSpecificFiles.vehiclePictures && roleSpecificFiles.vehiclePictures.length > 0) {
+                    roleSpecificFiles.vehiclePictures.forEach(file => {
+                        uploadPromises.push(uploadVehiclePictures(userId, file));
+                    });
+                }
+
+                // Wait for all file uploads to complete
+                if (uploadPromises.length > 0) {
+                    console.log(`[DEBUG API] Waiting for ${uploadPromises.length} file upload(s) to complete...`);
+                    const uploadResults = await Promise.allSettled(uploadPromises);
+                    
+                    // Check if any uploads failed
+                    const failedUploads = uploadResults.filter(result => result.status === 'rejected');
+                    const successfulUploads = uploadResults.filter(result => result.status === 'fulfilled');
+                    
+                    console.log(`[DEBUG API] Upload results - Success: ${successfulUploads.length}, Failed: ${failedUploads.length}`);
+                    
+                    if (failedUploads.length > 0) {
+                        console.error(`[DEBUG API] Some uploads failed:`, failedUploads.map(f => f.reason));
+                        if (profilePicture && failedUploads.some(f => f.reason?.message?.includes('profile picture'))) {
+                            response.data.warning = 'User created successfully, but profile picture upload failed. You can update it later from your profile.';
+                        } else {
+                            response.data.warning = 'User created successfully, but some images failed to upload. You can upload them later from your profile.';
+                        }
+                    } else {
+                        if (profilePicture) {
+                            response.data.message += ' Profile picture and images uploaded successfully.';
+                        } else {
+                            response.data.message += ' Default profile picture assigned successfully.';
+                        }
+                    }
+                }
+
+                // Clear the auto-login token since this is just for file upload
+                logoutUser();
+            }
+        } catch (uploadError) {
+            // If file upload fails, we still return success since user was created
+            console.warn('Some file uploads failed:', uploadError);
+            if (profilePicture) {
                 response.data.warning = 'User created successfully, but some images failed to upload. You can upload them later from your profile.';
+            } else {
+                response.data.warning = 'User created successfully, but default profile picture could not be set. You can update your profile picture later.';
             }
         }
 
@@ -523,14 +585,21 @@ export async function getAvailableDrivers() {
  */
 export async function uploadProfilePicture(userId, profilePicture) {
     try {
+        console.log(`[DEBUG API] uploadProfilePicture called with userId: ${userId}, file:`, profilePicture);
+        
         const token = getAuthToken();
         
         if (!token) {
+            console.error(`[DEBUG API] No authentication token found`);
             throw new Error("Authentication token not found");
         }
+        
+        console.log(`[DEBUG API] Token found, preparing FormData...`);
 
         const formData = new FormData();
         formData.append('profilePicture', profilePicture);
+        
+        console.log(`[DEBUG API] FormData prepared, making API call to: ${API_BASE_URL}/api/users/${userId}/upload/profile-picture`);
 
         const response = await axios.post(
             `${API_BASE_URL}/api/users/${userId}/upload/profile-picture`,
@@ -543,9 +612,11 @@ export async function uploadProfilePicture(userId, profilePicture) {
             }
         );
 
+        console.log(`[DEBUG API] Profile picture upload successful:`, response.data);
         return response.data;
     } catch (error) {
-        console.error('Error uploading profile picture:', error);
+        console.error('[DEBUG API] Error uploading profile picture:', error);
+        console.error('[DEBUG API] Error response:', error.response?.data);
         throw new Error(error.response?.data?.message || 'Failed to upload profile picture');
     }
 }
@@ -872,4 +943,37 @@ export function getSriLankanDistricts() {
  */
 export function getVehicleTypes() {
     return ['Tuk-Tuk', 'Small Truck', 'Pickup Van', 'Lorry/Truck'];
+}
+
+/**
+ * Get user profile picture URL with default fallback
+ * @param {Object} user - User object
+ * @returns {string} - Profile picture URL or default
+ */
+export function getUserProfilePictureUrl(user) {
+    const defaultProfileUrl = '/images/default-profile.png';
+    
+    if (!user) {
+        return defaultProfileUrl;
+    }
+    
+    // Check for various possible profile picture properties
+    if (user.profilePictureUrl) {
+        return user.profilePictureUrl;
+    }
+    
+    if (user.profilePicture) {
+        return user.profilePicture;
+    }
+    
+    if (user.profile_picture) {
+        return user.profile_picture;
+    }
+    
+    if (user.avatar) {
+        return user.avatar;
+    }
+    
+    // If no profile picture is set, return default
+    return defaultProfileUrl;
 }
