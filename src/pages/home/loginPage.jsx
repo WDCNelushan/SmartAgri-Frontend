@@ -65,7 +65,7 @@ export default function LoginPage() {
               }else if(userRole === 'buyer'){
                 window.location.href = '/';
               }else if(userRole === 'driver'){
-                window.location.href = '/';
+                window.location.href = '/driver';
               }else{
                 window.location.href = '/';
               }
