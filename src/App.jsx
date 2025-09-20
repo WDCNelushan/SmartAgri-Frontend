@@ -31,47 +31,31 @@ function App() {
 
   return (
     <>
-
       <AuthProvider>
-        <BrowserRouter>
-          <Routes>
-            <Route path='/*' element={<HomePage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-            <Route path="/reset-password" element={<ResetPasswordPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            <Route path = "/farmer/*" element = {<FarmerHomePage />} />
-            <Route path = "/buyer/*" element = {<BuyerHomePage />} />
-            <Route path = "/driver/*" element = {<DriverHomePage />} />
-            <Route path = "/agriOfficer/*" element = {<AgriOfficerHomePage />} />
-            <Route path="/profile" element={<ProfilePage />} />
-            <Route path="/profile/edit" element={<EditProfilePage />} />
-            <Route path="/about" element={<AboutUsPage />} />
-            <Route path="/reviews" element={<FarmerReviews />} />
-            <Route path="/admin/aboutus" element={<AboutUsDashboard />} />
-            <Route path="/Awareness" element={<GovSupport />} />
-            
-          </Routes>
-        </BrowserRouter>
-        <Toaster position="top-right" />
         <CartProvider>
           <BrowserRouter>
             <Routes>
               <Route path='/*' element={<HomePage />} />
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
               <Route path="/register" element={<RegisterPage />} />
-              <Route path="/farmer/*" element={<FarmerHomePage />} />
-              <Route path="/driver/*" element={<DriverHomePage />} />
+              <Route path = "/farmer/*" element = {<FarmerHomePage />} />
+              <Route path = "/buyer/*" element = {<BuyerHomePage />} />
+              <Route path = "/driver/*" element = {<DriverHomePage />} />
+              <Route path = "/agriOfficer/*" element = {<AgriOfficerHomePage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/profile/edit" element={<EditProfilePage />} />
               <Route path="/about" element={<AboutUsPage />} />
               <Route path="/reviews" element={<FarmerReviews />} />
               <Route path="/admin/aboutus" element={<AboutUsDashboard />} />
+              <Route path="/Awareness" element={<GovSupport />} />
               <Route path="/crop/:cropId" element={<CropOverview />} />
             </Routes>
           </BrowserRouter>
           <Toaster position="top-right" />
         </CartProvider>
       </AuthProvider>
-
     </>
   )
 }
