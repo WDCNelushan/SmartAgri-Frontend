@@ -183,29 +183,59 @@ const OrderList = () => {
       console.log('Raw API Response:', response.data);
       console.log('Order data structure:', JSON.stringify(response.data, null, 2));
 
+      // Log the complete response structure
+      console.log('Complete response structure:', JSON.stringify(response.data, null, 2));
+
       // Get orders from the response and ensure it's an array
       let allOrders = Array.isArray(response.data) ? response.data :
                       response.data.orderList ? response.data.orderList :
                       response.data.orders ? response.data.orders : [];
+      
+      // Log the extracted orders
+      console.log('Extracted orders:', JSON.stringify(allOrders, null, 2));
+
+      console.log('Processing orders for farmer:', currentFarmerId);
+      console.log('All orders before filtering:', allOrders);
 
       // Filter orders for the current farmer and ensure default status
       const farmerOrders = allOrders.filter(order => {
-        // Check if order has orderedItems with cropDetails
-        if (!order.orderedItems || !order.orderedItems[0] || !order.orderedItems[0].cropDetails) {
-          console.log('Order missing required fields:', order._id);
+        // Check if order has orderedItems
+        if (!order.orderedItems || order.orderedItems.length === 0) {
+          console.log('Order has no items:', order._id);
           return false;
         }
 
-        const orderFarmerId = order.orderedItems[0].cropDetails.farmerId;
-        console.log(`Order ${order.orderId}: Comparing farmerId ${orderFarmerId} with current farmer ${currentFarmerId}`);
-        
-        // Ensure order has a status
-        if (!order.status) {
-          order.status = 'Pending';
+        // Check each ordered item for this farmer's crops
+        const hasOrdersForFarmer = order.orderedItems.some(item => {
+          // Log the full item structure for debugging
+          console.log('Checking item structure:', JSON.stringify(item, null, 2));
+
+          // Check all possible locations of farmerId
+          const cropFarmerId = 
+            item.cropDetails?.farmerId || // Check in cropDetails
+            item.farmerId || // Check directly on item
+            item.crop?.farmerId || // Check in crop object
+            order.farmerId; // Check on the order level
+
+          console.log(`Checking item in order ${order.orderId}:`);
+          console.log('- Item cropDetails:', item.cropDetails);
+          console.log('- Found farmerId:', cropFarmerId);
+          console.log('- Current farmer:', currentFarmerId);
+
+          return cropFarmerId === currentFarmerId;
+        });
+
+        if (hasOrdersForFarmer) {
+          // Ensure order has a status
+          if (!order.status) {
+            order.status = 'Pending';
+          }
+          return true;
         }
-        
-        return orderFarmerId === currentFarmerId;
+        return false;
       });
+
+      console.log('Filtered farmer orders:', farmerOrders);
       
       // Set default status for any orders missing it
       const ordersWithStatus = farmerOrders.map(order => ({
@@ -235,8 +265,8 @@ const OrderList = () => {
         createdAt: order.createdAt || new Date().toISOString() // Default date if none exists
       }));
 
-      setOrders(ordersWithStatus);
-      setFilteredOrders(ordersWithStatus);
+      setOrders(ordersWithDefaults);
+      setFilteredOrders(ordersWithDefaults);
 
       if (farmerOrders.length === 0) {
         console.log('No orders found');

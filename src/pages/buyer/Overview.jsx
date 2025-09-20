@@ -1,8 +1,482 @@
-export default function OverView() {
+import React, { useState, useEffect } from 'react';
+import axios from 'axios';
+import { toast } from 'react-hot-toast';
+import { useAuth } from '../../context/AuthContext';
+
+const Overview = () => {
+  const [orders, setOrders] = useState([]);
+  const [filteredOrders, setFilteredOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+
+  const cancelOrder = async (orderId) => {
+    try {
+      const token = localStorage.getItem('token');
+      
+      console.log('Attempting to cancel order:', {
+        orderIdToCancel: orderId
+      });
+      
+      console.log('Making delete request to:', `${import.meta.env.VITE_BACKEND_URL}/api/orders/${orderId}`);
+      
+      const response = await axios.delete(
+        `${import.meta.env.VITE_BACKEND_URL}/api/orders/${orderId}`,
+        {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        }
+      );
+
+      console.log('Delete response:', response);
+
+      if (response.status === 200 || response.status === 204) {
+        // Remove the order from both states using orderId
+        const removeOrder = (orderList) => orderList.filter(order => 
+          order.orderId !== orderId
+        );
+
+        setOrders(removeOrder(orders));
+        setFilteredOrders(removeOrder(filteredOrders));
+        
+        toast.success('Order cancelled successfully');
+      } else {
+        throw new Error(`Unexpected response status: ${response.status}`);
+      }
+    } catch (error) {
+      console.error('Error cancelling order:', {
+        error,
+        response: error.response,
+        message: error.message,
+        status: error.response?.status,
+        data: error.response?.data
+      });
+      
+      toast.error(
+        error.response?.data?.message || 
+        error.response?.data?.error || 
+        error.message || 
+        'Failed to cancel order'
+      );
+    }
+  };
+  const { user } = useAuth();
+
+  const statusColors = {
+    'Pending': 'bg-yellow-500',
+    'Confirmed': 'bg-blue-500',
+    'Processing': 'bg-indigo-500',
+    'Ready for Pickup': 'bg-purple-500',
+    'Delivered': 'bg-green-500',
+    'Cancelled': 'bg-red-500'
+  };
+
+  const getStatusStyle = (status) => {
+    // Normalize the status: handle null, undefined, empty string
+    const normalizedStatus = (status && typeof status === 'string' && status.trim()) || 'Pending';
+    // Get the color from our map or default to Pending color
+    const baseColor = statusColors[normalizedStatus] || statusColors['Pending'];
+    return `${baseColor} text-white`;
+  };
+
+  useEffect(() => {
+    console.log('Component mounted');
+    fetchOrders();
+  }, []);
+
+  useEffect(() => {
+    if (searchTerm.trim() === '') {
+      setFilteredOrders(orders);
+      return;
+    }
+
+    // Local search functionality
+    const searchTermLower = searchTerm.toLowerCase().trim();
+    const searchResults = orders.filter(order => {
+      return (
+        order.orderId?.toString().toLowerCase().includes(searchTermLower) ||
+        order.address?.toLowerCase().includes(searchTermLower) ||
+        order.status?.toLowerCase().includes(searchTermLower) ||
+        order.orderedItems?.some(item => {
+          const cropName = 
+            item.cropDetails?.name ||
+            item.crop?.name ||
+            item.name ||
+            '';
+          return cropName.toLowerCase().includes(searchTermLower);
+        })
+      );
+    });
+
+    setFilteredOrders(searchResults);
+
+    if (searchResults.length === 0) {
+      toast('No matching orders found', {
+        icon: 'ℹ️',
+        duration: 3000
+      });
+    }
+  }, [searchTerm, orders]);
+
+  const fetchOrders = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const buyerId = user?.id || user?._id;
+
+      // Log all possible user identifiers
+      console.log('Current user details:', {
+        id: user?.id,
+        _id: user?._id,
+        email: user?.email,
+        fullUser: user
+      });
+
+      console.log('Fetching orders for buyer:', buyerId);
+
+      if (!token) {
+        toast('Please login again to view orders', {
+          icon: '⚠️',
+          duration: 4000
+        });
+        return;
+      }
+
+      // First, log the buyer ID for debugging
+      console.log('Attempting to fetch orders for buyerId:', buyerId);
+
+      const response = await axios.get(
+        `${import.meta.env.VITE_BACKEND_URL}/api/orders`,
+        {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        }
+      );
+
+      console.log('Complete orders response:', JSON.stringify(response.data, null, 2));
+      console.log('Response structure:', {
+        isArray: Array.isArray(response.data),
+        hasOrderList: !!response.data.orderList,
+        hasOrders: !!response.data.orders,
+        keys: Object.keys(response.data)
+      });
+
+      // Get all orders from the response
+      const allOrders = Array.isArray(response.data) ? response.data :
+                       response.data.orderList ? response.data.orderList :
+                       response.data.orders ? response.data.orders : [];
+
+      console.log('All orders received:', allOrders);
+
+      // Log the structure of the first few orders
+      console.log('Sample order structure:', allOrders.slice(0, 2).map(order => ({
+        orderId: order.orderId,
+        email: order.email,
+        allFields: Object.keys(order),
+        buyer: order.buyer,
+        user: order.user,
+        userId: order.userId,
+        customerId: order.customerId,
+        userDetails: order.userDetails
+      })));
+
+      // Get the current user's email
+      const userEmail = user?.email;
+      console.log('Current user email:', userEmail);
+
+      // Filter orders for the current buyer by email
+      const buyerOrders = allOrders.filter(order => {
+        // Log order details for debugging
+        console.log(`Checking order ${order.orderId}:`, {
+          orderEmail: order.email,
+          userEmail: userEmail,
+          matches: order.email?.toLowerCase() === userEmail?.toLowerCase()
+        });
+
+        // Match by email (case-insensitive)
+        const matchesByEmail = order.email?.toLowerCase() === userEmail?.toLowerCase();
+
+        if (matchesByEmail) {
+          console.log('Found matching order:', order.orderId, 'with email:', order.email);
+        }
+
+        return matchesByEmail;
+      });
+
+      console.log('Current buyer ID:', buyerId);
+      console.log('Orders before filtering:', allOrders.length);
+      console.log('Filtered buyer orders:', buyerOrders);
+
+      console.log('Filtered buyer orders:', buyerOrders);
+
+      // Process orders with default values
+      const processedOrders = buyerOrders.map(order => ({
+        ...order,
+        status: (order.status && order.status.trim()) || 'Pending',
+        updatedAt: order.updatedAt || order.createdAt || new Date().toISOString(),
+        createdAt: order.createdAt || new Date().toISOString()
+      }));
+
+      setOrders(processedOrders);
+      setFilteredOrders(processedOrders);
+
+      if (!userEmail) {
+        toast('Unable to identify user email. Please try logging in again.', {
+          icon: '⚠️',
+          duration: 4000
+        });
+      } else if (processedOrders.length === 0) {
+        toast(`No orders found for ${userEmail}`, {
+          icon: 'ℹ️',
+          duration: 4000
+        });
+      } else {
+        toast(`Found ${processedOrders.length} orders for ${userEmail}`, {
+          icon: '✅',
+          duration: 3000
+        });
+      }
+    } catch (error) {
+      console.error('Error fetching orders:', error);
+      toast('Failed to fetch orders', {
+        icon: '❌',
+        duration: 4000
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
     return (
-        <div className="bg-gray-100 p-6 rounded">
-            <h1 className="text-2xl font-bold mb-4">Overview</h1>
-            <p className="text-gray-600">Here you can find an overview of your buyer's performance.</p>
-        </div>
+      <div className="flex justify-center items-center h-64">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-500"></div>
+      </div>
     );
-}
+  }
+
+  return (
+    <div className="container mx-auto px-4 py-6">
+      {/* Order History Section */}
+      <div className="bg-white rounded-lg shadow-lg p-6">
+        <div className="flex justify-between items-center mb-6">
+          <h2 className="text-2xl font-semibold text-gray-800">Order History</h2>
+          <div className="relative w-96">
+            <input
+              type="text"
+              placeholder="Search by order ID, crop name, status, or address..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full px-4 py-3 border-2 border-green-200 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 placeholder:text-sm placeholder:text-gray-400 pr-10 transition duration-150 ease-in-out hover:border-green-300"
+            />
+            <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+              <svg className="h-5 w-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead className="bg-gradient-to-r from-green-200 to-green-100">
+              <tr>
+                <th className="px-6 py-4 text-left text-xs font-bold text-green-800 uppercase tracking-wider border-b border-green-300 shadow-sm">Order ID</th>
+                <th className="px-6 py-4 text-left text-xs font-bold text-green-800 uppercase tracking-wider border-b border-green-300 shadow-sm">Crop Name</th>
+                <th className="px-6 py-4 text-left text-xs font-bold text-green-800 uppercase tracking-wider border-b border-green-300 shadow-sm">Quantity</th>
+                <th className="px-6 py-4 text-left text-xs font-bold text-green-800 uppercase tracking-wider border-b border-green-300 shadow-sm">Total Price</th>
+                <th className="px-6 py-4 text-left text-xs font-bold text-green-800 uppercase tracking-wider border-b border-green-300 shadow-sm">Delivery Address</th>
+                <th className="px-6 py-4 text-left text-xs font-bold text-green-800 uppercase tracking-wider border-b border-green-300 shadow-sm">Status</th>
+                <th className="px-6 py-4 text-left text-xs font-bold text-green-800 uppercase tracking-wider border-b border-green-300 shadow-sm">Order Date</th>
+                <th className="px-6 py-4 text-left text-xs font-bold text-green-800 uppercase tracking-wider border-b border-green-300 shadow-sm">Last Updated</th>
+                <th className="px-6 py-4 text-right text-xs font-bold text-green-800 uppercase tracking-wider border-b border-green-300 shadow-sm">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="bg-white divide-y divide-gray-200">
+              {filteredOrders.length > 0 ? (
+                filteredOrders.map((order) => (
+                  <tr key={order._id} className="hover:bg-green-50 transition-colors duration-200">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      {order.orderId || 'N/A'}
+                    </td>
+                    <td className="px-6 py-4 text-sm text-gray-900">
+                      {(() => {
+                        // Debug log for order items
+                        console.log(`Order ${order.orderId} items:`, {
+                          orderId: order.orderId,
+                          items: order.orderedItems || order.items,
+                          itemsType: Array.isArray(order.orderedItems) ? 'orderedItems array' : 
+                                    Array.isArray(order.items) ? 'items array' : 'no array found',
+                          rawOrder: order
+                        });
+
+                        const items = order.orderedItems || order.items || [];
+                        
+                        return items.length > 0
+                          ? items.map((item, index) => {
+                              // Debug log for each item
+                              console.log(`Order ${order.orderId} item ${index}:`, {
+                                itemFull: item,
+                                cropDetails: item.cropDetails,
+                                crop: item.crop,
+                                directName: item.name
+                              });
+
+                              const cropName =
+                                (item.cropDetails && item.cropDetails.name) ||
+                                (item.crop && item.crop.name) ||
+                                item.cropName ||
+                                item.name ||
+                                (typeof item === 'string' ? item : null) ||
+                                'N/A';
+
+                              return (
+                                <div key={index} className="mb-1">
+                                  {cropName}
+                                </div>
+                              );
+                            })
+                          : 'N/A'
+                      })()
+                      }
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      {order.orderedItems && order.orderedItems.length > 0
+                        ? order.orderedItems.map((item, index) => (
+                            <div key={index} className="mb-1">
+                              {(item.quantity || item.orderQuantity || item.cropQuantity || 0)} kg
+                            </div>
+                          ))
+                        : '0 kg'}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      {(() => {
+                        const items = order.orderedItems || order.items || [];
+                        
+                        // Debug log for price calculation
+                        console.log(`Order ${order.orderId} price calculation:`, {
+                          orderId: order.orderId,
+                          totalPrice: order.totalPrice,
+                          items: items,
+                          itemPrices: items.map(item => ({
+                            price: item.cropDetails?.price || item.crop?.price || item.price,
+                            quantity: item.quantity || item.orderQuantity || item.amount
+                          }))
+                        });
+
+                        // First try to use pre-calculated total price
+                        if (order.totalPrice) return `Rs. ${Number(order.totalPrice).toFixed(2)}`;
+                        
+                        // If no pre-calculated total, sum up the items
+                        if (items.length > 0) {
+                          const total = items.reduce((total, item) => {
+                            const price = 
+                              item.cropDetails?.price ||
+                              item.crop?.price ||
+                              item.price ||
+                              0;
+                            const quantity = 
+                              item.quantity ||
+                              item.orderQuantity ||
+                              item.amount ||
+                              0;
+                            return total + (price * quantity);
+                          }, 0);
+                          return `Rs. ${total.toFixed(2)}`;  
+                        }
+                        
+                        return 'Rs. 0.00';
+                      })()}
+                    </td>
+                    <td className="px-6 py-4 text-sm text-gray-900">
+                      {order.address || 'N/A'}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span
+                        className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium shadow-sm ${getStatusStyle(
+                          order.status
+                        )}`}
+                      >
+                        {order.status || 'Pending'}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      {order.createdAt
+                        ? new Date(order.createdAt).toLocaleString('en-US', {
+                            year: 'numeric',
+                            month: 'long',
+                            day: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            hour12: true,
+                          })
+                        : 'N/A'}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      {order.updatedAt
+                        ? new Date(order.updatedAt).toLocaleString('en-US', {
+                            year: 'numeric',
+                            month: 'long',
+                            day: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            hour12: true,
+                          })
+                        : 'Not updated'}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                      {order.status !== 'Cancelled' && (
+                        <button
+                          onClick={() => {
+                            if (window.confirm('Are you sure you want to cancel this order?')) {
+                              cancelOrder(order.orderId);
+                            }
+                          }}
+                          className="p-2 hover:bg-red-100 rounded-full transition-colors duration-200 ml-2"
+                          title="Cancel order"
+                          disabled={order.status === 'Delivered'}
+                        >
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            className="h-5 w-5 text-red-500 hover:text-red-600"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                            />
+                          </svg>
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan="9" className="px-6 py-12 text-center text-gray-500 bg-gray-50">
+                    <div className="flex flex-col items-center justify-center space-y-2">
+                      <p className="text-lg font-medium text-gray-600">No orders found</p>
+                      <p className="text-sm text-gray-400">
+                        {searchTerm
+                          ? 'Try adjusting your search terms'
+                          : 'Your order history will appear here'}
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default Overview;
