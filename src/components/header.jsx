@@ -22,12 +22,14 @@ export default function Header() {
     switch (user.role) {
       case 'farmer':
         return '/farmer/OverView';
+      case 'buyer':
+        return '/buyer/OverView';
       case 'admin':
-        return '/admin/dashboard';
+        return '/admin/OverView';
       case 'agriOfficer':
-        return '/agriOfficer/dashboard';
+        return '/agriOfficer/OverView';
       case 'driver':
-        return '/driver';
+        return '/driver/OverView'
       default:
         return '/';
     }
