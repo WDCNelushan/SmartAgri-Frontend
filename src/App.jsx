@@ -10,7 +10,7 @@ import FarmerHomePage from './pages/home/farmerHomePage'
 //Communication Management
 import AboutUsPage from "./pages/AboutUsPage/AboutUsPage";
 import AboutTargets from "./pages/AboutUsPage/AboutTargets";
-import FarmerReviews from "./pages/AboutUsPage/FarmerReviews";
+import FarmerReviews from "./pages/Farmer/FarmerReviews";
 import DriverReviews from "./pages/AboutUsPage/DriverReviews";
 import AboutUsDashboard from "./pages/AboutUsPage/AboutUsDashboard";
 import FAQView from "./pages/FAQ/FAQView";

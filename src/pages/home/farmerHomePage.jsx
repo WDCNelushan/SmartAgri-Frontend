@@ -6,7 +6,7 @@ import OverView from '../Farmer/OverView';
 import CropList from '../Farmer/CropList';
 import AddCropForm from '../Farmer/addCropForm';
 import EditCropForm from '../Farmer/EditCropForm';
-import FarmerReviews from '../AboutUsPage/FarmerReviews';
+import FarmerReviews from '../Farmer/FarmerReviews';
 
 
 export default function FarmerHomePage() {
@@ -70,7 +70,7 @@ export default function FarmerHomePage() {
                             <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
                         </Link>
                         
-                        <Link to="/aboutFarmer" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+                        <Link to="/Farmer/aboutFarmer" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
                            
                             <span className="font-medium">Reviews</span>
                             <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
