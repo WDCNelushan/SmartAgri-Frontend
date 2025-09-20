@@ -3,6 +3,7 @@ import { Link, Routes, Route } from 'react-router-dom';
 import { Package, ShoppingCart, Users, Home, Star, BookOpen } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import Overview from '../agriOfficer/Overview';
+import ControllerPriceManager from '../agriOfficer/ControllerPriceManager';
 
 export default function AgriOfficerHomePage() {
     const [userState, setUserState] = useState("agriOfficer"); // Mock user state
@@ -109,7 +110,7 @@ export default function AgriOfficerHomePage() {
                 <Routes path="/*">
                     <Route path="/OverView" element={<Overview />} />
                     <Route path="/AvailableJobs" element={<div>Available Jobs Coming Soon</div>} />
-                    <Route path="/ControllerPrice" element={<div>Controller Price Management Coming Soon</div>} />
+                    <Route path="/ControllerPrice" element={<ControllerPriceManager />} />
                     {/*<Route path="/OrderList" element={<OrderList />} />
                     <Route path="/OrderDetails/:id" element={<OrderDetails />} />
                     <Route path="/Reviews" element={<ReviewFarmerForm />} />
