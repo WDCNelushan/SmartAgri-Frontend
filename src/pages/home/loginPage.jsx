@@ -57,15 +57,15 @@ export default function LoginPage() {
               const userRole = data.user.role;
 
               if(userRole === 'admin'){
-                window.location.href = '/admin/dashboard';
+                window.location.href = '/';
               }else if(userRole === 'agriOfficer'){
-                window.location.href = '/agriOfficer';
+                window.location.href = '/';
               }else if(userRole === 'farmer'){
                 window.location.href = '/';
               }else if(userRole === 'buyer'){
                 window.location.href = '/';
               }else if(userRole === 'driver'){
-                window.location.href = '/driver';
+                window.location.href = '/';
               }else{
                 window.location.href = '/';
               }
