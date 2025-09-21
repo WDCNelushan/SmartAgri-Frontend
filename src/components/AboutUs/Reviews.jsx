@@ -314,7 +314,7 @@ export default function Reviews() {
           {/*Reviews Farmers & Drivers*/}
           {currentUser.role === "buyer" && (
             <button
-            onClick={() => window.location.href = "/aboutTargets"} // or use navigate if using React Router
+            onClick={() => window.location.href = "/target"} // or use navigate if using React Router
           className="ml-4 bg-gradient-to-r from-green-600 to-green-700 text-white px-8 py-3 rounded-full font-semibold hover:from-green-700 hover:to-green-800 transition-all duration-200 transform hover:scale-105 shadow-lg"
         >
           Review Farmers & Drivers
