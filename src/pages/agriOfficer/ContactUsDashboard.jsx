@@ -129,59 +129,337 @@ export default function ContactUsDashboard() {
     }
   };
 
-  // Generate PDF Report
-  const generatePDFReport = () => {
-    const filtered = getFilteredMessages();
-    const doc = new jsPDF();
+  
+  // Generate PDF Report — STRUCTURED, NON-REDUNDANT, WITH INSIGHTS
+const generatePDFReport = () => {
+  const rawMessages = getFilteredMessages();
+  const doc = new jsPDF();
 
-    doc.setFontSize(18);
-    doc.text("SmartAgri Contact Messages Report", 14, 20);
-    doc.setFontSize(11);
-    doc.text(`Generated on: ${new Date().toLocaleDateString()}`, 14, 30);
-    doc.text(`Total Messages: ${filtered.length}`, 14, 40);
+  // ✅ Deduplication Logic for Messages
+  const deduplicateMessages = (messages) => {
+    const seen = new Map();
+    const deduped = [];
+    const toleranceMs = 5 * 60 * 1000; // 5 minutes
 
-    let y = 60;
-    filtered.forEach((msg, index) => {
-      if (y > 250) {
-        doc.addPage();
-        y = 20;
+    messages.forEach(msg => {
+      const key = `${msg.email.trim().toLowerCase()}|${msg.subject.trim().toLowerCase()}|${msg.message.trim().toLowerCase()}`;
+      const createdAt = new Date(msg.createdAt).getTime();
+
+      let found = false;
+      for (let [existingKey, existingMsg] of seen) {
+        if (existingKey === key) {
+          const existingTime = new Date(existingMsg.createdAt).getTime();
+          if (Math.abs(createdAt - existingTime) <= toleranceMs) {
+            if (createdAt < existingTime) {
+              seen.set(key, msg);
+              msg.mergedFromCount = (existingMsg.mergedFromCount || 1) + 1;
+            } else {
+              existingMsg.mergedFromCount = (existingMsg.mergedFromCount || 1) + 1;
+            }
+            found = true;
+            break;
+          }
+        }
       }
 
-      doc.setFontSize(12);
-      doc.setFont("helvetica", "bold");
-      doc.text(`#${index + 1}: ${msg.subject}`, 14, y);
-      y += 8;
-
-      doc.setFont("helvetica", "normal");
-      doc.text(`From: ${msg.email}`, 14, y);
-      y += 7;
-
-      const messageLines = doc.splitTextToSize(msg.message, 180);
-      doc.text("Message:", 14, y);
-      y += 7;
-      doc.text(messageLines, 14, y);
-      y += messageLines.length * 7 + 5;
-
-      if (msg.replied) {
-        doc.setTextColor(0, 128, 0);
-        doc.text("✓ Replied", 14, y);
-        y += 7;
-        const replyLines = doc.splitTextToSize(msg.replyMessage, 180);
-        doc.text("Reply:", 14, y);
-        y += 7;
-        doc.text(replyLines, 14, y);
-        y += replyLines.length * 7 + 5;
-        doc.setTextColor(0);
+      if (!found) {
+        msg.mergedFromCount = 1;
+        seen.set(key, msg);
       }
-
-      doc.setDrawColor(200, 200, 200);
-      doc.line(14, y, 200, y);
-      y += 10;
     });
 
-    doc.save(`Contact-Messages-Report-${new Date().toISOString().split('T')[0]}.pdf`);
-    alert('Report downloaded successfully!');
+    seen.forEach(msg => deduped.push(msg));
+
+    return {
+      dedupedMessages: deduped,
+      removedCount: messages.length - deduped.length,
+      totalMerged: messages.length
+    };
   };
+
+  // ✅ Apply deduplication
+  const { dedupedMessages, removedCount, totalMerged } = deduplicateMessages([...rawMessages]);
+  const filtered = dedupedMessages;
+
+  // ✅ Generate Insights for Messages
+  const generateInsights = () => {
+    if (filtered.length === 0) return [];
+
+    const emailDomains = {};
+    const repliedCount = filtered.filter(m => m.replied).length;
+
+    filtered.forEach(msg => {
+      const domain = msg.email.split('@')[1] || 'unknown';
+      emailDomains[domain] = (emailDomains[domain] || 0) + 1;
+    });
+
+    const mostCommonDomain = Object.keys(emailDomains).reduce((a, b) => emailDomains[a] > emailDomains[b] ? a : b);
+    const topDomains = Object.entries(emailDomains)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([domain, count]) => `${domain} (${count} messages)`);
+
+    let insights = [
+      `Total messages: ${filtered.length}`,
+      `Reply rate: ${((repliedCount / filtered.length) * 100).toFixed(1)}% (${repliedCount} replied)`,
+      `Most common email domain: ${mostCommonDomain}`,
+      `${filtered.length} unique messages after removing ${removedCount} near-duplicates.`
+    ];
+
+    if (repliedCount / filtered.length < 0.5) {
+      insights.push("Low reply rate detected. Consider improving response time.");
+    } else if (repliedCount / filtered.length > 0.8) {
+      insights.push("Excellent reply rate! Keep up the great customer service.");
+    }
+
+    return insights;
+  };
+
+  // ✅ Header for every page
+  const addHeader = () => {
+    doc.setFontSize(14);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(40, 100, 40);
+    doc.text("SmartAgri Contact Messages Report", 14, 15);
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(100, 100, 100);
+    doc.text(`Generated: ${new Date().toLocaleString()}`, 14, 22);
+    doc.text(`Page ${doc.getCurrentPageInfo().pageNumber}`, 190, 15, { align: "right" });
+    doc.setDrawColor(70, 130, 70);
+    doc.line(14, 25, 196, 25);
+  };
+
+  // ✅ Footer for every page
+  const addFooter = () => {
+    doc.setFontSize(8);
+    doc.setTextColor(150, 150, 150);
+    doc.text("Confidential — SmartAgri Internal Use Only", 14, 285);
+    doc.text("© 2025 SmartAgri Platform", 190, 285, { align: "right" });
+  };
+
+  // ✅ Add first page
+  addHeader();
+  addFooter();
+
+  // ✅ 1. HEADER SECTION
+  const groupDisplay = activeGroup === 'all' ? 'All Messages' : 
+                      activeGroup === 'replied' ? 'Replied Messages' : 
+                      'Not Replied Messages';
+
+  doc.setFontSize(22);
+  doc.setTextColor(30, 80, 30);
+  doc.text("Contact Messages Analysis Report", 105, 40, { align: "center" });
+
+  doc.setFontSize(12);
+  doc.setTextColor(70, 70, 70);
+  doc.text(`Message Group: ${groupDisplay}`, 105, 50, { align: "center" });
+  if (searchTerm) {
+    doc.text(`Search Term: "${searchTerm}"`, 105, 57, { align: "center" });
+  }
+
+  let y = 75;
+
+  // ✅ 2. EXECUTIVE SUMMARY
+  doc.setFontSize(16);
+  doc.setTextColor(30, 80, 30);
+  doc.setFont("helvetica", "bold");
+  doc.text("Executive Summary", 14, y);
+  y += 15;
+
+  const insights = generateInsights();
+  insights.forEach(insight => {
+    if (y > 260) {
+      doc.addPage();
+      addHeader();
+      addFooter();
+      y = 40;
+    }
+    doc.setFontSize(11);
+    doc.setTextColor(50, 50, 50);
+    const lines = doc.splitTextToSize(insight, 180);
+    lines.forEach(line => {
+      doc.text(`• ${line}`, 18, y);
+      y += 8;
+    });
+    y += 5;
+  });
+
+  // ✅ 3. KEY METRICS
+  if (y > 260) { doc.addPage(); addHeader(); addFooter(); y = 40; }
+  doc.setFontSize(16);
+  doc.setTextColor(30, 80, 30);
+  doc.setFont("helvetica", "bold");
+  doc.text("Key Metrics", 14, y);
+  y += 15;
+
+  const totalMessages = filtered.length;
+  const repliedCount = filtered.filter(m => m.replied).length;
+  const replyRate = totalMessages > 0 ? ((repliedCount / totalMessages) * 100).toFixed(1) : "0.0";
+
+  doc.setFontSize(12);
+  doc.setTextColor(60, 60, 60);
+  doc.text(`Total Unique Messages: ${totalMessages}`, 18, y); y += 8;
+  doc.text(`Replied Messages: ${repliedCount} (${replyRate}%)`, 18, y); y += 8;
+  doc.text(`Not Replied: ${totalMessages - repliedCount}`, 18, y); y += 8;
+  doc.text(`Deduplicated From: ${totalMerged} records`, 18, y); y += 8;
+  doc.text(`Duplicates Removed: ${removedCount}`, 18, y); y += 8;
+
+  if (totalMessages > 0) {
+    const minDate = new Date(Math.min(...filtered.map(m => new Date(m.createdAt))));
+    const maxDate = new Date(Math.max(...filtered.map(m => new Date(m.createdAt))));
+    doc.text(`Date Range: ${minDate.toLocaleDateString()} to ${maxDate.toLocaleDateString()}`, 18, y); y += 8;
+  }
+
+  // ✅ 4. TOP ITEMS / TRENDS
+  if (y > 260) { doc.addPage(); addHeader(); addFooter(); y = 40; }
+  doc.setFontSize(16);
+  doc.setTextColor(30, 80, 30);
+  doc.setFont("helvetica", "bold");
+  y += 15;
+  doc.text("Top Email Domains", 14, y);
+  y += 15;
+
+  const emailDomains = {};
+  filtered.forEach(msg => {
+    const domain = msg.email.split('@')[1] || 'unknown';
+    emailDomains[domain] = (emailDomains[domain] || 0) + 1;
+  });
+
+  const topDomains = Object.entries(emailDomains)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5);
+
+  topDomains.forEach(([domain, count], index) => {
+    if (y > 260) {
+      doc.addPage();
+      addHeader();
+      addFooter();
+      y = 40;
+    }
+    doc.setFontSize(11);
+    doc.setTextColor(50, 50, 50);
+    doc.text(`${index + 1}. ${domain}: ${count} messages`, 18, y);
+    y += 8;
+  });
+
+  // ✅ 5. DATA TABLE
+  if (y > 260) { doc.addPage(); addHeader(); addFooter(); y = 40; }
+  doc.setFontSize(16);
+  doc.setTextColor(30, 80, 30);
+  doc.setFont("helvetica", "bold");
+  y += 15;
+  doc.text("Detailed Messages", 14, y);
+  y += 15;
+
+  if (filtered.length === 0) {
+    doc.setFontSize(12);
+    doc.setTextColor(150, 150, 150);
+    doc.text("No messages match the selected criteria.", 105, y + 20, { align: "center" });
+  } else {
+    filtered.forEach((msg, index) => {
+      if (y > 260) {
+        doc.addPage();
+        addHeader();
+        addFooter();
+        y = 40;
+      }
+
+      doc.setFillColor(250, 250, 250);
+      doc.roundedRect(14, y - 5, 182, 75, 2, 2, "F");
+      doc.setDrawColor(220, 220, 220);
+      doc.roundedRect(14, y - 5, 182, 75, 2, 2);
+
+      doc.setFontSize(11);
+      doc.setTextColor(50, 50, 50);
+      doc.setFont("helvetica", "bold");
+      doc.text(`#${index + 1}`, 18, y + 3);
+      doc.setFont("helvetica", "normal");
+      doc.text(`${msg.subject}`, 35, y + 3);
+      
+      doc.setFontSize(9);
+      doc.setTextColor(100, 100, 100);
+      doc.text(`From: ${msg.email}`, 35, y + 9);
+
+      if (msg.userId?.role) {
+        doc.text(`Role: ${msg.userId.role}`, 35, y + 15);
+      }
+
+      if (msg.mergedFromCount > 1) {
+        doc.setFontSize(8);
+        doc.setTextColor(150, 150, 150);
+        doc.text(`Merged from ${msg.mergedFromCount} similar messages`, 18, y + 21);
+      }
+
+      doc.setFontSize(9);
+      doc.setTextColor(80, 80, 80);
+      doc.text(`Posted: ${new Date(msg.createdAt).toLocaleDateString()}`, 150, y + 3, { align: "right" });
+
+      if (msg.repliedAt) {
+        doc.text(`Replied: ${new Date(msg.repliedAt).toLocaleDateString()}`, 150, y + 9, { align: "right" });
+      }
+
+      // Message content
+      doc.setFontSize(10);
+      doc.setTextColor(60, 60, 60);
+      const maxWidth = 164;
+      const messageLines = doc.splitTextToSize(`"${msg.message}"`, maxWidth);
+      let messageY = y + (msg.mergedFromCount > 1 ? 27 : 22);
+      const maxMessageHeight = 30;
+      let lineCount = 0;
+
+      for (let line of messageLines) {
+        if (lineCount >= maxMessageHeight / 5) break;
+        doc.text(line, 18, messageY);
+        messageY += 5;
+        lineCount++;
+      }
+
+      if (messageLines.length > maxMessageHeight / 5) {
+        doc.setFontSize(8);
+        doc.setTextColor(150, 150, 150);
+        doc.text("... (message truncated)", 18, messageY);
+        messageY += 5;
+      }
+
+      // Reply content (if exists)
+      if (msg.replied && msg.replyMessage) {
+        doc.setFontSize(9);
+        doc.setTextColor(0, 128, 0);
+        doc.text("✓ Reply:", 18, messageY);
+        messageY += 7;
+
+        const replyLines = doc.splitTextToSize(msg.replyMessage, maxWidth);
+        let replyY = messageY;
+        const maxReplyHeight = 25;
+        let replyLineCount = 0;
+
+        for (let line of replyLines) {
+          if (replyLineCount >= maxReplyHeight / 5) break;
+          doc.text(line, 18, replyY);
+          replyY += 5;
+          replyLineCount++;
+        }
+
+        if (replyLines.length > maxReplyHeight / 5) {
+          doc.setFontSize(8);
+          doc.setTextColor(150, 150, 150);
+          doc.text("... (reply truncated)", 18, replyY);
+          replyY += 5;
+        }
+
+        messageY = replyY;
+      }
+
+      y = messageY + 10;
+    });
+  }
+
+  // ✅ Finalize
+  const fileName = `SmartAgri-ContactMessages-${activeGroup}${searchTerm ? '-filtered' : ''}-${new Date().toISOString().split('T')[0]}.pdf`;
+  doc.save(fileName);
+  alert(`✅ Professional report generated! Removed ${removedCount} duplicates.`);
+};
 
   const formatDate = (date) => {
     return new Date(date).toLocaleDateString('en-US', { 

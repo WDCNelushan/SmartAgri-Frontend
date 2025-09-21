@@ -82,62 +82,563 @@ export default function AboutUsDashboard() {
   };
 
   // Generate PDF Report
-  const generatePDFReport = () => {
-    const filtered = getFilteredReviews();
-    const doc = new jsPDF();
+  // const generatePDFReport = () => {
+  //   const filtered = getFilteredReviews();
+  //   const doc = new jsPDF();
 
-    doc.setFontSize(18);
-    doc.text("SmartAgri Reviews Report", 14, 20);
-    doc.setFontSize(11);
-    doc.text(`Generated on: ${new Date().toLocaleDateString()}`, 14, 30);
-    doc.text(`Total Reviews: ${filtered.length}`, 14, 40);
-    doc.text(`Category: ${activeTab === 'system' ? 'System' : activeTab === 'farmer' ? 'Farmers' : 'Drivers'}`, 14, 50);
+  //   doc.setFontSize(18);
+  //   doc.text("SmartAgri Reviews Report", 14, 20);
+  //   doc.setFontSize(11);
+  //   doc.text(`Generated on: ${new Date().toLocaleDateString()}`, 14, 30);
+  //   doc.text(`Total Reviews: ${filtered.length}`, 14, 40);
+  //   doc.text(`Category: ${activeTab === 'system' ? 'System' : activeTab === 'farmer' ? 'Farmers' : 'Drivers'}`, 14, 50);
 
-    let y = 70;
-    filtered.forEach((review, index) => {
-      if (y > 250) {
-        doc.addPage();
-        y = 20;
+  //   let y = 70;
+  //   filtered.forEach((review, index) => {
+  //     if (y > 250) {
+  //       doc.addPage();
+  //       y = 20;
+  //     }
+
+  //     doc.setFontSize(12);
+  //     doc.setFont("helvetica", "bold");
+  //     doc.text(`#${index + 1}: ${review.reviewer?.name || 'Anonymous'}`, 14, y);
+  //     y += 8;
+
+  //     doc.setFont("helvetica", "normal");
+  //     doc.text(`Rating: ${review.rating} ★`, 14, y);
+  //     y += 7;
+
+  //     doc.text(`Email: ${review.reviewer?.email || 'N/A'}`, 14, y);
+  //     y += 7;
+
+  //     if (review.reviewer?.role) {
+  //       doc.text(`Role: ${review.reviewer.role}`, 14, y);
+  //       y += 7;
+  //     }
+
+  //     const commentLines = doc.splitTextToSize(review.comment, 180);
+  //     doc.text("Review:", 14, y);
+  //     y += 7;
+  //     doc.text(commentLines, 14, y);
+  //     y += commentLines.length * 7 + 5;
+
+  //     if (review.updatedAt && review.updatedAt !== review.createdAt) {
+  //       doc.setTextColor(255, 165, 0);
+  //       doc.text(`Edited: ${new Date(review.updatedAt).toLocaleDateString()}`, 14, y);
+  //       y += 7;
+  //       doc.setTextColor(0);
+  //     }
+
+  //     doc.setDrawColor(200, 200, 200);
+  //     doc.line(14, y, 200, y);
+  //     y += 10;
+  //   });
+
+  //   doc.save(`Reviews-Report-${activeTab}-${new Date().toISOString().split('T')[0]}.pdf`);
+  //   alert('Review report downloaded successfully!');
+  // };
+
+  // Generate PDF Report — ENHANCED
+// const generatePDFReport = () => {
+//   const filtered = getFilteredReviews();
+//   const doc = new jsPDF();
+
+//   // Add custom font (optional — if you want better typography)
+//   // doc.setFont("helvetica");
+
+//   // Report Title & Metadata
+//   const searchTermDisplay = searchTerm ? `"${searchTerm}"` : "All Reviews";
+//   const tabName = activeTab === 'system' ? 'System' : 
+//                   activeTab === 'farmer' ? 'Farmers' : 
+//                   activeTab === 'driver' ? 'Drivers' : 'All';
+//   const ratingDisplay = ratingFilter === 'all' ? 'All Ratings' : `${ratingFilter}★`;
+
+//   // Header for every page
+//   const addHeader = () => {
+//     doc.setFontSize(14);
+//     doc.setFont("helvetica", "bold");
+//     doc.setTextColor(40, 100, 40);
+//     doc.text("SmartAgri Review Report", 14, 15);
+
+//     doc.setFontSize(10);
+//     doc.setFont("helvetica", "normal");
+//     doc.setTextColor(100, 100, 100);
+//     doc.text(`Generated: ${new Date().toLocaleString()}`, 14, 22);
+//     doc.text(`Page ${doc.getCurrentPageInfo().pageNumber}`, 190, 15, { align: "right" });
+
+//     doc.setDrawColor(70, 130, 70);
+//     doc.line(14, 25, 196, 25);
+//   };
+
+//   // Footer for every page
+//   const addFooter = () => {
+//     doc.setFontSize(8);
+//     doc.setTextColor(150, 150, 150);
+//     doc.text("Confidential — SmartAgri Internal Use Only", 14, 285);
+//     doc.text("© 2025 SmartAgri Platform", 190, 285, { align: "right" });
+//   };
+
+//   // Add first page
+//   addHeader();
+//   addFooter();
+
+//   // Title Section
+//   doc.setFontSize(22);
+//   doc.setTextColor(30, 80, 30);
+//   doc.text("Review Analysis Report", 105, 40, { align: "center" });
+
+//   doc.setFontSize(12);
+//   doc.setTextColor(70, 70, 70);
+//   doc.text(`Category: ${tabName} Reviews`, 105, 50, { align: "center" });
+//   doc.text(`Filter: ${ratingDisplay}`, 105, 57, { align: "center" });
+//   if (searchTerm) {
+//     doc.text(`Search Term: ${searchTermDisplay}`, 105, 64, { align: "center" });
+//   }
+
+//   // Summary Box
+//   doc.setFillColor(240, 248, 240); // Light green background
+//   doc.roundedRect(14, 72, 182, 36, 3, 3, "F");
+//   doc.setTextColor(30, 80, 30);
+//   doc.setFont("helvetica", "bold");
+//   doc.text("📊 Executive Summary", 18, 80);
+
+//   doc.setFont("helvetica", "normal");
+//   doc.setTextColor(60, 60, 60);
+//   doc.text(`Total Reviews: ${filtered.length}`, 18, 88);
+//   const avgRating = filtered.length > 0 
+//     ? (filtered.reduce((sum, r) => sum + r.rating, 0) / filtered.length).toFixed(1) 
+//     : "0.0";
+//   doc.text(`Average Rating: ${avgRating} ★`, 18, 96);
+//   doc.text(`Date Range: ${filtered.length > 0 
+//     ? `${formatDate(Math.min(...filtered.map(r => new Date(r.createdAt))))} to ${formatDate(Math.max(...filtered.map(r => new Date(r.createdAt))))}`
+//     : "N/A"
+//   }`, 100, 88);
+
+//   let y = 120;
+
+//   // Reviews Section
+//   doc.setFontSize(16);
+//   doc.setTextColor(30, 80, 30);
+//   doc.setFont("helvetica", "bold");
+//   doc.text("📋 Detailed Reviews", 14, y);
+//   y += 10;
+
+//   if (filtered.length === 0) {
+//     doc.setFontSize(12);
+//     doc.setTextColor(150, 150, 150);
+//     doc.text("No reviews match the selected criteria.", 105, y + 20, { align: "center" });
+//   } else {
+//     filtered.forEach((review, index) => {
+//       // Check page height — add new page if needed
+//       if (y > 260) {
+//         doc.addPage();
+//         addHeader();
+//         addFooter();
+//         y = 40;
+//       }
+
+//       // Review Card
+//       doc.setFillColor(250, 250, 250);
+//       doc.roundedRect(14, y - 5, 182, 52, 2, 2, "F");
+//       doc.setDrawColor(220, 220, 220);
+//       doc.roundedRect(14, y - 5, 182, 52, 2, 2);
+
+//       doc.setFontSize(11);
+//       doc.setTextColor(50, 50, 50);
+//       doc.setFont("helvetica", "bold");
+//       doc.text(`#${index + 1}`, 18, y + 3);
+
+//       doc.setFont("helvetica", "normal");
+//       doc.text(`${review.reviewer?.name || 'Anonymous'}`, 35, y + 3);
+      
+//       if (review.reviewer?.email) {
+//         doc.setFontSize(9);
+//         doc.setTextColor(100, 100, 100);
+//         doc.text(`(${review.reviewer.email})`, 35, y + 9);
+//       }
+
+//       doc.setTextColor(50, 50, 50);
+//       doc.setFontSize(10);
+//       doc.text(`${renderStars(review.rating)} ${review.rating}/5`, 18, y + 15);
+
+//       doc.setFontSize(9);
+//       doc.setTextColor(80, 80, 80);
+//       doc.text(`Posted: ${formatDate(review.createdAt)}`, 150, y + 3, { align: "right" });
+
+//       if (review.updatedAt && review.updatedAt !== review.createdAt) {
+//         doc.text(`Edited: ${formatDate(review.updatedAt)}`, 150, y + 9, { align: "right" });
+//       }
+
+//       // Review comment
+//       doc.setFontSize(10);
+//       doc.setTextColor(60, 60, 60);
+//       const commentLines = doc.splitTextToSize(`"${review.comment}"`, 160);
+//       let commentY = y + 22;
+//       commentLines.forEach(line => {
+//         doc.text(line, 18, commentY);
+//         commentY += 5;
+//       });
+
+//       y = commentY + 10;
+//     });
+//   }
+
+//   // Finalize
+//   const fileName = `SmartAgri-Reviews-${tabName}-${ratingFilter}${searchTerm ? '-filtered' : ''}-${new Date().toISOString().split('T')[0]}.pdf`;
+//   doc.save(fileName);
+//   alert('✅ Professional review report generated and downloaded!');
+// };
+
+// Generate PDF Report — STRUCTURED, NON-REDUNDANT, WITH INSIGHTS
+const generatePDFReport = () => {
+  const rawReviews = getFilteredReviews();
+  const doc = new jsPDF();
+
+  // ✅ Helper: Plain text stars
+  const renderStarsText = (rating) => {
+    if (typeof rating !== 'number') return "★☆☆☆☆";
+    return "★".repeat(Math.floor(rating)) + "☆".repeat(5 - Math.floor(rating));
+  };
+
+  // ✅ Deduplication Logic
+  const deduplicateReviews = (reviews) => {
+    const seen = new Map();
+    const deduped = [];
+    const toleranceMs = 5 * 60 * 1000; // 5 minutes
+
+    reviews.forEach(review => {
+      const key = `${review.reviewer?._id || 'anon'}|${review.comment.trim().toLowerCase()}|${review.rating}`;
+      const createdAt = new Date(review.createdAt).getTime();
+
+      let found = false;
+      for (let [existingKey, existingReview] of seen) {
+        if (existingKey === key) {
+          const existingTime = new Date(existingReview.createdAt).getTime();
+          if (Math.abs(createdAt - existingTime) <= toleranceMs) {
+            if (createdAt < existingTime) {
+              seen.set(key, review);
+              review.mergedFromCount = (existingReview.mergedFromCount || 1) + 1;
+            } else {
+              existingReview.mergedFromCount = (existingReview.mergedFromCount || 1) + 1;
+            }
+            found = true;
+            break;
+          }
+        }
       }
 
-      doc.setFontSize(12);
-      doc.setFont("helvetica", "bold");
-      doc.text(`#${index + 1}: ${review.reviewer?.name || 'Anonymous'}`, 14, y);
-      y += 8;
-
-      doc.setFont("helvetica", "normal");
-      doc.text(`Rating: ${review.rating} ★`, 14, y);
-      y += 7;
-
-      doc.text(`Email: ${review.reviewer?.email || 'N/A'}`, 14, y);
-      y += 7;
-
-      if (review.reviewer?.role) {
-        doc.text(`Role: ${review.reviewer.role}`, 14, y);
-        y += 7;
+      if (!found) {
+        review.mergedFromCount = 1;
+        seen.set(key, review);
       }
-
-      const commentLines = doc.splitTextToSize(review.comment, 180);
-      doc.text("Review:", 14, y);
-      y += 7;
-      doc.text(commentLines, 14, y);
-      y += commentLines.length * 7 + 5;
-
-      if (review.updatedAt && review.updatedAt !== review.createdAt) {
-        doc.setTextColor(255, 165, 0);
-        doc.text(`Edited: ${new Date(review.updatedAt).toLocaleDateString()}`, 14, y);
-        y += 7;
-        doc.setTextColor(0);
-      }
-
-      doc.setDrawColor(200, 200, 200);
-      doc.line(14, y, 200, y);
-      y += 10;
     });
 
-    doc.save(`Reviews-Report-${activeTab}-${new Date().toISOString().split('T')[0]}.pdf`);
-    alert('Review report downloaded successfully!');
+    seen.forEach(review => deduped.push(review));
+
+    return {
+      dedupedReviews: deduped,
+      removedCount: reviews.length - deduped.length,
+      totalMerged: reviews.length
+    };
   };
+
+  // ✅ Apply deduplication
+  const { dedupedReviews, removedCount, totalMerged } = deduplicateReviews([...rawReviews]);
+  const filtered = dedupedReviews;
+
+  // ✅ Generate Insights
+  const generateInsights = () => {
+    if (filtered.length === 0) return [];
+
+    const avgRating = (filtered.reduce((sum, r) => sum + r.rating, 0) / filtered.length).toFixed(1);
+    const reviewerCounts = {};
+    const ratingDistribution = [0, 0, 0, 0, 0];
+
+    filtered.forEach(r => {
+      const name = r.reviewer?.name || 'Anonymous';
+      reviewerCounts[name] = (reviewerCounts[name] || 0) + 1;
+      if (r.rating >= 1 && r.rating <= 5) {
+        ratingDistribution[r.rating - 1]++;
+      }
+    });
+
+    const mostActiveReviewer = Object.keys(reviewerCounts).reduce((a, b) => reviewerCounts[a] > reviewerCounts[b] ? a : b);
+    const topReviewers = Object.entries(reviewerCounts)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([name, count]) => `${name} (${count} reviews)`);
+
+    let insights = [
+      `Average rating: ${avgRating} `,
+      `Most active reviewer: ${mostActiveReviewer}`,
+      `${filtered.length} unique reviews after removing ${removedCount} near-duplicates.`
+    ];
+
+    if (avgRating >= 4.5) {
+      insights.push("🌟 Excellent feedback! Consider highlighting these reviews in marketing.");
+    } else if (avgRating < 3.0) {
+      insights.push("⚠️ Low ratings detected. Recommend investigating common complaints.");
+    }
+
+    return insights;
+  };
+
+  // ✅ Header for every page
+  const addHeader = () => {
+    doc.setFontSize(14);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(40, 100, 40);
+    doc.text("SmartAgri Review Report", 14, 15);
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(100, 100, 100);
+    doc.text(`Generated: ${new Date().toLocaleString()}`, 14, 22);
+    doc.text(`Page ${doc.getCurrentPageInfo().pageNumber}`, 190, 15, { align: "right" });
+    doc.setDrawColor(70, 130, 70);
+    doc.line(14, 25, 196, 25);
+  };
+
+  // ✅ Footer for every page
+  const addFooter = () => {
+    doc.setFontSize(8);
+    doc.setTextColor(150, 150, 150);
+    doc.text("Confidential — SmartAgri Internal Use Only", 14, 285);
+    doc.text("© 2025 SmartAgri Platform", 190, 285, { align: "right" });
+  };
+
+  // ✅ Add first page
+  addHeader();
+  addFooter();
+
+  // ✅ 1. HEADER SECTION
+  const tabName = activeTab === 'system' ? 'System' : 
+                  activeTab === 'farmer' ? 'Farmers' : 
+                  activeTab === 'driver' ? 'Drivers' : 'All';
+  const ratingDisplay = ratingFilter === 'all' ? 'All Ratings' : `${ratingFilter}★`;
+
+  doc.setFontSize(22);
+  doc.setTextColor(30, 80, 30);
+  doc.text("Review Analysis Report", 105, 40, { align: "center" });
+
+  doc.setFontSize(12);
+  doc.setTextColor(70, 70, 70);
+  doc.text(`Category: ${tabName} Reviews`, 105, 50, { align: "center" });
+  doc.text(`Filter: ${ratingDisplay}`, 105, 57, { align: "center" });
+  if (searchTerm) {
+    doc.text(`Search Term: "${searchTerm}"`, 105, 64, { align: "center" });
+  }
+
+  let y = 80;
+
+  // ✅ 2. EXECUTIVE SUMMARY
+  doc.setFontSize(16);
+  doc.setTextColor(30, 80, 30);
+  doc.setFont("helvetica", "bold");
+  doc.text("Executive Summary", 14, y);
+  y += 15;
+
+  const insights = generateInsights();
+  insights.forEach(insight => {
+    if (y > 260) {
+      doc.addPage();
+      addHeader();
+      addFooter();
+      y = 40;
+    }
+    doc.setFontSize(11);
+    doc.setTextColor(50, 50, 50);
+    const lines = doc.splitTextToSize(insight, 180);
+    lines.forEach(line => {
+      doc.text(`• ${line}`, 18, y);
+      y += 8;
+    });
+    y += 5;
+  });
+
+  // ✅ 3. KEY METRICS
+  if (y > 260) { doc.addPage(); addHeader(); addFooter(); y = 40; }
+  doc.setFontSize(16);
+  doc.setTextColor(30, 80, 30);
+  doc.setFont("helvetica", "bold");
+  doc.text("Key Metrics", 14, y);
+  y += 15;
+
+  const totalReviews = filtered.length;
+  const avgRating = totalReviews > 0 
+    ? (filtered.reduce((sum, r) => sum + r.rating, 0) / totalReviews).toFixed(1) 
+    : "0.0";
+
+  doc.setFontSize(12);
+  doc.setTextColor(60, 60, 60);
+  doc.text(`Total Unique Reviews: ${totalReviews}`, 18, y); y += 8;
+  doc.text(`Average Rating: ${avgRating} `, 18, y); y += 8;
+  doc.text(`Deduplicated From: ${totalMerged} records`, 18, y); y += 8;
+  doc.text(`Duplicates Removed: ${removedCount}`, 18, y); y += 8;
+
+  if (totalReviews > 0) {
+    const minDate = new Date(Math.min(...filtered.map(r => new Date(r.createdAt))));
+    const maxDate = new Date(Math.max(...filtered.map(r => new Date(r.createdAt))));
+    doc.text(`Date Range: ${minDate.toLocaleDateString()} to ${maxDate.toLocaleDateString()}`, 18, y); y += 15;
+  }
+
+  // ✅ 4. TOP ITEMS / TRENDS
+  if (y > 260) { doc.addPage(); addHeader(); addFooter(); y = 40; }
+  doc.setFontSize(16);
+  doc.setTextColor(30, 80, 30);
+  doc.setFont("helvetica", "bold");
+  doc.text("Top Reviewers", 14, y);
+  y += 15;
+
+  const reviewerCounts = {};
+  filtered.forEach(r => {
+    const name = r.reviewer?.name || 'Anonymous';
+    reviewerCounts[name] = (reviewerCounts[name] || 0) + 1;
+  });
+
+  const topReviewers = Object.entries(reviewerCounts)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5);
+
+  topReviewers.forEach(([name, count], index) => {
+    if (y > 260) {
+      doc.addPage();
+      addHeader();
+      addFooter();
+      y = 40;
+    }
+    doc.setFontSize(11);
+    doc.setTextColor(50, 50, 50);
+    doc.text(`${index + 1}. ${name}: ${count} reviews`, 18, y);
+    y += 8;
+  }
+);
+
+  // ✅ 5. DATA TABLE
+  if (y > 260) { doc.addPage(); addHeader(); addFooter(); y = 40; }
+  doc.setFontSize(16);
+  doc.setTextColor(30, 80, 30);
+  doc.setFont("helvetica", "bold");
+  y += 15;
+  doc.text("Detailed Reviews", 14, y);
+  y += 15;
+ 
+
+  if (filtered.length === 0) {
+    doc.setFontSize(12);
+    doc.setTextColor(150, 150, 150);
+    doc.text("No reviews match the selected criteria.", 105, y + 20, { align: "center" });
+  } else {
+    filtered.forEach((review, index) => {
+      if (y > 260) {
+        doc.addPage();
+        addHeader();
+        addFooter();
+        y = 40;
+      }
+
+      doc.setFillColor(250, 250, 250);
+      doc.roundedRect(14, y - 5, 182, 65, 2, 2, "F");
+      doc.setDrawColor(220, 220, 220);
+      doc.roundedRect(14, y - 5, 182, 65, 2, 2);
+
+      doc.setFontSize(11);
+      doc.setTextColor(50, 50, 50);
+      doc.setFont("helvetica", "bold");
+      doc.text(`#${index + 1}`, 18, y + 3);
+      doc.setFont("helvetica", "normal");
+      doc.text(`${review.reviewer?.name || 'Anonymous'}`, 35, y + 3);
+      
+      if (review.reviewer?.email) {
+        doc.setFontSize(9);
+        doc.setTextColor(100, 100, 100);
+        doc.text(`(${review.reviewer.email})`, 35, y + 9);
+      }
+
+      doc.setTextColor(50, 50, 50);
+      doc.setFontSize(10);
+      doc.text(` ${review.rating}/5`, 18, y + 15);
+
+      if (review.mergedFromCount > 1) {
+        doc.setFontSize(8);
+        doc.setTextColor(150, 150, 150);
+        doc.text(`Merged from ${review.mergedFromCount} reviews`, 18, y + 21);
+      }
+
+      doc.setFontSize(9);
+      doc.setTextColor(80, 80, 80);
+      doc.text(`Posted: ${new Date(review.createdAt).toLocaleDateString()}`, 150, y + 3, { align: "right" });
+
+      if (review.updatedAt && review.updatedAt !== review.createdAt) {
+        doc.text(`Edited: ${new Date(review.updatedAt).toLocaleDateString()}`, 150, y + 9, { align: "right" });
+      }
+
+      doc.setFontSize(10);
+      doc.setTextColor(60, 60, 60);
+      const maxWidth = 164;
+      const commentLines = doc.splitTextToSize(`"${review.comment}"`, maxWidth);
+      let commentY = y + (review.mergedFromCount > 1 ? 27 : 22);
+      const maxCommentHeight = 40;
+      let lineCount = 0;
+
+      for (let line of commentLines) {
+        if (lineCount >= maxCommentHeight / 5) break;
+        doc.text(line, 18, commentY);
+        commentY += 5;
+        lineCount++;
+      }
+
+      if (commentLines.length > maxCommentHeight / 5) {
+        doc.setFontSize(8);
+        doc.setTextColor(150, 150, 150);
+        doc.text("... (comment truncated)", 18, commentY);
+        commentY += 5;
+      }
+
+      y = commentY + 10;
+    });
+  }
+
+  // ✅ 6. APPENDIX / NOTES
+  // if (y > 260) { doc.addPage(); addHeader(); addFooter(); y = 40; }
+  // doc.setFontSize(16);
+  // doc.setTextColor(30, 80, 30);
+  // doc.setFont("helvetica", "bold");
+  // y += 35;
+  // doc.text(" Appendix / Notes", 14, y);
+  // y += 15;
+
+  // doc.setFontSize(11);
+  // doc.setTextColor(60, 60, 60);
+  // doc.text("Deduplication Rules:", 18, y); y += 8;
+  // doc.text("• Reviews are considered duplicates if:", 22, y); y += 7;
+  // doc.text("  - Same reviewer ID", 26, y); y += 7;
+  // doc.text("  - Same comment (case-insensitive, trimmed)", 26, y); y += 7;
+  // doc.text("  - Same rating", 26, y); y += 7;
+  // doc.text("  - Posted within 5 minutes of each other", 26, y); y += 7;
+  // doc.text(`• Total records processed: ${totalMerged}`, 18, y); y += 8;
+  // doc.text(`• Duplicates removed: ${removedCount}`, 18, y); y += 8;
+  // doc.text(`• Final unique reviews: ${totalReviews}`, 18, y); y += 8;
+
+  // if (searchTerm || ratingFilter !== 'all' || activeTab !== 'system') {
+  //   y += 5;
+  //   doc.text("Applied Filters:", 18, y); y += 8;
+  //   if (searchTerm) {
+  //     doc.text(`• Search: "${searchTerm}"`, 22, y); y += 7;
+  //   }
+  //   if (ratingFilter !== 'all') {
+  //     doc.text(`• Rating: ${ratingFilter}★`, 22, y); y += 7;
+  //   }
+  //   if (activeTab !== 'system') {
+  //     doc.text(`• Category: ${tabName}`, 22, y); y += 7;
+  //   }
+  // }
+
+  // ✅ Finalize
+  const fileName = `SmartAgri-Reviews-${tabName}-${ratingFilter}${searchTerm ? '-filtered' : ''}-${new Date().toISOString().split('T')[0]}.pdf`;
+  doc.save(fileName);
+  alert(`✅ Professional report generated! Removed ${removedCount} duplicates.`);
+};
 
   const formatDate = (date) => {
     return new Date(date).toLocaleDateString('en-US', { 

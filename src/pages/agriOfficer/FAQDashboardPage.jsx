@@ -126,47 +126,284 @@ export default function FAQDashboard() {
   };
 
   // PDF Report
-  const generatePDFReport = () => {
-    const filteredFaqs = getFilteredFaqs();
-    const doc = new jsPDF();
+ // Generate PDF Report — STRUCTURED, NON-REDUNDANT, WITH INSIGHTS
+const generatePDFReport = () => {
+  const rawFaqs = getFilteredFaqs();
+  const doc = new jsPDF();
 
-    doc.setFontSize(18);
-    doc.text("SmartAgri FAQ Report", 14, 20);
-    doc.setFontSize(11);
-    doc.text(`Generated on: ${new Date().toLocaleDateString()}`, 14, 30);
-    doc.text(`Total FAQs: ${filteredFaqs.length}`, 14, 40);
+  // ✅ Deduplication Logic for FAQs
+  const deduplicateFaqs = (faqs) => {
+    const seen = new Map();
+    const deduped = [];
+    const toleranceMs = 5 * 60 * 1000; // 5 minutes
 
-    let y = 60;
-    filteredFaqs.forEach((faq, index) => {
-      if (y > 270) {
-        doc.addPage();
-        y = 20;
+    faqs.forEach(faq => {
+      const key = `${faq.question.trim().toLowerCase()}|${faq.answer.trim().toLowerCase()}`;
+      const createdAt = new Date(faq.createdAt).getTime();
+
+      let found = false;
+      for (let [existingKey, existingFaq] of seen) {
+        if (existingKey === key) {
+          const existingTime = new Date(existingFaq.createdAt).getTime();
+          if (Math.abs(createdAt - existingTime) <= toleranceMs) {
+            if (createdAt < existingTime) {
+              seen.set(key, faq);
+              faq.mergedFromCount = (existingFaq.mergedFromCount || 1) + 1;
+            } else {
+              existingFaq.mergedFromCount = (existingFaq.mergedFromCount || 1) + 1;
+            }
+            found = true;
+            break;
+          }
+        }
       }
 
-      doc.setFontSize(12);
-      doc.setFont("helvetica", "bold");
-      doc.text(`Q${index + 1}: ${faq.question}`, 14, y);
-      y += 10;
-
-      doc.setFont("helvetica", "normal");
-      const answerLines = doc.splitTextToSize(faq.answer, 180);
-      doc.text(answerLines, 14, y);
-      y += answerLines.length * 7 + 5;
-
-      doc.setFontSize(10);
-      doc.setTextColor(100);
-      doc.text(`Created: ${new Date(faq.createdAt).toLocaleDateString()}`, 14, y);
-      y += 10;
-      doc.setTextColor(0);
-
-      doc.setDrawColor(200, 200, 200);
-      doc.line(14, y, 200, y);
-      y += 10;
+      if (!found) {
+        faq.mergedFromCount = 1;
+        seen.set(key, faq);
+      }
     });
 
-    doc.save(`FAQ-Report-${new Date().toISOString().split('T')[0]}.pdf`);
-    alert('FAQ report downloaded successfully!');
+    seen.forEach(faq => deduped.push(faq));
+
+    return {
+      dedupedFaqs: deduped,
+      removedCount: faqs.length - deduped.length,
+      totalMerged: faqs.length
+    };
   };
+
+  // ✅ Apply deduplication
+  const { dedupedFaqs, removedCount, totalMerged } = deduplicateFaqs([...rawFaqs]);
+  const filtered = dedupedFaqs;
+
+  // ✅ Generate Insights for FAQs
+  const generateInsights = () => {
+    if (filtered.length === 0) return [];
+
+    const longestFaq = filtered.reduce((prev, current) => 
+      current.answer.length > prev.answer.length ? current : prev
+    );
+    const shortestFaq = filtered.reduce((prev, current) => 
+      current.answer.length < prev.answer.length ? current : prev
+    );
+    const avgAnswerLength = Math.round(filtered.reduce((sum, faq) => sum + faq.answer.length, 0) / filtered.length);
+
+    let insights = [
+      `Total FAQs: ${filtered.length}`,
+      `Average answer length: ${avgAnswerLength} characters`,
+      `Longest answer: "${longestFaq.question}" (${longestFaq.answer.length} chars)`,
+      `Shortest answer: "${shortestFaq.question}" (${shortestFaq.answer.length} chars)`,
+      `${filtered.length} unique FAQs after removing ${removedCount} near-duplicates.`
+    ];
+
+    if (avgAnswerLength > 500) {
+      insights.push("📚 Answers are detailed — consider adding a 'Quick Answer' summary.");
+    } else if (avgAnswerLength < 100) {
+      insights.push("🔍 Answers are brief — consider expanding for better clarity.");
+    }
+
+    return insights;
+  };
+
+  // ✅ Header for every page
+  const addHeader = () => {
+    doc.setFontSize(14);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(40, 100, 40);
+    doc.text("SmartAgri FAQ Report", 14, 15);
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(100, 100, 100);
+    doc.text(`Generated: ${new Date().toLocaleString()}`, 14, 22);
+    doc.text(`Page ${doc.getCurrentPageInfo().pageNumber}`, 190, 15, { align: "right" });
+    doc.setDrawColor(70, 130, 70);
+    doc.line(14, 25, 196, 25);
+  };
+
+  // ✅ Footer for every page
+  const addFooter = () => {
+    doc.setFontSize(8);
+    doc.setTextColor(150, 150, 150);
+    doc.text("Confidential — SmartAgri Internal Use Only", 14, 285);
+    doc.text("© 2025 SmartAgri Platform", 190, 285, { align: "right" });
+  };
+
+  // ✅ Add first page
+  addHeader();
+  addFooter();
+
+  // ✅ 1. HEADER SECTION
+  doc.setFontSize(22);
+  doc.setTextColor(30, 80, 30);
+  doc.text("FAQ Analysis Report", 105, 40, { align: "center" });
+
+  doc.setFontSize(12);
+  doc.setTextColor(70, 70, 70);
+  if (searchTerm) {
+    doc.text(`Search Term: "${searchTerm}"`, 105, 50, { align: "center" });
+  }
+
+  let y = 70;
+
+  // ✅ 2. EXECUTIVE SUMMARY
+  doc.setFontSize(16);
+  doc.setTextColor(30, 80, 30);
+  doc.setFont("helvetica", "bold");
+  doc.text("Executive Summary", 14, y);
+  y += 15;
+
+  const insights = generateInsights();
+  insights.forEach(insight => {
+    if (y > 260) {
+      doc.addPage();
+      addHeader();
+      addFooter();
+      y = 40;
+    }
+    doc.setFontSize(11);
+    doc.setTextColor(50, 50, 50);
+    const lines = doc.splitTextToSize(insight, 180);
+    lines.forEach(line => {
+      doc.text(`• ${line}`, 18, y);
+      y += 8;
+    });
+    y += 5;
+  });
+
+  // ✅ 3. KEY METRICS
+  if (y > 260) { doc.addPage(); addHeader(); addFooter(); y = 40; }
+  doc.setFontSize(16);
+  doc.setTextColor(30, 80, 30);
+  doc.setFont("helvetica", "bold");
+  doc.text("Key Metrics", 14, y);
+  y += 15;
+
+  const totalFaqs = filtered.length;
+  const avgAnswerLength = totalFaqs > 0 
+    ? Math.round(filtered.reduce((sum, faq) => sum + faq.answer.length, 0) / totalFaqs)
+    : 0;
+
+  doc.setFontSize(12);
+  doc.setTextColor(60, 60, 60);
+  doc.text(`Total Unique FAQs: ${totalFaqs}`, 18, y); y += 8;
+  doc.text(`Average Answer Length: ${avgAnswerLength} characters`, 18, y); y += 8;
+  doc.text(`Deduplicated From: ${totalMerged} records`, 18, y); y += 8;
+  doc.text(`Duplicates Removed: ${removedCount}`, 18, y); y += 8;
+
+  if (totalFaqs > 0) {
+    const minDate = new Date(Math.min(...filtered.map(f => new Date(f.createdAt))));
+    const maxDate = new Date(Math.max(...filtered.map(f => new Date(f.createdAt))));
+    doc.text(`Date Range: ${minDate.toLocaleDateString()} to ${maxDate.toLocaleDateString()}`, 18, y); y += 8;
+  }
+
+  // ✅ 4. TOP ITEMS / TRENDS
+  if (y > 260) { doc.addPage(); addHeader(); addFooter(); y = 40; }
+  doc.setFontSize(16);
+  doc.setTextColor(30, 80, 30);
+  doc.setFont("helvetica", "bold");
+  y += 15;
+  doc.text("Longest & Shortest Answers", 14, y);
+  y += 15;
+
+  if (filtered.length > 0) {
+    const longestFaq = filtered.reduce((prev, current) => 
+      current.answer.length > prev.answer.length ? current : prev
+    );
+    const shortestFaq = filtered.reduce((prev, current) => 
+      current.answer.length < prev.answer.length ? current : prev
+    );
+
+    doc.setFontSize(11);
+    doc.setTextColor(50, 50, 50);
+    doc.text(`Longest Answer:`, 18, y); y += 7;
+    doc.setFont("helvetica", "bold");
+    doc.text(`"${longestFaq.question}"`, 22, y); y += 7;
+    doc.setFont("helvetica", "normal");
+    doc.text(`(${longestFaq.answer.length} characters)`, 22, y); y += 10;
+
+    doc.setFont("helvetica", "bold");
+    doc.text(`Shortest Answer:`, 18, y); y += 7;
+    doc.text(`"${shortestFaq.question}"`, 22, y); y += 7;
+    doc.setFont("helvetica", "normal");
+    doc.text(`(${shortestFaq.answer.length} characters)`, 22, y); y += 10;
+  }
+
+  // ✅ 5. DATA TABLE
+  if (y > 260) { doc.addPage(); addHeader(); addFooter(); y = 40; }
+  doc.setFontSize(16);
+  doc.setTextColor(30, 80, 30);
+  doc.setFont("helvetica", "bold");
+  y += 15;
+  doc.text("Detailed FAQs", 14, y);
+  y += 15;
+
+  if (filtered.length === 0) {
+    doc.setFontSize(12);
+    doc.setTextColor(150, 150, 150);
+    doc.text("No FAQs match the selected criteria.", 105, y + 20, { align: "center" });
+  } else {
+    filtered.forEach((faq, index) => {
+      if (y > 260) {
+        doc.addPage();
+        addHeader();
+        addFooter();
+        y = 40;
+      }
+
+      doc.setFillColor(250, 250, 250);
+      doc.roundedRect(14, y - 5, 182, 65, 2, 2, "F");
+      doc.setDrawColor(220, 220, 220);
+      doc.roundedRect(14, y - 5, 182, 65, 2, 2);
+
+      doc.setFontSize(11);
+      doc.setTextColor(50, 50, 50);
+      doc.setFont("helvetica", "bold");
+      doc.text(`Q${index + 1}:`, 18, y + 3);
+      doc.setFont("helvetica", "normal");
+      doc.text(`${faq.question}`, 35, y + 3);
+
+      if (faq.mergedFromCount > 1) {
+        doc.setFontSize(8);
+        doc.setTextColor(150, 150, 150);
+        doc.text(`Merged from ${faq.mergedFromCount} similar FAQs`, 18, y + 12);
+      }
+
+      doc.setFontSize(10);
+      doc.setTextColor(60, 60, 60);
+      const maxWidth = 164;
+      const answerLines = doc.splitTextToSize(faq.answer, maxWidth);
+      let answerY = y + (faq.mergedFromCount > 1 ? 18 : 12);
+      const maxAnswerHeight = 40;
+      let lineCount = 0;
+
+      for (let line of answerLines) {
+        if (lineCount >= maxAnswerHeight / 5) break;
+        doc.text(line, 18, answerY);
+        answerY += 5;
+        lineCount++;
+      }
+
+      if (answerLines.length > maxAnswerHeight / 5) {
+        doc.setFontSize(8);
+        doc.setTextColor(150, 150, 150);
+        doc.text("... (answer truncated)", 18, answerY);
+        answerY += 5;
+      }
+
+      doc.setFontSize(9);
+      doc.setTextColor(100, 100, 100);
+      doc.text(`Created: ${new Date(faq.createdAt).toLocaleDateString()}`, 150, y + 3, { align: "right" });
+
+      y = answerY + 10;
+    });
+  }
+
+  // ✅ Finalize
+  const fileName = `SmartAgri-FAQs-${searchTerm ? 'filtered' : 'all'}-${new Date().toISOString().split('T')[0]}.pdf`;
+  doc.save(fileName);
+  alert(`✅ Professional FAQ report generated! Removed ${removedCount} duplicates.`);
+};
 
   // Handlers
   const handleAddFaq = () => {
