@@ -3,10 +3,39 @@ import axios from 'axios';
 import { toast } from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 
-const OrderForm = ({ cropId, cropName, stockLevel, price, onOrderComplete }) => {
+const OrderForm = ({ cropId, cropName, stockLevel, price, farmerId, onOrderComplete }) => {
   const { user } = useAuth();
-  console.log('Current user:', user);
+  const [cropDetails, setCropDetails] = useState(null);
+
+  // Fetch crop details including farmerId
+  React.useEffect(() => {
+    const fetchCropDetails = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        const response = await axios.get(
+          `${import.meta.env.VITE_BACKEND_URL}/api/crops/${cropId}`,
+          {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'Content-Type': 'application/json'
+            }
+          }
+        );
+        console.log('Fetched crop details:', response.data);
+        setCropDetails(response.data);
+      } catch (error) {
+        console.error('Error fetching crop details:', error);
+      }
+    };
+
+    if (cropId) {
+      fetchCropDetails();
+    }
+  }, [cropId]);
+
+  console.log('OrderForm - Current user:', user);
   console.log('Token in localStorage:', localStorage.getItem('token'));
+  console.log('VITE_BACKEND_URL:', import.meta.env.VITE_BACKEND_URL);
   
   const [formData, setFormData] = useState({
     quantity: 1,
@@ -113,70 +142,229 @@ const OrderForm = ({ cropId, cropName, stockLevel, price, onOrderComplete }) => 
         throw new Error('User must be logged in to place an order');
       }
 
-      // Log the cropId for debugging
-      console.log('CropId received:', cropId);
+      // Get the token from localStorage first
+      const token = localStorage.getItem('token');
+      if (!token) {
+        throw new Error('No authentication token found. Please login again.');
+      }
 
+      // Log the cropId and user details for debugging
+      console.log('Order Debug Info:', {
+        cropId,
+        cropName,
+        price,
+        userDetails: {
+          id: user.id,
+          email: user.email,
+          role: user.role
+        }
+      });
+
+      // Calculate total price
+      const totalAmount = price * formData.quantity;
+      
+      // Create order data structure matching backend format
       const orderData = {
         email: formData.email,
         address: formData.address,
         phone: formData.phone,
         status: 'Pending',
-        farmerId: cropId.split('-')[0], // Extract farmerId from cropId
-        orderedItems: [{
-          cropId: cropId,
-          cropName: cropName,
-          quantity: formData.quantity,
-          price: price
-        }]
+        orderedItems: [
+          {
+            cropId: cropId,
+            quantity: formData.quantity,
+            cropDetails: {
+              name: cropName,
+              price: price,
+              farmerId: cropDetails?.farmerId // Include farmerId in the order
+            }
+          }
+        ]
       };
 
-      // Log the complete order data for debugging
-      console.log('Submitting order data:', orderData);
+      console.log('Order data structure:', {
+        orderData,
+        user: {
+          id: user.id,
+          email: user.email
+        }
+      });
 
-      // Get the token from localStorage
-      const token = localStorage.getItem('token');
-      console.log('Using token:', token);
-      
+      // Log the exact data being sent
+      console.log('Attempting to submit order with data:', {
+        endpoint: `${import.meta.env.VITE_BACKEND_URL}/api/orders`,
+        orderData: orderData,
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
       if (!token) {
         throw new Error('No authentication token found. Please login again.');
       }
 
-      const response = await axios.post(
-        `${import.meta.env.VITE_BACKEND_URL}/api/orders`,
-        orderData,
-        {
+      try {
+        console.log('Sending order request...');
+        console.log('Sending order data:', orderData);
+        // Create order
+        const response = await axios.post(
+          `${import.meta.env.VITE_BACKEND_URL}/api/orders`,
+          orderData,
+          {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'Content-Type': 'application/json'
+            }
+          }
+        );
+        
+        console.log('Order created successfully:', response.data);
+        
+        // Log the structure to help debug
+        console.log('Response structure check:', {
+            isArray: Array.isArray(response.data),
+            hasId: response.data?._id ? 'yes' : 'no',
+            orderedItems: response.data?.orderedItems || response.data[0]?.orderedItems,
+            fullStructure: JSON.stringify(response.data, null, 2)
+        });
+
+        // After successful order creation, create notification
+        try {
+            console.log('Full order response:', response.data);
+            console.log('Using farmerId from props:', farmerId);
+            
+            if (farmerId) {
+                console.log('Found farmerId:', farmerId);
+                // Create notification according to your backend requirements
+                // Get the buyer's email from the logged-in user
+                const buyerEmail = user?.email || formData.email;
+                console.log('Creating notification with buyer email:', buyerEmail);
+                console.log('User object:', user);
+                console.log('Form data:', formData);
+
+                const notificationMessage = `New order placed for your ${cropName} by ${buyerEmail}`;
+                console.log('Generated notification message:', notificationMessage);
+
+                const notificationData = {
+                    farmer_id: farmerId,
+                    message: notificationMessage,
+                    notification_type: 'order_placed'
+                };
+                
+                console.log('Preparing notification with data:', notificationData);
+
+                console.log('Creating notification:', notificationData);
+
+                // Send notification using your notification API endpoint
+                console.log('Sending notification request with data:', {
+                    url: `${import.meta.env.VITE_BACKEND_URL}/api/notifications`,
+                    notificationData,
+                    token: token ? 'Token present' : 'No token'
+                });
+
+                const notificationResponse = await axios.post(
+                    `${import.meta.env.VITE_BACKEND_URL}/api/notifications`,
+                    notificationData,
+                    {
+                        headers: {
+                            'Authorization': `Bearer ${token}`,
+                            'Content-Type': 'application/json'
+                        }
+                    }
+                );
+
+                console.log('Notification created successfully:', {
+                    status: notificationResponse.status,
+                    data: notificationResponse.data
+                });
+            } else {
+                console.error('No farmerId found in order response');
+            }
+        } catch (notificationError) {
+            console.error('Error creating notification:', {
+                error: notificationError.message,
+                response: notificationError.response?.data
+            });
+            // Don't throw here - we still want to consider the order successful
+        }
+
+        if (response && response.data) {
+            console.log('Order process completed successfully');
+            toast.success('Order placed successfully!');
+            onOrderComplete && onOrderComplete();
+
+          toast.success('Order placed successfully!');
+          onOrderComplete && onOrderComplete();
+        }
+      } catch (orderError) {
+        // Detailed error logging
+        console.error('Order creation error:', {
+          error: orderError.message,
+          status: orderError.response?.status,
+          statusText: orderError.response?.statusText,
+          responseData: orderError.response?.data,
+          requestData: orderData,
+          endpoint: `${import.meta.env.VITE_BACKEND_URL}/api/orders`
+        });
+
+        // Log the actual response data from server
+        if (orderError.response?.data) {
+          console.error('Server error details:', {
+            message: orderError.response.data.message,
+            error: orderError.response.data.error,
+            details: orderError.response.data.details
+          });
+        }
+
+        // Log the request that was sent
+        console.error('Request that caused error:', {
+          url: `${import.meta.env.VITE_BACKEND_URL}/api/orders`,
+          method: 'POST',
           headers: {
             'Authorization': `Bearer ${token}`,
             'Content-Type': 'application/json'
-          }
-        }
-      );
+          },
+          data: orderData
+        });
 
-      if (response.data.message === 'Order created successfully') {
-        toast.success('Order placed successfully!');
-        onOrderComplete && onOrderComplete();
-      } else {
-        throw new Error(response.data.message || 'Failed to create order');
+        throw orderError;
       }
     } catch (error) {
-      console.error('Error placing order:', error);
+      console.error('Order placement error:', {
+        message: error.message,
+        response: error.response?.data,
+        status: error.response?.status,
+        statusText: error.response?.statusText,
+        stack: error.stack
+      });
+
+      // Show the actual server error message if available
+      if (error.response?.data?.message) {
+        console.error('Server error message:', error.response.data.message);
+      }
       
       // Handle specific error cases
       if (error.response) {
-        // The request was made and the server responded with a status code
-        // that falls out of the range of 2xx
         if (error.response.status === 401) {
           toast.error('Your session has expired. Please login again.');
-          // Optionally, redirect to login page
           window.location.href = '/login';
           return;
         }
-        toast.error(error.response.data?.message || 'Failed to place order. Please try again.');
+        if (error.response.status === 500) {
+          // Show more specific error if available from server
+          const errorMessage = error.response.data?.message || 'Server error. Please try again later.';
+          console.error('Server error details:', errorMessage);
+          toast.error(errorMessage);
+        } else {
+          const errorMessage = error.response.data?.message || 'Failed to place order. Please try again.';
+          console.error('API error:', errorMessage);
+          toast.error(errorMessage);
+        }
       } else if (error.request) {
-        // The request was made but no response was received
+        console.error('Network error - no response received');
         toast.error('No response from server. Please check your internet connection.');
       } else {
-        // Something happened in setting up the request that triggered an Error
+        console.error('Request setup error:', error.message);
         toast.error(error.message || 'Failed to place order. Please try again.');
       }
     } finally {

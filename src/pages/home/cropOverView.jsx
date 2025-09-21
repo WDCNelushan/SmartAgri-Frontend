@@ -488,6 +488,7 @@ export default function CropOverView() {
                                 cropName={cropData.name}
                                 stockLevel={cropData.quantity}
                                 price={cropData.price}
+                                farmerId={cropData.farmerId}
                                 onOrderComplete={() => {
                                     setShowOrderForm(false);
                                     navigate('/orders');

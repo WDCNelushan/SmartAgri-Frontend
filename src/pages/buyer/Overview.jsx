@@ -17,8 +17,24 @@ const Overview = () => {
         orderIdToCancel: orderId
       });
       
-      console.log('Making delete request to:', `${import.meta.env.VITE_BACKEND_URL}/api/orders/${orderId}`);
+      // Find the order in our state to get the farmer ID
+      const orderToCancel = orders.find(order => order.orderId === orderId);
+      console.log('Found order to cancel:', orderToCancel);
       
+      if (!orderToCancel) {
+        throw new Error('Order not found in current state');
+      }
+
+      // Log the structure of the order
+      console.log('Order structure:', {
+        orderId: orderToCancel.orderId,
+        orderedItems: orderToCancel.orderedItems,
+        directFarmerId: orderToCancel.farmerId,
+        itemFarmerId: orderToCancel.orderedItems?.[0]?.farmerId,
+        fullOrderedItems: orderToCancel.orderedItems
+      });
+
+      // Cancel the order
       const response = await axios.delete(
         `${import.meta.env.VITE_BACKEND_URL}/api/orders/${orderId}`,
         {
@@ -28,6 +44,60 @@ const Overview = () => {
           }
         }
       );
+
+      // Create notification for the farmer
+      let farmerId;
+
+      // Try to get farmerId from ordered items first
+      if (orderToCancel.orderedItems && orderToCancel.orderedItems.length > 0) {
+        const firstItem = orderToCancel.orderedItems[0];
+        farmerId = firstItem.cropDetails?.farmerId || // check in cropDetails
+                  firstItem.crop?.farmerId ||        // check in crop object
+                  firstItem.farmerId;                // check directly in item
+      }
+
+      // If not found in ordered items, try the main order object
+      if (!farmerId) {
+        farmerId = orderToCancel.farmerId;
+      }
+
+      console.log('Extracted farmerId:', farmerId);
+      console.log('Order details for notification:', {
+        orderedItems: orderToCancel.orderedItems,
+        firstItem: orderToCancel.orderedItems?.[0],
+        orderFarmerId: orderToCancel.farmerId
+      });
+
+      if (farmerId) {
+        try {
+          const notificationResponse = await axios.post(
+            `${import.meta.env.VITE_BACKEND_URL}/api/notifications`,
+            {
+              userId: farmerId,
+              type: 'order_cancelled',
+              message: `Order #${orderId} has been cancelled by the buyer`,
+              isRead: false,
+              orderId: orderId // Include orderId for reference
+            },
+            {
+              headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+              }
+            }
+          );
+          console.log('Notification creation response:', notificationResponse.data);
+        } catch (notificationError) {
+          console.error('Error sending notification:', {
+            error: notificationError,
+            response: notificationError.response?.data,
+            status: notificationError.response?.status
+          });
+          // Don't throw here - we still want to complete the cancellation
+        }
+      } else {
+        console.error('No farmerId found in order:', orderToCancel);
+      }
 
       console.log('Delete response:', response);
 
