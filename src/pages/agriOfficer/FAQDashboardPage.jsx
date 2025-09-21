@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Edit, Trash2, Search, Plus, Download, FileText, HelpCircle, List } from 'lucide-react';
+import { Edit, Trash2, Search, Plus, Download, FileText, HelpCircle, List, Star, Send } from 'lucide-react';
 import jsPDF from 'jspdf';
-import Header from "../../components/header";
-import Footer from "../../components/footer";
+
 
 export default function FAQDashboard() {
   // State management
@@ -24,6 +23,15 @@ export default function FAQDashboard() {
     { id: 'manage', label: 'Manage FAQs', icon: List, count: faqs.length },
     { id: 'reports', label: 'Reports', icon: FileText, count: null }
   ];
+
+  // 👇 MAIN NAV TABS (added above everything else)
+    const mainNavTabs = [
+      { id: 'reviews', label: 'Reviews', icon: Star },
+      { id: 'contact', label: 'Contact Us', icon: Send },
+      { id: 'faq', label: 'FAQs', icon: FileText }
+    ];
+
+  
 
   // 👇 FETCH FROM BACKEND
   const fetchFAQs = async () => {
@@ -206,8 +214,41 @@ export default function FAQDashboard() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-green-50 to-white">
-      {/* Header */}
-      <Header />
+   
+      {/* 👇 ENHANCED MAIN NAV TABS — Bigger, Highlighted */}
+<div className="bg-gradient-to-r from-green-50 to-white border-b border-green-200 shadow-sm px-6 py-4">
+  <div className="max-w-7xl mx-auto">
+    <nav className="flex space-x-6">
+      {mainNavTabs.map((tab) => {
+        const Icon = tab.icon;
+        const isActive = tab.id === 'faq'; // Only Reviews active by default
+
+        return (
+          <button
+            key={tab.id}
+            onClick={() => {
+              if (tab.id === 'faq') return;
+              else if (tab.id === 'reviews') window.location.href = '/AgriOfficer/Reviews';
+              else if (tab.id === 'contact') window.location.href = '/AgriOfficer/contactDash';
+            }}
+            className={`
+              group flex items-center space-x-3 py-3 px-6 rounded-t-lg font-semibold transition-all duration-300 ease-in-out
+              ${
+                isActive
+                  ? 'bg-white text-green-800 border-t-4 border-x-4 border-green-800 shadow-md -mb-px'
+                  : 'bg-green-50 text-gray-700 border-t-2 border-transparent hover:bg-white hover:text-green-800 hover:border-green-400 hover:shadow'
+              }
+            `}
+          >
+            <Icon className={`w-5 h-5 ${isActive ? 'text-green-800' : 'text-gray-500 group-hover:text-green-700'}`} />
+            <span className="text-lg">{tab.label}</span>
+          </button>
+        );
+      })}
+    </nav>
+  </div>
+</div>
+
 
       {/* Hero Banner */}
       <div className="bg-white border-b border-green-100 px-6 py-8">
@@ -506,8 +547,7 @@ export default function FAQDashboard() {
         </div>
       )}
 
-      {/* Footer */}
-      <Footer />
+     
     </div>
   );
 }

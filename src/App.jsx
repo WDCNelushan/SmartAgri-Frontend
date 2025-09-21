@@ -29,11 +29,10 @@ import AboutUsPage from "./pages/AboutUsPage/AboutUsPage";
 import AboutTargets from "./pages/AboutUsPage/AboutTargets";
 import FarmerReviews from "./pages/Farmer/FarmerReviews";
 import DriverReviews from "./pages/AboutUsPage/DriverReviews";
-import AboutUsDashboard from "./pages/AboutUsPage/AboutUsDashboard";
+import AboutUsDashboard from "./pages/agriOfficer/AboutUsDashboard";
 import FAQView from "./pages/FAQ/FAQView";
-import FAQDashboardPage from "./pages/FAQ/FAQDashboardPage";
 import ContactUsPage from './pages/ContactUs/ContactUsPage'
-import ContactUsDashboard from "./pages/ContactUs/ContactUsDashboard"
+import ContactUsDashboard from "./pages/agriOfficer/ContactUsDashboard"
 import TicketsViews from "./pages/Tickets/TicketsViews"
 import TicketsDashboard from "./pages/Tickets/TicketsDashboard"
 import CropOverview from "./pages/home/cropOverView";
@@ -67,6 +66,9 @@ function App() {
               <Route path="/admin/aboutus" element={<AboutUsDashboard />} />
               <Route path="/Awareness" element={<GovSupport />} />
               <Route path="/crop/:cropId" element={<CropOverview />} />
+              
+
+             
             </Routes>
           </BrowserRouter>
           <Toaster position="top-right" />

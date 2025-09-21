@@ -3,8 +3,8 @@ import {
   Star, Search, FileText, Download, CheckCircle, Clock, Trash2, Send, User
 } from 'lucide-react';
 import jsPDF from 'jspdf';
-import Header from "../../components/header";
-import Footer from "../../components/footer";
+// import Header from "../../components/header";
+// import Footer from "../../components/footer";
 
 export default function AboutUsDashboard() {
   // State
@@ -20,6 +20,13 @@ export default function AboutUsDashboard() {
     { id: 'farmer', label: 'Farmer Reviews', icon: User, count: reviews.filter(r => r.targetType === 'farmer').length },
     { id: 'driver', label: 'Driver Reviews', icon: User, count: reviews.filter(r => r.targetType === 'driver').length },
     { id: 'reports', label: 'Reports', icon: FileText, count: null }
+  ];
+
+  // 👇 MAIN NAV TABS (added above everything else)
+  const mainNavTabs = [
+    { id: 'reviews', label: 'Reviews', icon: Star },
+    { id: 'contact', label: 'Contact Us', icon: Send },
+    { id: 'faq', label: 'FAQs', icon: FileText }
   ];
 
   // Fetch all reviews
@@ -149,31 +156,31 @@ export default function AboutUsDashboard() {
   };
 
   // Delete Review
-const handleDeleteReview = async (review) => {
-  if (!window.confirm(`Are you sure you want to delete this review by ${review.reviewer?.name || 'Anonymous'}?`)) return;
+  const handleDeleteReview = async (review) => {
+    if (!window.confirm(`Are you sure you want to delete this review by ${review.reviewer?.name || 'Anonymous'}?`)) return;
 
-  try {
-    const token = localStorage.getItem("token");
-    const res = await fetch(`http://localhost:5000/api/reviews/${review._id}`, {
-      method: 'DELETE',
-      headers: { 
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json'
+    try {
+      const token = localStorage.getItem("token");
+      const res = await fetch(`http://localhost:5000/api/reviews/${review._id}`, {
+        method: 'DELETE',
+        headers: { 
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (res.ok) {
+        alert("✅ Review deleted successfully!");
+        fetchReviews(); // Refresh list
+      } else {
+        const error = await res.json();
+        alert("❌ Error: " + (error.message || "Failed to delete review"));
       }
-    });
-
-    if (res.ok) {
-      alert("✅ Review deleted successfully!");
-      fetchReviews(); // Refresh list
-    } else {
-      const error = await res.json();
-      alert("❌ Error: " + (error.message || "Failed to delete review"));
+    } catch (err) {
+      alert("⚠️ Network error. Please try again.");
+      console.error("Delete review error:", err);
     }
-  } catch (err) {
-    alert("⚠️ Network error. Please try again.");
-    console.error("Delete review error:", err);
-  }
-};
+  };
 
   const filteredReviews = getFilteredReviews();
 
@@ -187,9 +194,77 @@ const handleDeleteReview = async (review) => {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-green-50 to-white">
-      <Header />
+      {/* <Header /> */}
 
-      {/* Hero Banner */}
+      {/* 👇 MAIN NAV TABS — Added here, above hero banner */}
+      {/* <div className="bg-white border-b border-green-100 px-6">
+        <div className="max-w-7xl mx-auto">
+          <nav className="flex space-x-8">
+            {mainNavTabs.map((tab) => {
+              const Icon = tab.icon;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => {
+                    if (tab.id === 'reviews') {
+                      // Already on Reviews page — do nothing
+                      return;
+                    } else if (tab.id === 'contact') {
+                      window.location.href = '/contactDash'; // Replace with your route
+                    } else if (tab.id === 'faq') {
+                      window.location.href = '/faqDash'; // Replace with your route
+                    }
+                  }}
+                  className={`flex items-center space-x-2 py-4 px-2 border-b-2 font-medium text-sm transition-colors ${
+                    tab.id === 'reviews' // Only Reviews is active by default
+                      ? 'border-green-800 text-green-800'
+                      : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+      </div> */}
+
+      {/* 👇 ENHANCED MAIN NAV TABS — Bigger, Highlighted */}
+<div className="bg-gradient-to-r from-green-50 to-white border-b border-green-200 shadow-sm px-6 py-4">
+  <div className="max-w-7xl mx-auto">
+    <nav className="flex space-x-6">
+      {mainNavTabs.map((tab) => {
+        const Icon = tab.icon;
+        const isActive = tab.id === 'reviews'; // Only Reviews active by default
+
+        return (
+          <button
+            key={tab.id}
+            onClick={() => {
+              if (tab.id === 'reviews') return;
+              else if (tab.id === 'contact') window.location.href = '/AgriOfficer/contactDash';
+              else if (tab.id === 'faq') window.location.href = '/AgriOfficer/faqDash';
+            }}
+                className={`
+              group flex items-center space-x-3 py-3 px-6 rounded-t-lg font-semibold transition-all duration-300 ease-in-out
+              ${
+                isActive
+                  ? 'bg-white text-green-800 border-t-4 border-x-4 border-green-800 shadow-md -mb-px'
+                  : 'bg-green-50 text-gray-700 border-t-2 border-transparent hover:bg-white hover:text-green-800 hover:border-green-400 hover:shadow'
+              }
+            `}
+          >
+            <Icon className={`w-5 h-5 ${isActive ? 'text-green-800' : 'text-gray-500 group-hover:text-green-700'}`} />
+            <span className="text-lg">{tab.label}</span>
+          </button>
+        );
+      })}
+    </nav>
+  </div>
+</div>
+
+      {/* Hero Banner — your original code, untouched */}
       <div className="bg-white border-b border-green-100 px-6 py-8">
         <div className="max-w-7xl mx-auto">
           <div className="flex items-center space-x-4 mb-4">
@@ -215,7 +290,7 @@ const handleDeleteReview = async (review) => {
         </div>
       </div>
 
-      {/* Tabs */}
+      {/* Tabs — your original tabs, untouched */}
       <div className="bg-white border-b border-green-100 px-6">
         <div className="max-w-7xl mx-auto">
           <nav className="flex space-x-8">
@@ -251,7 +326,7 @@ const handleDeleteReview = async (review) => {
 
       <main className="max-w-7xl mx-auto px-6 py-8">
 
-        {/* Tab: System, Farmer, Driver Reviews */}
+        {/* Tab: System, Farmer, Driver Reviews — untouched */}
         {activeTab !== 'reports' && (
           <div className="space-y-6">
             {/* Controls */}
@@ -349,14 +424,13 @@ const handleDeleteReview = async (review) => {
                           </td>
                           <td className="p-3 text-right">
                             <div className="flex justify-end gap-2">
-                              {/* Optional: Add reply/edit if needed */}
                               <button
-  onClick={() => handleDeleteReview(review)}
-  className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50 rounded-md flex items-center justify-center"
-  title="Delete Review"
->
-  <Trash2 className="w-4 h-4" />
-</button>
+                                onClick={() => handleDeleteReview(review)}
+                                className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50 rounded-md flex items-center justify-center"
+                                title="Delete Review"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
                             </div>
                           </td>
                         </tr>
@@ -369,7 +443,7 @@ const handleDeleteReview = async (review) => {
           </div>
         )}
 
-        {/* Tab: Reports */}
+        {/* Tab: Reports — untouched */}
         {activeTab === 'reports' && (
           <div className="bg-white rounded-lg shadow-sm border p-6">
             <div className="flex items-center space-x-3 mb-6">
@@ -436,7 +510,7 @@ const handleDeleteReview = async (review) => {
 
       </main>
 
-      <Footer />
+      {/* <Footer /> */}
     </div>
   );
 }
