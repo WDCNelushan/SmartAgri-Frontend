@@ -4,6 +4,7 @@ import { Package, ShoppingCart, Users, Home, Star } from 'lucide-react';
 import OverView from '../driver/Overview';
 import AvailabelJobs from '../driver/availableJobs';
 import { useAuth } from '../../context/AuthContext';
+import DriverReviews from '../driver/DriverReviews';
 
 export default function DriverHomePage() {
     const [userState, setUserState] = useState("driver"); // Mock user state
@@ -68,7 +69,7 @@ export default function DriverHomePage() {
                 <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
                 </Link>
 
-                {/*<Link to="/Buyer/OrderList" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+                {/* <Link to="/Buyer/OrderList" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
                 <ShoppingCart className="w-4 h-4 mr-3" />
                 <span className="font-medium">My Orders</span>
                 <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
@@ -78,13 +79,13 @@ export default function DriverHomePage() {
                 <BookOpen className="w-4 h-4 mr-3" />
                 <span className="font-medium">Awareness Hub</span>
                 <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
-                </Link>
+                </Link> */}
 
-                <Link to="/Buyer/Reviews" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+                <Link to="/Driver/aboutDriver" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
                 <Star className="w-4 h-4 mr-3" />
-                <span className="font-medium">SubmiReview</span>
+                <span className="font-medium">My Reviews</span>
                 <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
-                </Link>*/}
+                </Link>
             </div>
             </nav>
 
@@ -110,10 +111,10 @@ export default function DriverHomePage() {
                 <Routes path="/*">
                     <Route path="/OverView" element={<OverView />} />
                     <Route path="/AvailableJobs" element={<AvailabelJobs />} />
-                    {/*<Route path="/OrderList" element={<OrderList />} />
-                    <Route path="/OrderDetails/:id" element={<OrderDetails />} />
-                    <Route path="/Reviews" element={<ReviewFarmerForm />} />
-                    <Route path="/AwarenessHub" element={<AwarenessHub />} />*/}
+                    {/* <Route path="/OrderList" element={<OrderList />} />
+                    <Route path="/OrderDetails/:id" element={<OrderDetails />} /> */}
+                    <Route path="/aboutDriver" element={<DriverReviews />} />
+                    {/* <Route path="/AwarenessHub" element={<AwarenessHub />} /> */}
                     <Route path="*" element={
                         <div className="bg-gray-100 p-6 rounded text-center">
                             <h1 className="text-2xl font-bold mb-2">404 - Page Not Found</h1>
