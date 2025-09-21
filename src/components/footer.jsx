@@ -38,7 +38,7 @@ export default function Footer() {
             <ul className="space-y-2">
               <li>
                 <Link to="/about" className="text-green-100 hover:text-white transition-colors text-sm">
-                  About Us
+                  Home
                 </Link>
               </li>
               <li>
@@ -52,8 +52,8 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link to="/reviews" className="text-green-100 hover:text-white transition-colors text-sm">
-                  Reviews
+                <Link to="/about" className="text-green-100 hover:text-white transition-colors text-sm">
+                   About Us
                 </Link>
               </li>
             </ul>
