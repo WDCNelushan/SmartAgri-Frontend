@@ -1,11 +1,17 @@
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
+import { ShoppingCart } from 'lucide-react';
+import Cart from './Cart';
 import logoImg from '/Logo.png';
+import { getUserProfilePictureUrl } from '../utils/azureBackendForUsersApi';
 
 export default function Header() {
   const { user, isAuthenticated, logout, loading } = useAuth();
   const [showDropdown, setShowDropdown] = useState(false);
+  const [showCart, setShowCart] = useState(false);
+  const { cartItems } = useCart();
 
   const handleLogout = () => {
     logout();
@@ -17,12 +23,14 @@ export default function Header() {
     switch (user.role) {
       case 'farmer':
         return '/farmer/OverView';
+      case 'buyer':
+        return '/buyer/OverView';
       case 'admin':
-        return '/admin/dashboard';
+        return '/admin/OverView';
       case 'agriOfficer':
-        return '/agriOfficer/dashboard';
+        return '/agriOfficer/OverView';
       case 'driver':
-        return '/driver/dashboard';
+        return '/driver/OverView'
       default:
         return '/';
     }
@@ -111,14 +119,25 @@ export default function Header() {
           >
             Contact Us
           </Link>
-          <Link 
-            to="/cart" 
-            className='text-green-800 hover:text-green-600 font-medium transition-colors duration-200'
+          <button
+            onClick={() => setShowCart(true)}
+            className='flex items-center space-x-1 text-green-800 hover:text-green-600 font-medium transition-colors duration-200'
           >
-            Cart
-          </Link>
+            <span>Cart</span>
+            <div className="relative">
+              <ShoppingCart className="w-5 h-5" />
+              {cartItems.length > 0 && (
+                <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs rounded-full w-4 h-4 flex items-center justify-center">
+                  {cartItems.length}
+                </span>
+              )}
+            </div>
+          </button>
         </div>
         </div>
+
+        {/* Cart Modal */}
+        <Cart isOpen={showCart} onClose={() => setShowCart(false)} />
 
         {/* Conditional Rendering: Login/Signup buttons OR User info */}
         <div className="flex items-center space-x-4">
@@ -129,9 +148,14 @@ export default function Header() {
                 className="flex items-center space-x-2 cursor-pointer p-2 rounded-lg hover:bg-green-50 transition-colors duration-200"
                 onClick={() => setShowDropdown(!showDropdown)}
               >
-                <div className="w-8 h-8 bg-green-700 text-white rounded-full flex items-center justify-center text-sm font-medium">
-                  {user.name ? user.name.charAt(0).toUpperCase() : 'U'}
-                </div>
+                <img 
+                  src={getUserProfilePictureUrl(user)}
+                  alt={user.name || 'User'}
+                  className="w-8 h-8 rounded-full object-cover border border-gray-200"
+                  onError={(e) => {
+                    e.target.src = '/images/default-profile.png';
+                  }}
+                />
                 <div className="hidden sm:block">
                   <span className="text-green-800 font-medium text-sm">
                     {user.name}

@@ -1,5 +1,6 @@
 import axios from "axios";
 import React, { useState, useEffect } from "react";
+import { getUserProfilePictureUrl } from '../../utils/azureBackendForUsersApi';
 //import { v4 as uuidv4 } from "uuid"; // for dummy _id
 
 export default function Reviews() {
@@ -376,9 +377,12 @@ export default function Reviews() {
                 <div className="flex items-start justify-between mb-6">
                   <div className="flex items-center space-x-4">
                     <img
-                      src={review.reviewer?.profilePic}
+                      src={getUserProfilePictureUrl(review.reviewer)}
                       alt={review.reviewer?.name}
                       className="w-16 h-16 rounded-full object-cover ring-4 ring-green-100"
+                      onError={(e) => {
+                        e.target.src = '/images/default-profile.png';
+                      }}
                     />
                     <div>
                       <h5 className="font-bold text-lg text-gray-800">

@@ -17,6 +17,13 @@ export default function Crop() {
                 .then((res) => {
                     // Filter crops to only show approved ones
                     const approvedCrops = res.data.list.filter(crop => crop.state === "Approv");
+                    console.log('Fetched crops with farmer data:', approvedCrops.map(crop => ({
+                        cropID: crop.cropID,
+                        name: crop.name,
+                        farmerName: crop.farmerName,
+                        farmer: crop.farmer,
+                        userId: crop.userId
+                    })));
                     setCropData(approvedCrops);
                     setLoading("loaded");
                     setCropsLoaded(true);
@@ -45,6 +52,13 @@ export default function Crop() {
                 .then((res) => {
                     // Filter search results to only show approved crops
                     const approvedCrops = res.data.list.filter(crop => crop.state === "Approv");
+                    console.log('Search results with farmer data:', approvedCrops.map(crop => ({
+                        cropID: crop.cropID,
+                        name: crop.name,
+                        farmerName: crop.farmerName,
+                        farmer: crop.farmer,
+                        userId: crop.userId
+                    })));
                     setCropData(approvedCrops);
                     setLoading("loaded");
                     setCropsLoaded(true);
