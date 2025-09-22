@@ -1,301 +1,133 @@
-import { useState } from 'react';
-import Header from '../../components/header.jsx';
-import Footer from '../../components/footer.jsx';
-import SearchBar from '../../components/SearchBar.jsx';
-import CategorySection from '../../components/CategorySection.jsx';
-import ArticleCard from '../../components/ArticleCard.jsx';
-//import useVideos from '../../hooks/useVideos.js';
-//import useArticles from '../../hooks/useArticles.js';
+import { useState, useEffect } from "react";
+import axios from "axios";
+import Header from "../../components/header.jsx";
+import Footer from "../../components/footer.jsx";
+import SearchBar from "../../components/Awareness/SearchBar.jsx";
+import SectionHeading from "../../components/Awareness/SectionHeading.jsx";
+import TopTabs from "../../components/Awareness/TopTabs.jsx";
+import CategoryTabs from "../../components/Awareness/CategoryTabs.jsx";
+import VideoSection from "../../components/Awareness/VideoSection.jsx";
+import ArticleSection from "../../components/Awareness/ArticleSection.jsx";
 
-export default function GovSupport(){
-  const [searchTerm, setSearchTerm] = useState('');
-  const [activeTab, setActiveTab] = useState('gov-support');
-  
-  // Sample data - replace with API calls
-  const videoCategories = [
-    {
-      name: 'Crop Cultivation',
-      videos: [
-        {
-          id: 1,
-          title: 'Rice Cultivation Techniques',
-          description: 'Learn modern rice farming methods that increase yield and reduce water consumption.',
-          thumbnail: 'https://images.unsplash.com/photo-1590620240073-9d2bef0c4501',
-          duration: '15:30',
-          views: '2.5K'
-        },
-        {
-          id: 1,
-          title: 'Rice Cultivation Techniques',
-          description: 'Learn modern rice farming methods that increase yield and reduce water consumption.',
-          thumbnail: 'https://images.unsplash.com/photo-1590620240073-9d2bef0c4501',
-          duration: '15:30',
-          views: '2.5K'
-        },
-        {
-          id: 1,
-          title: 'Rice Cultivation Techniques',
-          description: 'Learn modern rice farming methods that increase yield and reduce water consumption.',
-          thumbnail: 'https://images.unsplash.com/photo-1590620240073-9d2bef0c4501',
-          duration: '15:30',
-          views: '2.5K'
-        },
-        {
-          id: 1,
-          title: 'Rice Cultivation Techniques',
-          description: 'Learn modern rice farming methods that increase yield and reduce water consumption.',
-          thumbnail: 'https://images.unsplash.com/photo-1590620240073-9d2bef0c4501',
-          duration: '15:30',
-          views: '2.5K'
-        },
-        {
-          id: 1,
-          title: 'Rice Cultivation Techniques',
-          description: 'Learn modern rice farming methods that increase yield and reduce water consumption.',
-          thumbnail: 'https://images.unsplash.com/photo-1590620240073-9d2bef0c4501',
-          duration: '15:30',
-          views: '2.5K'
-        },
-        {
-          id: 1,
-          title: 'Rice Cultivation Techniques',
-          description: 'Learn modern rice farming methods that increase yield and reduce water consumption.',
-          thumbnail: 'https://images.unsplash.com/photo-1590620240073-9d2bef0c4501',
-          duration: '15:30',
-          views: '2.5K'
+export default function GovSupport() {
+  const [searchTerm, setSearchTerm] = useState("");
+  const [categories, setCategories] = useState([]);
+  const [activeCategory, setActiveCategory] = useState("");
+  const [videos, setVideos] = useState([]);
+  const [articles, setArticles] = useState([]);
+  const activeTab = "gov"; // for TopTabs
+
+  // Fetch initial data
+  useEffect(() => {
+    const fetchInitData = async () => {
+      try {
+        const token = localStorage.getItem("token");
+
+        // Fetch categories
+        const catRes = await axios.get(
+          "http://localhost:5000/api/videos/category",
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        const catList = catRes.data.list || [];
+        setCategories(catList);
+        if (catList.length > 0) {
+          setActiveCategory(catList[0]);
+          fetchVideosByCategory(catList[0]);
         }
 
-        // More videos...
-      ]
-    },
-    {
-      name: 'Crop Cultivation',
-      videos: [
-        {
-          id: 1,
-          title: 'Rice Cultivation Techniques',
-          description: 'Learn modern rice farming methods that increase yield and reduce water consumption.',
-          thumbnail: 'https://images.unsplash.com/photo-1590620240073-9d2bef0c4501',
-          duration: '15:30',
-          views: '2.5K'
-        },
-        {
-          id: 1,
-          title: 'Rice Cultivation Techniques',
-          description: 'Learn modern rice farming methods that increase yield and reduce water consumption.',
-          thumbnail: 'https://images.unsplash.com/photo-1590620240073-9d2bef0c4501',
-          duration: '15:30',
-          views: '2.5K'
-        },
-        {
-          id: 1,
-          title: 'Rice Cultivation Techniques',
-          description: 'Learn modern rice farming methods that increase yield and reduce water consumption.',
-          thumbnail: 'https://images.unsplash.com/photo-1590620240073-9d2bef0c4501',
-          duration: '15:30',
-          views: '2.5K'
-        },
-        {
-          id: 1,
-          title: 'Rice Cultivation Techniques',
-          description: 'Learn modern rice farming methods that increase yield and reduce water consumption.',
-          thumbnail: 'https://images.unsplash.com/photo-1590620240073-9d2bef0c4501',
-          duration: '15:30',
-          views: '2.5K'
-        },
-        {
-          id: 1,
-          title: 'Rice Cultivation Techniques',
-          description: 'Learn modern rice farming methods that increase yield and reduce water consumption.',
-          thumbnail: 'https://images.unsplash.com/photo-1590620240073-9d2bef0c4501',
-          duration: '15:30',
-          views: '2.5K'
-        },
-        {
-          id: 1,
-          title: 'Rice Cultivation Techniques',
-          description: 'Learn modern rice farming methods that increase yield and reduce water consumption.',
-          thumbnail: 'https://images.unsplash.com/photo-1590620240073-9d2bef0c4501',
-          duration: '15:30',
-          views: '2.5K'
-        }
+        // Fetch articles
+        const articleRes = await axios.get(
+          "http://localhost:5000/api/articles",
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        setArticles(articleRes.data.list || []);
+      } catch (err) {
+        console.error("Error fetching GovSupport data", err);
+      }
+    };
 
-        // More videos...
-      ]
-    },
-    {
-      name: 'Crop Cultivation',
-      videos: [
-        {
-          id: 1,
-          title: 'Rice Cultivation Techniques',
-          description: 'Learn modern rice farming methods that increase yield and reduce water consumption.',
-          thumbnail: 'https://images.unsplash.com/photo-1590620240073-9d2bef0c4501',
-          duration: '15:30',
-          views: '2.5K'
-        },
-        {
-          id: 1,
-          title: 'Rice Cultivation Techniques',
-          description: 'Learn modern rice farming methods that increase yield and reduce water consumption.',
-          thumbnail: 'https://images.unsplash.com/photo-1590620240073-9d2bef0c4501',
-          duration: '15:30',
-          views: '2.5K'
-        },
-        {
-          id: 1,
-          title: 'Rice Cultivation Techniques',
-          description: 'Learn modern rice farming methods that increase yield and reduce water consumption.',
-          thumbnail: 'https://images.unsplash.com/photo-1590620240073-9d2bef0c4501',
-          duration: '15:30',
-          views: '2.5K'
-        },
-        {
-          id: 1,
-          title: 'Rice Cultivation Techniques',
-          description: 'Learn modern rice farming methods that increase yield and reduce water consumption.',
-          thumbnail: 'https://images.unsplash.com/photo-1590620240073-9d2bef0c4501',
-          duration: '15:30',
-          views: '2.5K'
-        },
-        {
-          id: 1,
-          title: 'Rice Cultivation Techniques',
-          description: 'Learn modern rice farming methods that increase yield and reduce water consumption.',
-          thumbnail: 'https://images.unsplash.com/photo-1590620240073-9d2bef0c4501',
-          duration: '15:30',
-          views: '2.5K'
-        },
-        {
-          id: 1,
-          title: 'Rice Cultivation Techniques',
-          description: 'Learn modern rice farming methods that increase yield and reduce water consumption.',
-          thumbnail: 'https://images.unsplash.com/photo-1590620240073-9d2bef0c4501',
-          duration: '15:30',
-          views: '2.5K'
-        }
+    fetchInitData();
+  }, []);
 
-        // More videos...
-      ]
-    },
-    // More categories...
-  ];
-  
-  const articles = [
-    {
-      id: 1,
-      title: 'PM-KISAN Scheme: Complete Guide for Farmers',
-      description: 'Learn how to enroll in the Pradhan Mantri Kisan Samman Nidhi scheme...',
-      author: 'Ministry of Agriculture',
-      date: 'Aug 15, 2023'
-    },
-    {
-      id: 1,
-      title: 'PM-KISAN Scheme: Complete Guide for Farmers',
-      description: 'Learn how to enroll in the Pradhan Mantri Kisan Samman Nidhi scheme...',
-      author: 'Ministry of Agriculture',
-      date: 'Aug 15, 2023'
-    },
-    {
-      id: 1,
-      title: 'PM-KISAN Scheme: Complete Guide for Farmers',
-      description: 'Learn how to enroll in the Pradhan Mantri Kisan Samman Nidhi scheme...',
-      author: 'Ministry of Agriculture',
-      date: 'Aug 15, 2023'
-    },
-    {
-      id: 1,
-      title: 'PM-KISAN Scheme: Complete Guide for Farmers',
-      description: 'Learn how to enroll in the Pradhan Mantri Kisan Samman Nidhi scheme...',
-      author: 'Ministry of Agriculture',
-      date: 'Aug 15, 2023'
-    },
-    // More articles...
-  ];
-  
-  const handleSearch = (term) => {
-    setSearchTerm(term);
-    // Implement search functionality
+  const fetchVideosByCategory = async (category) => {
+    try {
+      const token = localStorage.getItem("token");
+      const res = await axios.get(
+        `http://localhost:5000/api/videos/category/${encodeURIComponent(category)}`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      setVideos(res.data.list || []);
+    } catch (err) {
+      console.error("Error fetching videos by category", err);
+    }
   };
-  
+
+  const handleSearch = async (term) => {
+    setSearchTerm(term);
+    if (!term.trim()) {
+      fetchVideosByCategory(activeCategory);
+      return;
+    }
+    try {
+      const token = localStorage.getItem("token");
+      const videoRes = await axios.get(
+        `http://localhost:5000/api/videos/search/${encodeURIComponent(term)}`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      setVideos(videoRes.data.list || []);
+
+      const articleRes = await axios.get(
+        `http://localhost:5000/api/articles/search/${encodeURIComponent(term)}`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      setArticles(articleRes.data.list || []);
+    } catch (err) {
+      console.error("Error searching GovSupport data", err);
+    }
+  };
+
   return (
-    <div className="min-h-screen flex flex-col">
-      <Header/>
-      
-      <main className="flex-1 bg-gradient-to-b from-green-50 to-white py-8">
+    <div className="min-h-screen flex flex-col bg-[#FEFAE0]">
+      <Header />
+
+      <main className="flex-1 py-8">
         <div className="container mx-auto px-4 max-w-7xl">
-          {/* Tabs */}
-          <div className="flex mb-8 border-b border-gray-300 overflow-x-auto">
-            <button 
-              className={`px-6 py-3 font-medium border-b-2 ${
-                activeTab === 'gov-support' 
-                  ? 'text-primary border-primary' 
-                  : 'text-gray-500 border-transparent'
-              }`}
-              onClick={() => setActiveTab('gov-support')}
-            >
-              Gov Support
-            </button>
-            <button 
-              className={`px-6 py-3 font-medium border-b-2 ${
-                activeTab === 'tips' 
-                  ? 'text-primary border-primary' 
-                  : 'text-gray-500 border-transparent'
-              }`}
-              onClick={() => setActiveTab('tips')}
-            >
-              Tips & Techniques
-            </button>
-            <button 
-              className={`px-6 py-3 font-medium border-b-2 ${
-                activeTab === 'weather' 
-                  ? 'text-primary border-primary' 
-                  : 'text-gray-500 border-transparent'
-              }`}
-              onClick={() => setActiveTab('weather')}
-            >
-              Weather Advisory
-            </button>
-          </div>
           
-          {/* Search Bar */}
-          <SearchBar onSearch={handleSearch} />
-          
-          {/* Tutorials Section */}
-          <section className="mb-12">
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-2xl font-bold text-primary">Educational Tutorials</h2>
-              <a href="#" className="text-secondary font-medium hover:underline">View All</a>
-            </div>
-            
-            {/* Video Categories */}
-            {videoCategories.map(category => (
-              <CategorySection 
-                key={category.name} 
-                category={category} 
-                searchTerm={searchTerm}
+          {/* 🔹 Top-level Tabs */}
+          <TopTabs activeTab={activeTab} />
+
+          {/* 🔹 Search Bar */}
+          <SearchBar onSearch={handleSearch} searchTerm={searchTerm} />
+
+          {activeTab === "gov" && (
+            <>
+              {/* 🔹 Educational Tutorials Heading */}
+              <SectionHeading title="Gov Educational Tutorials" />
+
+              {/* 🔹 Category Tabs */}
+              <CategoryTabs
+                categories={categories}
+                activeCategory={activeCategory}
+                setActiveCategory={(cat) => {
+                  setActiveCategory(cat);
+                  fetchVideosByCategory(cat);
+                }}
               />
-            ))}
-          </section>
-          
-          {/* Articles Section */}
-          <section className="mb-12">
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-2xl font-bold text-primary">Government Support Articles</h2>
-              <a href="#" className="text-secondary font-medium hover:underline">View All</a>
-            </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {articles.map(article => (
-                <ArticleCard key={article.id} article={article} />
-              ))}
-            </div>
-          </section>
+
+              {/* 🔹 Videos Section */}
+              <VideoSection category={activeCategory} videos={videos} />
+
+              {/* 🔹 Government Support Articles Heading */}
+              <SectionHeading title="Government Support Articles" />
+
+              {/* 🔹 Articles Section */}
+              <ArticleSection articles={articles} />
+            </>
+          )}
         </div>
       </main>
-      
+
       <Footer />
     </div>
   );
-};
-
+}

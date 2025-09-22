@@ -1,7 +1,10 @@
 // src/components/Awareness/TopTabs.jsx
+import { useNavigate } from "react-router-dom";
+
 export default function TopTabs({ activeTab }) {
+  const navigate = useNavigate();
   const tabs = [
-    { key: "gov", label: "Gov Support", url: "/gov-support" },
+    { key: "gov", label: "Gov Support", url: "/Awareness" },
     { key: "tips", label: "Tips & Techniques", url: "/tips" },
     { key: "weather", label: "Weather Advisor", url: "/weather" },
   ];
@@ -11,7 +14,7 @@ export default function TopTabs({ activeTab }) {
       {tabs.map((tab) => (
         <button
           key={tab.key}
-          onClick={() => (tab.key !== activeTab ? (window.location.href = tab.url) : null)}
+          onClick={() => tab.key !== activeTab && navigate(tab.url)}
           className={`px-6 py-2 rounded-2xl font-semibold transition border-2 ${
             activeTab === tab.key
               ? "bg-[#0A400C] text-white border-[#819067]"
