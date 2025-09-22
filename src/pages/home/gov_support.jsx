@@ -87,7 +87,7 @@ export default function GovSupport() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FEFAE0]">
+    <div className="min-h-screen flex flex-col bg-gradient-to-b from-green-50 to-white">
       <Header />
 
       <main className="flex-1 py-8">

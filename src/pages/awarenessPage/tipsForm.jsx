@@ -127,129 +127,131 @@ export default function UploadTipForm() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FEFAE0]">
+    <div className="min-h-screen bg-gradient-to-br from-teal-50 to-green-50">
       <Header />
 
-      <div className="flex-1 flex justify-center items-center px-4 py-8">
-        <form
-          onSubmit={handleSubmit}
-          className="w-full max-w-2xl bg-white shadow-lg rounded-2xl p-8 space-y-6"
-        >
-          <h2 className="text-2xl font-bold text-[#0A400C] mb-4">
+      <main className="max-w-4xl mx-auto px-4 py-8">
+        <div className="bg-white rounded-xl shadow-lg p-8">
+          <h2 className="text-3xl font-bold text-gray-900 mb-8 text-center">
             {isEditMode ? 'Update Tip' : 'Submit New Tip'}
           </h2>
 
-          {/* Title */}
-          <div>
-            <label className="block text-sm font-medium text-[#0A400C]">Title</label>
-            <input
-              type="text"
-              name="title"
-              value={formData.title}
-              onChange={handleChange}
-              className="mt-1 w-full border border-[#819067] rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-[#B1AB86]"
-              placeholder="Enter tip title"
-              required
-            />
-          </div>
+          <form
+            onSubmit={handleSubmit}
+            className="space-y-6"
+          >
+            {/* Title */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Title</label>
+              <input
+                type="text"
+                name="title"
+                value={formData.title}
+                onChange={handleChange}
+                className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+                placeholder="Enter tip title"
+                required
+              />
+            </div>
 
-          {/* Tip Text */}
-          <div>
-            <label className="block text-sm font-medium text-[#0A400C]">Tip</label>
-            <textarea
-              name="tip_text"
-              value={formData.tip_text}
-              onChange={handleChange}
-              className="mt-1 w-full border border-[#819067] rounded-xl p-3 h-28 resize-none focus:outline-none focus:ring-2 focus:ring-[#B1AB86]"
-              placeholder="Write your tip here"
-              required
-            />
-          </div>
+            {/* Tip Text */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Tip</label>
+              <textarea
+                name="tip_text"
+                value={formData.tip_text}
+                onChange={handleChange}
+                className="w-full border border-gray-300 rounded-lg p-3 h-28 resize-none focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+                placeholder="Write your tip here"
+                required
+              />
+            </div>
 
-          {/* Category */}
-          <div>
-            <label className="block text-sm font-medium text-[#0A400C]">Category</label>
-            <select
-              name="category"
-              value={formData.category}
-              onChange={handleChange}
-              className="mt-1 w-full border border-[#819067] rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-[#B1AB86] bg-white"
-              required
-            >
-              <option value="">Select category</option>
-              <option value="store">Store</option>
-              <option value="soil">Soil</option>
-              <option value="crop care">Crop Care</option>
-              <option value="fertilizer">Fertilizer</option>
-              <option value="Machinery">Machinery</option>
-              <option value="other">Other</option>
-            </select>
-          </div>
+            {/* Category */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Category</label>
+              <select
+                name="category"
+                value={formData.category}
+                onChange={handleChange}
+                className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent bg-white"
+                required
+              >
+                <option value="">Select category</option>
+                <option value="store">Store</option>
+                <option value="soil">Soil</option>
+                <option value="crop care">Crop Care</option>
+                <option value="fertilizer">Fertilizer</option>
+                <option value="Machinery">Machinery</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
 
-          {/* Image */}
-          <div>
-            <label className="block text-sm font-medium text-[#0A400C]">Image URL</label>
-            <input
-              type="url"
-              name="image"
-              value={formData.image}
-              onChange={handleChange}
-              className="mt-1 w-full border border-[#819067] rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-[#B1AB86]"
-              placeholder="https://example.com/image.jpg"
-              required
-            />
-          </div>
+            {/* Image */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Image URL</label>
+              <input
+                type="url"
+                name="image"
+                value={formData.image}
+                onChange={handleChange}
+                className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+                placeholder="https://example.com/image.jpg"
+                required
+              />
+            </div>
 
-          {/* Tags */}
-          <div>
-            <label className="block text-sm font-medium text-[#0A400C]">Tags (comma separated)</label>
-            <input
-              type="text"
-              name="tags"
-              value={formData.tags}
-              onChange={handleChange}
-              className="mt-1 w-full border border-[#819067] rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-[#B1AB86]"
-              placeholder="e.g. soil, fertilizer, machinery"
-            />
-          </div>
+            {/* Tags */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Tags (comma separated)</label>
+              <input
+                type="text"
+                name="tags"
+                value={formData.tags}
+                onChange={handleChange}
+                className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+                placeholder="e.g. soil, fertilizer, machinery"
+              />
+            </div>
 
-          {/* Status */}
-          <div>
-            <label className="block text-sm font-medium text-[#0A400C]">Status</label>
-            <select
-              name="status"
-              value={formData.status}
-              onChange={handleChange}
-              className="mt-1 w-full border border-[#819067] rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-[#B1AB86] bg-white"
-            >
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-            </select>
-          </div>
+            {/* Status */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Status</label>
+              <select
+                name="status"
+                value={formData.status}
+                onChange={handleChange}
+                className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent bg-white"
+              >
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </div>
 
-          {/* Buttons */}
-          <div className="flex gap-4">
-            <button
-              type="button"
-              onClick={handleCancel}
-              className="flex-1 bg-gray-300 text-gray-700 font-semibold py-3 rounded-xl hover:bg-gray-400 transition duration-200"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className={`flex-1 bg-[#0A400C] text-[#FEFAE0] font-semibold py-3 rounded-xl hover:bg-[#819067] transition duration-200 ${
-                isSubmitting ? 'opacity-50 cursor-not-allowed' : ''
-              }`}
-            >
-              {isSubmitting 
-                ? (isEditMode ? 'Updating...' : 'Submitting...')
-                : (isEditMode ? 'Update Tip' : 'Save Tip')}
-            </button>
-          </div>
-        </form>
-      </div>
+            {/* Buttons */}
+            <div className="flex gap-4 pt-6">
+              <button
+                type="button"
+                onClick={handleCancel}
+                className="flex-1 bg-gray-300 text-gray-700 font-medium py-3 px-6 rounded-lg hover:bg-gray-400 transition duration-200"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className={`flex-1 bg-teal-600 text-white font-medium py-3 px-6 rounded-lg hover:bg-teal-700 transition duration-200 ${
+                  isSubmitting ? 'opacity-50 cursor-not-allowed' : ''
+                }`}
+              >
+                {isSubmitting 
+                  ? (isEditMode ? 'Updating...' : 'Submitting...')
+                  : (isEditMode ? 'Update Tip' : 'Save Tip')}
+              </button>
+            </div>
+          </form>
+        </div>
+      </main>
 
       <Footer />
     </div>
