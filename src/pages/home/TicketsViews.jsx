@@ -359,6 +359,19 @@ export default function TicketViewPage() {
                 Already have an account? <a href="/login" className="text-green-800 font-medium hover:underline">Log in here</a>
               </p>
             </div>
+            ) : currentUser.role === "admin" || currentUser.role === "agriOfficer" ? (
+  <div className="bg-green-50 border border-green-200 rounded-lg p-8 text-center max-w-2xl mx-auto mt-12">
+    <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+      {/* <AlertTriangle className="w-8 h-8 text-red-800" /> */}
+    </div>
+    {/* <h3 className="text-xl font-bold text-red-800 mb-2">Access Denied</h3> */}
+    <p className="text-grey-600">
+      👮‍♂️ As an <strong>{currentUser.role}</strong>, you are not authorized to access the support ticket system.
+      <br /><br />
+      Please use the admin dashboard or internal tools for support management.
+    </p>
+    
+  </div>
           ) : (
             <>
               <div className="mb-8 text-center">

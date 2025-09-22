@@ -236,6 +236,18 @@ export default function ContactUsPage() {
                 Already have an account? <a href="/login" className="text-green-800 font-medium hover:underline">Log in here</a>
               </p>
             </div>
+            ) : currentUser.role === "admin" || currentUser.role === "agriOfficer" ? (
+  <div className="bg-green-50 border border-green-200 rounded-lg p-8 text-center">
+    <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+      {/* <AlertTriangle className="w-8 h-8 text-yellow-800" /> */}
+    </div>
+    {/* <h3 className="text-xl font-bold text-yellow-800 mb-2">Restricted Access</h3> */}
+    <p className="text-grey-600">
+      👮‍♂️ As an <strong>{currentUser.role}</strong>, you cannot submit contact requests through this form.
+      <br />
+      Please use internal support channels or email support directly.
+    </p>
+  </div>
           ) : (
             <div className="bg-white p-8 rounded-lg shadow-lg border border-green-100">
               <h2 className="text-2xl font-bold text-green-800 mb-6">Send us a Message</h2>
