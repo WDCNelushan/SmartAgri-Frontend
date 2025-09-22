@@ -6,7 +6,7 @@ export default function TopTabs({ activeTab }) {
   const tabs = [
     { key: "gov", label: "Gov Support", url: "/awareness" },
     { key: "tips", label: "Tips & Techniques", url: "/awareness/tips" },
-    { key: "weather", label: "Weather Advisor", url: "/awareness/weather" },
+    { key: "weather", label: "Weather Advisor", url: "/awareness/weatherPage" },
   ];
 
   return (

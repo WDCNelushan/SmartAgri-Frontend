@@ -9,7 +9,6 @@ export default function AwarenessDashboard() {
   const [videos, setVideos] = useState([]);
   const [articles, setArticles] = useState([]);
   const [tips, setTips] = useState([]);
-  const [weatherInfo, setWeatherInfo] = useState([]);
   const navigate = useNavigate();
 
   // fetch data when page loads
@@ -18,7 +17,7 @@ export default function AwarenessDashboard() {
       try {
         const token = localStorage.getItem("token"); // auth if needed
 
-        const [videoRes, articleRes, tipRes, weatherRes] = await Promise.all([
+        const [videoRes, articleRes, tipRes] = await Promise.all([
           axios.get("http://localhost:5000/api/videos", {
             headers: { Authorization: `Bearer ${token}` }
           }),
@@ -27,16 +26,12 @@ export default function AwarenessDashboard() {
           }),
           axios.get("http://localhost:5000/api/tips", {
             headers: { Authorization: `Bearer ${token}` },
-          }),
-          // axios.get("http://localhost:5000/api/weather", {
-          //   headers: { Authorization: `Bearer ${token}` },
-          // })
+          })
         ]);
 
         setVideos(videoRes.data.list);          // [{_id, title}]
         setArticles(articleRes.data.list);      // [{_id, title, author}]
-        setTips(tipRes.data.list);              // [{_id, title}] 
-        // setWeatherInfo(weatherRes.data.list);   // [{_id, title}]
+        setTips(tipRes.data.list);              // [{_id, title}]
 
       } catch (err) {
         console.error("Error fetching dashboard data", err);
@@ -69,9 +64,6 @@ export default function AwarenessDashboard() {
         case 'tips':
           setTips(tips.filter(tip => tip._id !== id));
           break;
-        // case 'weather':
-        //   setWeatherInfo(weatherInfo.filter(weather => weather._id !== id));
-        //   break;
         default:
           break;
       }
@@ -200,35 +192,6 @@ export default function AwarenessDashboard() {
                       onClick={() => handleDelete('tips', tip._id)}
                       className="text-red-600 hover:text-red-800 flex items-center gap-1"
                     >
-                      <Trash2 size={16} /> Delete
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          {/* Weather Section */}
-          <section className="bg-white rounded-xl shadow-lg p-6 border border-green-100">
-            <div className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-bold text-green-800">🌦️ Weather Info Management</h2>
-              <button className="bg-green-800 hover:bg-green-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-colors duration-200">
-              
-              <Link to="/alerts/new " className="bg-green-800 hover:bg-green-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-colors duration-200">
-                <Plus size={18} /> Create Weather Info
-              </Link>
-                
-              </button>
-            </div>
-            <ul className="space-y-3">
-              {weatherInfo.map((weather) => (
-                <li key={weather._id} className="flex justify-between items-center bg-green-50 border border-green-100 p-3 rounded-lg">
-                  <span className="text-green-800 font-medium">{weather.title}</span>
-                  <div className="flex gap-3">
-                    <button className="text-blue-600 hover:text-blue-800 flex items-center gap-1">
-                      <Edit size={16} /> Update
-                    </button>
-                    <button className="text-red-600 hover:text-red-800 flex items-center gap-1">
                       <Trash2 size={16} /> Delete
                     </button>
                   </div>
