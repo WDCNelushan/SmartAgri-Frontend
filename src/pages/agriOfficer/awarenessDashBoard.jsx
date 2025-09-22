@@ -89,13 +89,13 @@ export default function AwarenessDashboard() {
   const handleUpdate = (type, id) => {
   switch (type) {
     case "videos":
-      navigate(`/videoForm/${id}`);
+      navigate(`/awareness/videoForm/${id}`);
       break;
     case "articles":
-      navigate(`/articleForm/${id}`);
+      navigate(`/awareness/articleForm/${id}`);
       break;
     case "tips":
-      navigate(`/tipsForm/${id}`);
+      navigate(`/awareness/tipsForm/${id}`);
       break;
     default:
       console.warn("Unknown type:", type);
@@ -104,19 +104,9 @@ export default function AwarenessDashboard() {
 
 
   return (
-    <div className="flex min-h-screen bg-[#FEFAE0]">
-      {/* Sidebar */}
-      <aside className="w-64 bg-[#0A400C] text-[#FEFAE0] p-6">
-        <h2 className="text-xl font-bold mb-6">Agri Officer</h2>
-        <ul className="space-y-4">
-          <li className="hover:text-[#B1AB86] cursor-pointer">Dashboard</li>
-          <li className="hover:text-[#B1AB86] cursor-pointer">Reports</li>
-          <li className="hover:text-[#B1AB86] cursor-pointer">Settings</li>
-        </ul>
-      </aside>
-
+    <div className="min-h-screen bg-[#FEFAE0]">
       {/* Main */}
-      <div className="flex-1 flex flex-col">
+      <div className="flex flex-col">
         <Header/>
 
         <main className="flex-1 p-8 space-y-10">
@@ -126,7 +116,7 @@ export default function AwarenessDashboard() {
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-xl font-bold text-[#0A400C]">🎬 Video Content Management</h2>
 
-              <Link to="/videoForm" className="bg-[#0A400C] text-[#FEFAE0] px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-[#819067]">
+              <Link to="/awareness/videoForm" className="bg-[#0A400C] text-[#FEFAE0] px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-[#819067]">
                 <Plus size={18} /> Create Video
               </Link>
 
@@ -159,7 +149,7 @@ export default function AwarenessDashboard() {
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-xl font-bold text-[#0A400C]">📖 Article Management</h2>
 
-              <Link to="/articleForm" className="bg-[#0A400C] text-[#FEFAE0] px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-[#819067]">
+              <Link to="/awareness/articleForm" className="bg-[#0A400C] text-[#FEFAE0] px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-[#819067]">
                 <Plus size={18} /> Create Article
               </Link>
               
@@ -192,7 +182,7 @@ export default function AwarenessDashboard() {
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-xl font-bold text-[#0A400C]">💡 Tips Management</h2>
 
-              <Link to="/tipsForm" className="bg-[#0A400C] text-[#FEFAE0] px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-[#819067]">
+              <Link to="/awareness/tipsForm" className="bg-[#0A400C] text-[#FEFAE0] px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-[#819067]">
                 <Plus size={18} /> Create Tip
               </Link>
 

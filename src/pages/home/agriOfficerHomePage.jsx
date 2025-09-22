@@ -4,6 +4,7 @@ import { Package, ShoppingCart, Users, Home, Star, BookOpen } from 'lucide-react
 import { useAuth } from '../../context/AuthContext';
 import Overview from '../agriOfficer/Overview';
 import ControllerPriceManager from '../agriOfficer/ControllerPriceManager';
+import AwarenessDashboard from '../agriOfficer/awarenessDashBoard';
 import { getUserProfilePictureUrl } from '../../utils/azureBackendForUsersApi';
 
 export default function AgriOfficerHomePage() {
@@ -76,7 +77,7 @@ export default function AgriOfficerHomePage() {
                 <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
                 </Link>
 
-                <Link to="/AgriOfficer/Awareness" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+                <Link to="AwarenessDashboard" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
                 <ShoppingCart className="w-4 h-4 mr-3" />
                 <span className="font-medium">Awareness</span>
                 <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
@@ -119,6 +120,7 @@ export default function AgriOfficerHomePage() {
                     <Route path="/OverView" element={<Overview />} />
                     <Route path="/AvailableJobs" element={<div>Available Jobs Coming Soon</div>} />
                     <Route path="/ControllerPrice" element={<ControllerPriceManager />} />
+                    <Route path="/AwarenessDashboard" element={<AwarenessDashboard />} />
                     {/*<Route path="/OrderList" element={<OrderList />} />
                     <Route path="/OrderDetails/:id" element={<OrderDetails />} />
                     <Route path="/Reviews" element={<ReviewFarmerForm />} />
