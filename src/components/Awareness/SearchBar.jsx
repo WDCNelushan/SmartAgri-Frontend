@@ -6,7 +6,6 @@ export default function SearchBar({ onSearch, searchTerm }){
   
   function handleSubmit(e){
     e.preventDefault();
-    onSearch(searchTerm);
     onSearch(term);
   };
 

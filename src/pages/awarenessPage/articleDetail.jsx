@@ -35,14 +35,14 @@ export default function ArticleDetail() {
 
   if (!article) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#FEFAE0]">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-green-50 to-white">
         <p className="text-[#0A400C] text-lg">Loading article...</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FEFAE0]">
+    <div className="min-h-screen flex flex-col bg-gradient-to-b from-green-50 to-white">
       <Header />
 
       <DetailLayout

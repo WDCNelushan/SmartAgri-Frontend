@@ -35,14 +35,14 @@ export default function VideoDetail() {
 
   if (!video) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#FEFAE0]">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-green-50 to-white">
         <p className="text-[#0A400C] text-lg">Loading video...</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FEFAE0]">
+    <div className="min-h-screen flex flex-col bg-gradient-to-b from-green-50 to-white">
       <Header />
 
       <DetailLayout
@@ -65,7 +65,7 @@ export default function VideoDetail() {
         <div className="mb-6">
           <video
             controls
-            className="w-full rounded-lg border-2 border-[#B1AB86] shadow-md"
+            className="w-full rounded-lg border-2 border-green-300 shadow-md"
             src={video.content_url}
           >
             Your browser does not support the video tag.
