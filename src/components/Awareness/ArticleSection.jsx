@@ -9,7 +9,7 @@ export default function ArticleSection({ articles }) {
           <p className="text-gray-500">No articles found.</p>
         ) : (
           articles.map((article) => (
-            <Link key={article._id} to={`/article/${article._id}`}>
+            <Link key={article._id} to={`/awareness/article/${article._id}`}>
               <ArticleCard article={article} />
             </Link>
           ))

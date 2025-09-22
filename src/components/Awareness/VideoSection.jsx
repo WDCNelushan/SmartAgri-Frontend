@@ -13,7 +13,7 @@ export default function VideoSection({ category, videos }) {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {videos.map((video) => (
 
-            <Link key={video._id} to={`/video/${video._id}`} className="block">
+            <Link key={video._id} to={`/awareness/video/${video._id}`} className="block">
               <VideoCard video={video} />
             </Link>
             

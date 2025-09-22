@@ -4,9 +4,9 @@ import { useNavigate } from "react-router-dom";
 export default function TopTabs({ activeTab }) {
   const navigate = useNavigate();
   const tabs = [
-    { key: "gov", label: "Gov Support", url: "/Awareness" },
-    { key: "tips", label: "Tips & Techniques", url: "/tips" },
-    { key: "weather", label: "Weather Advisor", url: "/weather" },
+    { key: "gov", label: "Gov Support", url: "/awareness" },
+    { key: "tips", label: "Tips & Techniques", url: "/awareness/tips" },
+    { key: "weather", label: "Weather Advisor", url: "/awareness/weather" },
   ];
 
   return (

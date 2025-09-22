@@ -36,11 +36,7 @@ export default function GovSupport() {
         }
 
         // Fetch articles
-        const articleRes = await axios.get(
-          "http://localhost:5000/api/articles",
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
-        setArticles(articleRes.data.list || []);
+        fetchAllArticles();
       } catch (err) {
         console.error("Error fetching GovSupport data", err);
       }
@@ -62,10 +58,24 @@ export default function GovSupport() {
     }
   };
 
+  const fetchAllArticles = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      const articleRes = await axios.get(
+        "http://localhost:5000/api/articles",
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      setArticles(articleRes.data.list || []);
+    } catch (err) {
+      console.error("Error fetching articles", err);
+    }
+  };
+
   const handleSearch = async (term) => {
     setSearchTerm(term);
     if (!term.trim()) {
       fetchVideosByCategory(activeCategory);
+      fetchAllArticles();
       return;
     }
     try {
@@ -83,6 +93,9 @@ export default function GovSupport() {
       setArticles(articleRes.data.list || []);
     } catch (err) {
       console.error("Error searching GovSupport data", err);
+      // Reset to default state on search error
+      fetchVideosByCategory(activeCategory);
+      fetchAllArticles();
     }
   };
 

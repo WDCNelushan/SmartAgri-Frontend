@@ -31,7 +31,7 @@ export default function Tips() {
   }, [activeCategory]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FEFAE0]">
+    <div className="min-h-screen flex flex-col bg-gradient-to-b from-green-50 to-white">
       <Header />
 
       <main className="flex-1 py-8">
@@ -51,8 +51,8 @@ export default function Tips() {
                 onClick={() => setActiveCategory(cat)}
                 className={`px-4 py-1 rounded-full text-sm font-medium transition ${
                   activeCategory === cat
-                    ? "bg-[#819067] text-white shadow-md"
-                    : "bg-[#FEFAE0] text-[#0A400C] border border-[#B1AB86] hover:bg-[#B1AB86] hover:text-white"
+                    ? "bg-[#0A400C] text-white shadow-md"
+                    : "bg-green-50 text-[#0A400C] border border-[#0A400C] hover:bg-green-100 hover:text-black"
                 }`}
               >
                 {cat}
