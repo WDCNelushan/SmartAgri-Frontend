@@ -106,7 +106,8 @@ export default function UploadTipForm() {
         });
       }
 
-      navigate('/agriofficer/*');
+      navigate('/agriOfficer/awarenessDashBoard');
+      
     } catch (err) {
       console.error(err);
       if (err.response && err.response.status === 401) {
@@ -123,7 +124,7 @@ export default function UploadTipForm() {
   };
 
   const handleCancel = () => {
-    navigate('/agriofficer/*');
+    navigate('/agriOfficer/awarenessDashBoard');
   };
 
   return (

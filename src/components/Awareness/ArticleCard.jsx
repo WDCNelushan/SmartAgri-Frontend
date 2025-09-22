@@ -6,7 +6,7 @@ export default function ArticleCard({ article }) {
         <p className="text-sm text-gray-600 mb-4 line-clamp-3">{article.description}</p>
         <div className="flex justify-between text-sm text-secondary pt-3 border-t border-gray-100">
           <span>By: {article.author || "Government"}</span>
-          <span>{new Date(article.date).toLocaleDateString()}</span>
+          <span>{new Date(article.publish_date).toLocaleDateString()}</span>
         </div>
       </div>
     </div>

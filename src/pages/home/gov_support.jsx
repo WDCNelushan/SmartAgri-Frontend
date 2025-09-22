@@ -15,7 +15,7 @@ export default function GovSupport() {
   const [activeCategory, setActiveCategory] = useState("");
   const [videos, setVideos] = useState([]);
   const [articles, setArticles] = useState([]);
-  const activeTab = "gov"; // for TopTabs
+  const activeTab = "gov"; 
 
   // Fetch initial data
   useEffect(() => {

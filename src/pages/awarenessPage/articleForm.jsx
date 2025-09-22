@@ -114,7 +114,7 @@ export default function UploadArticleForm() {
       }
 
       // ✅ navigate back to dashboard
-      navigate("/agriofficer/dashboard");
+      navigate("/agriOfficer/awarenessDashBoard");
 
     } catch (err) {
       console.error(err);
@@ -132,7 +132,7 @@ export default function UploadArticleForm() {
   };
 
   const handleCancel = () => {
-    navigate("/agriofficer/dashboard");
+    navigate("/agriOfficer/awarenessDashBoard");
   };
 
   return (
