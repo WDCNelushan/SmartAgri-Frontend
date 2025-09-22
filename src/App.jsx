@@ -20,10 +20,20 @@ import GovSupport from './pages/home/gov_support'
 import AboutUsPage from "./pages/AboutUsPage/AboutUsPage";
 import FarmerReviews from "./pages/AboutUsPage/FarmerReviews";
 import AboutUsDashboard from "./pages/AboutUsPage/AboutUsDashboard";
+
+import GovSupport from './pages/awarenessPage/gov_support';
+import UploadVideoForm from './pages/awarenessPage/videoForm.jsx';
+import UploadArticleForm from './pages/awarenessPage/articleForm.jsx';
+import UploadTipForm from './pages/awarenessPage/tipsForm.jsx';
+import AwarenessDashboard from './pages/home/awarenessDashBoard';
+import Tips from './pages/awarenessPage/tips';
+import VideoDetail from './pages/awarenessPage/videoDetail';
+import ArticleDetail from "./pages/awarenessPage/articleDetail";
 import DriverReviews from "./pages/AboutUsPage/DriverReviews";
 import CropOverview from "./pages/home/cropOverView";
 // import ContactUsDashboard from "./pages/ContactUs/ContactUsDashboard"
 // import TicketsViews from "./pages/Tickets/TicketsViews"
+
 
 
 function App() {
@@ -32,6 +42,7 @@ function App() {
   return (
     <>
       <AuthProvider>
+
         <CartProvider>
           <BrowserRouter>
             <Routes>
@@ -51,10 +62,24 @@ function App() {
               <Route path="/admin/aboutus" element={<AboutUsDashboard />} />
               <Route path="/Awareness" element={<GovSupport />} />
               <Route path="/crop/:cropId" element={<CropOverview />} />
+                
+                 <Route path="/agriofficer/*" element={<AwarenessDashboard />} /> 
+             
+            <Route path="/awareness" element={<GovSupport />} />
+            <Route path="/tips" element={<Tips />} />
+            <Route path="/videoForm" element={<UploadVideoForm />} />
+            <Route path="/videoForm/:id" element={<UploadVideoForm />} />
+            <Route path="/articleForm" element={<UploadArticleForm />} />
+            <Route path="/articleForm/:id" element={<UploadArticleForm />} />
+            <Route path="/tipsForm" element={<UploadTipForm />} />
+            <Route path="/tipsForm/:id" element={<UploadTipForm />} />
+            <Route path="/video/:id" element={<VideoDetail />} />
+            <Route path="/article/:id" element={<ArticleDetail />} />
             </Routes>
           </BrowserRouter>
           <Toaster position="top-right" />
         </CartProvider>
+
       </AuthProvider>
     </>
   )
