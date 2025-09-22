@@ -302,7 +302,7 @@ export default function Reviews() {
           connections.
         </p>
 
-        {currentUser && (
+        {currentUser && currentUser.role !== "admin" && currentUser.role !== "agriOfficer" && (
           <>
           <button
             onClick={() => setShowForm(!showForm)}
@@ -325,7 +325,7 @@ export default function Reviews() {
       </div>
 
       {/* Review Form */}
-      {showForm && currentUser && (
+      {showForm && currentUser &&  (
         <div className="bg-white rounded-2xl shadow-xl p-8 mb-16 border border-green-100">
           <div className="flex items-center mb-6">
             <div className="bg-green-100 p-3 rounded-full mr-4">

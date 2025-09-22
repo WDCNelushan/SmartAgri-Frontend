@@ -70,13 +70,23 @@ export default function AboutUsDashboard() {
     }
 
     // Filter by search
+    // if (searchTerm) {
+    //   filtered = filtered.filter(r => 
+    //     r.comment.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    //     r.reviewer?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    //     r.reviewer?.email?.toLowerCase().includes(searchTerm.toLowerCase())
+    //   );
+    // }
+
     if (searchTerm) {
-      filtered = filtered.filter(r => 
-        r.comment.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        r.reviewer?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        r.reviewer?.email?.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-    }
+  const term = searchTerm.toLowerCase();
+  filtered = filtered.filter(r => 
+    r.comment.toLowerCase().includes(term) ||
+    r.reviewer?.name?.toLowerCase().includes(term) ||
+    r.reviewer?.email?.toLowerCase().includes(term) ||
+    (r.targetId?.name && r.targetId.name.toLowerCase().includes(term)) // ✅ Search by reviewed farmer/driver name
+  );
+}
 
     return filtered;
   };
@@ -903,6 +913,18 @@ const generatePDFReport = () => {
                                 {review.reviewer.role}
                               </span>
                             )}
+                            
+                            {console.log("REVIEW TARGET:", review.target)}
+{console.log("TARGET TYPE:", review.targetType)}
+{console.log("TARGET NAME:", review.target?.name)}
+
+{review.targetType !== 'system' && review.targetId?.name && (
+  <div className="mt-2">
+    <span className="text-xs text-gray-600 bg-gray-100 px-2 py-0.5 rounded">
+      Reviewed: {review.targetId.name}
+    </span>
+  </div>
+)}
                           </td>
                           <td className="p-3">
                             <div className="flex items-center space-x-1">
