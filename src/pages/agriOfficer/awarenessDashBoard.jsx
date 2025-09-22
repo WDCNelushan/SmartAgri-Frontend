@@ -2,8 +2,6 @@ import{ useEffect, useState } from "react";
 import { Link,useNavigate } from "react-router-dom";
 import axios from "axios";
 import toast from 'react-hot-toast';
-import Header from '../../components/header.jsx';
-import Footer from '../../components/footer.jsx';
 import { Plus, Edit, Trash2 } from "lucide-react";
 
 export default function AwarenessDashboard() {
@@ -104,27 +102,27 @@ export default function AwarenessDashboard() {
 
 
   return (
-    <div className="min-h-screen bg-[#FEFAE0]">
+    <div className="min-h-screen bg-gradient-to-b from-green-50 to-white">
       {/* Main */}
       <div className="flex flex-col">
-        <Header/>
+    
 
         <main className="flex-1 p-8 space-y-10">
 
           {/* Video Section */}
-          <section className="bg-white rounded-xl shadow p-6">
+          <section className="bg-white rounded-xl shadow-lg p-6 border border-green-100">
             <div className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-bold text-[#0A400C]">🎬 Video Content Management</h2>
+              <h2 className="text-xl font-bold text-green-800">🎬 Video Content Management</h2>
 
-              <Link to="/awareness/videoForm" className="bg-[#0A400C] text-[#FEFAE0] px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-[#819067]">
+              <Link to="/awareness/videoForm" className="bg-green-800 hover:bg-green-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-colors duration-200">
                 <Plus size={18} /> Create Video
               </Link>
 
             </div>
             <ul className="space-y-3">
               {videos.map((video) => (
-                <li key={video._id} className="flex justify-between items-center bg-[#FEFAE0] border border-[#B1AB86] p-3 rounded-lg">
-                  <span className="text-[#0A400C] font-medium">{video.title}</span>
+                <li key={video._id} className="flex justify-between items-center bg-green-50 border border-green-100 p-3 rounded-lg">
+                  <span className="text-green-800 font-medium">{video.title}</span>
                   <div className="flex gap-3">
                     <button 
                       onClick={() => handleUpdate("videos", video._id)}
@@ -145,19 +143,19 @@ export default function AwarenessDashboard() {
           </section>
 
           {/* Article Section */}
-          <section className="bg-white rounded-xl shadow p-6">
+          <section className="bg-white rounded-xl shadow-lg p-6 border border-green-100">
             <div className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-bold text-[#0A400C]">📖 Article Management</h2>
+              <h2 className="text-xl font-bold text-green-800">📖 Article Management</h2>
 
-              <Link to="/awareness/articleForm" className="bg-[#0A400C] text-[#FEFAE0] px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-[#819067]">
+              <Link to="/awareness/articleForm" className="bg-green-800 hover:bg-green-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-colors duration-200">
                 <Plus size={18} /> Create Article
               </Link>
               
             </div>
             <ul className="space-y-3">
               {articles.map((article) => (
-                <li key={article._id} className="flex justify-between items-center bg-[#FEFAE0] border border-[#B1AB86] p-3 rounded-lg">
-                  <span className="text-[#0A400C] font-medium">{article.title}</span>
+                <li key={article._id} className="flex justify-between items-center bg-green-50 border border-green-100 p-3 rounded-lg">
+                  <span className="text-green-800 font-medium">{article.title}</span>
                   <div className="flex gap-3">
 
                     <button 
@@ -178,19 +176,19 @@ export default function AwarenessDashboard() {
           </section>
 
           {/* Tips Section */}
-          <section className="bg-white rounded-xl shadow p-6">
+          <section className="bg-white rounded-xl shadow-lg p-6 border border-green-100">
             <div className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-bold text-[#0A400C]">💡 Tips Management</h2>
+              <h2 className="text-xl font-bold text-green-800">💡 Tips Management</h2>
 
-              <Link to="/awareness/tipsForm" className="bg-[#0A400C] text-[#FEFAE0] px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-[#819067]">
+              <Link to="/awareness/tipsForm" className="bg-green-800 hover:bg-green-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-colors duration-200">
                 <Plus size={18} /> Create Tip
               </Link>
 
             </div>
             <ul className="space-y-3">
               {tips.map((tip) => (
-                <li key={tip._id} className="flex justify-between items-center bg-[#FEFAE0] border border-[#B1AB86] p-3 rounded-lg">
-                  <span className="text-[#0A400C] font-medium">{tip.title}</span>
+                <li key={tip._id} className="flex justify-between items-center bg-green-50 border border-green-100 p-3 rounded-lg">
+                  <span className="text-green-800 font-medium">{tip.title}</span>
                   <div className="flex gap-3">
                     <button 
                       onClick={() => handleUpdate('tips', tip._id)}
@@ -211,12 +209,12 @@ export default function AwarenessDashboard() {
           </section>
 
           {/* Weather Section */}
-          <section className="bg-white rounded-xl shadow p-6">
+          <section className="bg-white rounded-xl shadow-lg p-6 border border-green-100">
             <div className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-bold text-[#0A400C]">🌦️ Weather Info Management</h2>
-              <button className="bg-[#0A400C] text-[#FEFAE0] px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-[#819067]">
+              <h2 className="text-xl font-bold text-green-800">🌦️ Weather Info Management</h2>
+              <button className="bg-green-800 hover:bg-green-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-colors duration-200">
               
-              <Link to="/alerts/new " className="bg-[#0A400C] text-[#FEFAE0] px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-[#819067]">
+              <Link to="/alerts/new " className="bg-green-800 hover:bg-green-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-colors duration-200">
                 <Plus size={18} /> Create Weather Info
               </Link>
                 
@@ -224,8 +222,8 @@ export default function AwarenessDashboard() {
             </div>
             <ul className="space-y-3">
               {weatherInfo.map((weather) => (
-                <li key={weather._id} className="flex justify-between items-center bg-[#FEFAE0] border border-[#B1AB86] p-3 rounded-lg">
-                  <span className="text-[#0A400C] font-medium">{weather.title}</span>
+                <li key={weather._id} className="flex justify-between items-center bg-green-50 border border-green-100 p-3 rounded-lg">
+                  <span className="text-green-800 font-medium">{weather.title}</span>
                   <div className="flex gap-3">
                     <button className="text-blue-600 hover:text-blue-800 flex items-center gap-1">
                       <Edit size={16} /> Update
@@ -240,7 +238,7 @@ export default function AwarenessDashboard() {
           </section>
               
         </main>
-        <Footer/>
+      
       </div>
     </div>
   );

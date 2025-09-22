@@ -1,5 +1,4 @@
 import { Routes, Route } from 'react-router-dom';
-import GovSupport from '../pages/awarenessPage/gov_support';
 import UploadVideoForm from '../pages/awarenessPage/videoForm.jsx';
 import UploadArticleForm from '../pages/awarenessPage/articleForm.jsx';
 import UploadTipForm from '../pages/awarenessPage/tipsForm.jsx';
@@ -10,7 +9,6 @@ import ArticleDetail from '../pages/awarenessPage/articleDetail';
 export default function AwarenessRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<GovSupport />} />
       <Route path="/tips" element={<Tips />} />
       <Route path="/videoForm" element={<UploadVideoForm />} />
       <Route path="/videoForm/:id" element={<UploadVideoForm />} />

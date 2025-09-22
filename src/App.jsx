@@ -18,6 +18,7 @@ import EditProfilePage from './pages/home/egitProfilePage';
 import CropOverview from "./pages/home/cropOverView";
 import AwarenessRoutes from './components/AwarenessRoutes';
 import AboutUsRoutes from './components/AboutUsRoutes';
+import GovSupport from './pages/home/gov_support';
 
 
 
@@ -33,6 +34,7 @@ function App() {
             <Routes>
               <Route path='/*' element={<HomePage />} />
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/awareness" element={<GovSupport />} />
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />
               <Route path="/register" element={<RegisterPage />} />

@@ -136,135 +136,137 @@ export default function UploadArticleForm() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FEFAE0]">
+    <div className="min-h-screen bg-gradient-to-br from-teal-50 to-green-50">
       <Header/>
 
       {/* Form container */}
-      <div className="flex-1 flex justify-center items-center px-4 py-8">
-        <form
-          onSubmit={handleSubmit}
-          className="w-full max-w-3xl bg-white shadow-lg rounded-2xl p-8 space-y-6"
-        >
-          <h2 className="text-2xl font-bold text-[#0A400C] mb-4">
+      <main className="max-w-4xl mx-auto px-4 py-8">
+        <div className="bg-white rounded-xl shadow-lg p-8">
+          <h2 className="text-3xl font-bold text-gray-900 mb-8 text-center">
             {isEditMode ? "Update Article" : "New Article Submission"}
           </h2>
 
-          {/* Title */}
-          <div>
-            <label className="block text-sm font-medium text-[#0A400C]">Title</label>
-            <input
-              type="text"
-              name="title"
-              value={formData.title}
-              onChange={handleChange}
-              className="mt-1 w-full border border-[#819067] rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-[#B1AB86]"
-              placeholder="Enter article title"
-              required
-            />
-          </div>
+          <form
+            onSubmit={handleSubmit}
+            className="space-y-6"
+          >
+            {/* Title */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Title</label>
+              <input
+                type="text"
+                name="title"
+                value={formData.title}
+                onChange={handleChange}
+                className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+                placeholder="Enter article title"
+                required
+              />
+            </div>
 
-          {/* Description */}
-          <div>
-            <label className="block text-sm font-medium text-[#0A400C]">Short Description</label>
-            <textarea
-              name="description"
-              value={formData.description}
-              onChange={handleChange}
-              className="mt-1 w-full border border-[#819067] rounded-xl p-3 h-28 focus:outline-none focus:ring-2 focus:ring-[#B1AB86]"
-              placeholder="Enter a short summary (max 1000 chars)"
-              required
-            />
-          </div>
+            {/* Description */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Short Description</label>
+              <textarea
+                name="description"
+                value={formData.description}
+                onChange={handleChange}
+                className="w-full border border-gray-300 rounded-lg p-3 h-28 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent resize-none"
+                placeholder="Enter a short summary (max 1000 chars)"
+                required
+              />
+            </div>
 
-          {/* Body */}
-          <div>
-            <label className="block text-sm font-medium text-[#0A400C]">Article Body</label>
-            <textarea
-              name="body"
-              value={formData.body}
-              onChange={handleChange}
-              className="mt-1 w-full border border-[#819067] rounded-xl p-3 h-40 focus:outline-none focus:ring-2 focus:ring-[#B1AB86]"
-              placeholder="Write full article content here..."
-              required
-            />
-          </div>
+            {/* Body */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Article Body</label>
+              <textarea
+                name="body"
+                value={formData.body}
+                onChange={handleChange}
+                className="w-full border border-gray-300 rounded-lg p-3 h-40 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent resize-none"
+                placeholder="Write full article content here..."
+                required
+              />
+            </div>
 
-          {/* Source URL */}
-          <div>
-            <label className="block text-sm font-medium text-[#0A400C]">Source URL</label>
-            <input
-              type="url"
-              name="source_url"
-              value={formData.source_url}
-              onChange={handleChange}
-              className="mt-1 w-full border border-[#819067] rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-[#B1AB86]"
+            {/* Source URL */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Source URL</label>
+              <input
+                type="url"
+                name="source_url"
+                value={formData.source_url}
+                onChange={handleChange}
+                className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
               placeholder="https://example.com/article-source"
               required
             />
           </div>
 
-          {/* Author */}
-          <div>
-            <label className="block text-sm font-medium text-[#0A400C]">Author</label>
-            <input
-              type="text"
-              name="author"
-              value={formData.author}
-              onChange={handleChange}
-              className="mt-1 w-full border border-[#819067] rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-[#B1AB86]"
-              placeholder="Enter author name"
-              required
-            />
-          </div>
+            {/* Author */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Author</label>
+              <input
+                type="text"
+                name="author"
+                value={formData.author}
+                onChange={handleChange}
+                className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+                placeholder="Enter author name"
+                required
+              />
+            </div>
 
-          {/* Tags */}
-          <div>
-            <label className="block text-sm font-medium text-[#0A400C]">Tags (comma separated)</label>
-            <input
-              type="text"
-              name="tags"
-              value={formData.tags}
-              onChange={handleChange}
-              className="mt-1 w-full border border-[#819067] rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-[#B1AB86]"
-              placeholder="e.g. agriculture, farming, soil"
-            />
-          </div>
+            {/* Tags */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Tags (comma separated)</label>
+              <input
+                type="text"
+                name="tags"
+                value={formData.tags}
+                onChange={handleChange}
+                className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+                placeholder="e.g. agriculture, farming, soil"
+              />
+            </div>
 
-          {/* Status */}
-          <div>
-            <label className="block text-sm font-medium text-[#0A400C]">Status</label>
-            <select
-              name="status"
-              value={formData.status}
-              onChange={handleChange}
-              className="mt-1 w-full border border-[#819067] rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-[#B1AB86] bg-white"
-            >
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-            </select>
-          </div>
+            {/* Status */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Status</label>
+              <select
+                name="status"
+                value={formData.status}
+                onChange={handleChange}
+                className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent bg-white"
+              >
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </div>
 
-          {/* Buttons */}
-          <div className="flex gap-4">
-            <button
-              type="button"
-              onClick={handleCancel}
-              className="flex-1 bg-gray-300 text-gray-700 font-semibold py-3 rounded-xl hover:bg-gray-400 transition duration-200"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className={`flex-1 bg-[#0A400C] text-[#FEFAE0] font-semibold py-3 rounded-xl hover:bg-[#819067] transition duration-200 ${isSubmitting ? "opacity-50 cursor-not-allowed" : ""}`}
-            >
-              {isSubmitting
-                ? (isEditMode ? "Updating..." : "Submitting...")
-                : (isEditMode ? "Update Article" : "Save Article")}
-            </button>
-          </div>
-        </form>
-      </div>
+            {/* Buttons */}
+            <div className="flex gap-4 pt-6">
+              <button
+                type="button"
+                onClick={handleCancel}
+                className="flex-1 bg-gray-300 text-gray-700 font-medium py-3 px-6 rounded-lg hover:bg-gray-400 transition duration-200"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className={`flex-1 bg-teal-600 text-white font-medium py-3 px-6 rounded-lg hover:bg-teal-700 transition duration-200 ${isSubmitting ? "opacity-50 cursor-not-allowed" : ""}`}
+              >
+                {isSubmitting
+                  ? (isEditMode ? "Updating..." : "Submitting...")
+                  : (isEditMode ? "Update Article" : "Save Article")}
+              </button>
+            </div>
+          </form>
+        </div>
+      </main>
 
       <Footer />
     </div>
