@@ -128,14 +128,12 @@ export default function AgriOfficerHomePage() {
                     <Route path="/Notifications" element={<AgriOfficerNotifications />} />
                     <Route path="/AvailableJobs" element={<div>Available Jobs Coming Soon</div>} />
 
-                    <Route path="/ControllerPrice" element={<div>Controller Price Management Coming Soon</div>} />
                     {/* <Route path="/OrderList" element={<OrderList />} />
                     <Route path="/OrderDetails/:id" element={<OrderDetails />} /> */}
                     <Route path="/Reviews" element={<AboutUsDashboard />} />
                     <Route path="/contactDash" element={<ContactUsDashboard />} />
                     <Route path="/faqDash" element={<FAQDashboardPage/>} />
                     {/* <Route path="/AwarenessHub" element={<AwarenessHub />} /> */}
-
                     <Route path="/ControllerPrice" element={<ControllerPriceManager />} />
                     <Route path="/AwarenessDashboard" element={<AwarenessDashboard />} />
                     {/*<Route path="/OrderList" element={<OrderList />} />
