@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import Overview from '../agriOfficer/Overview';
 import ControllerPriceManager from '../agriOfficer/ControllerPriceManager';
 import AwarenessDashboard from '../agriOfficer/awarenessDashBoard';
+import AgriOfficerNotifications from '../agriOfficer/Notifications';
 import { getUserProfilePictureUrl } from '../../utils/azureBackendForUsersApi';
 
 export default function AgriOfficerHomePage() {
@@ -118,6 +119,7 @@ export default function AgriOfficerHomePage() {
 
                 <Routes path="/*">
                     <Route path="/OverView" element={<Overview />} />
+                    <Route path="/Notifications" element={<AgriOfficerNotifications />} />
                     <Route path="/AvailableJobs" element={<div>Available Jobs Coming Soon</div>} />
                     <Route path="/ControllerPrice" element={<ControllerPriceManager />} />
                     <Route path="/AwarenessDashboard" element={<AwarenessDashboard />} />

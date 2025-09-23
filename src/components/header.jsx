@@ -1,8 +1,8 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
-import { ShoppingCart } from 'lucide-react';
+import { ShoppingCart, Bell } from 'lucide-react';
 import Cart from './Cart';
 import logoImg from '/Logo.png';
 import { getUserProfilePictureUrl } from '../utils/azureBackendForUsersApi';
@@ -11,7 +11,12 @@ export default function Header() {
   const { user, isAuthenticated, logout, loading } = useAuth();
   const [showDropdown, setShowDropdown] = useState(false);
   const [showCart, setShowCart] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
   const { cartItems } = useCart();
+  const navigate = useNavigate();
+  
+  // Mock notification count - you can replace this with real data
+  const notificationCount = 3;
 
   const handleLogout = () => {
     logout();
@@ -33,6 +38,32 @@ export default function Header() {
         return '/driver/OverView'
       default:
         return '/';
+    }
+  };
+
+  const handleViewAllNotifications = () => {
+    setShowNotifications(false);
+    if (!user) return;
+    
+    // Navigate to role-specific notification page
+    switch (user.role) {
+      case 'farmer':
+        navigate('/farmer/Notifications');
+        break;
+      case 'buyer':
+        navigate('/buyer/Notifications');
+        break;
+      case 'admin':
+        navigate('/admin/Notifications');
+        break;
+      case 'agriOfficer':
+        navigate('/agriOfficer/Notifications');
+        break;
+      case 'driver':
+        navigate('/driver/Notifications');
+        break;
+      default:
+        navigate('/');
     }
   };
 
@@ -139,11 +170,76 @@ export default function Header() {
         {/* Cart Modal */}
         <Cart isOpen={showCart} onClose={() => setShowCart(false)} />
 
+        {/* Notifications Dropdown */}
+        {showNotifications && (
+          <div className="absolute top-16 right-4 w-80 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50">
+            <div className="px-4 py-2 border-b border-gray-200">
+              <h3 className="text-lg font-semibold text-gray-800">Notifications</h3>
+            </div>
+            <div className="max-h-64 overflow-y-auto">
+              {/* Sample notifications - replace with real data */}
+              <div className="px-4 py-3 hover:bg-gray-50 border-b border-gray-100">
+                <div className="flex items-start space-x-3">
+                  <div className="w-2 h-2 bg-blue-500 rounded-full mt-2 flex-shrink-0"></div>
+                  <div>
+                    <p className="text-sm text-gray-800 font-medium">New order received</p>
+                    <p className="text-xs text-gray-500">Your crop order has been confirmed</p>
+                    <p className="text-xs text-gray-400">2 minutes ago</p>
+                  </div>
+                </div>
+              </div>
+              <div className="px-4 py-3 hover:bg-gray-50 border-b border-gray-100">
+                <div className="flex items-start space-x-3">
+                  <div className="w-2 h-2 bg-green-500 rounded-full mt-2 flex-shrink-0"></div>
+                  <div>
+                    <p className="text-sm text-gray-800 font-medium">Weather alert</p>
+                    <p className="text-xs text-gray-500">Heavy rain expected in your area</p>
+                    <p className="text-xs text-gray-400">1 hour ago</p>
+                  </div>
+                </div>
+              </div>
+              <div className="px-4 py-3 hover:bg-gray-50">
+                <div className="flex items-start space-x-3">
+                  <div className="w-2 h-2 bg-yellow-500 rounded-full mt-2 flex-shrink-0"></div>
+                  <div>
+                    <p className="text-sm text-gray-800 font-medium">Price update</p>
+                    <p className="text-xs text-gray-500">Crop prices have been updated</p>
+                    <p className="text-xs text-gray-400">3 hours ago</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="px-4 py-2 border-t border-gray-200">
+              <button 
+                onClick={handleViewAllNotifications}
+                className="text-sm text-green-600 hover:text-green-800 font-medium"
+              >
+                View all notifications
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Conditional Rendering: Login/Signup buttons OR User info */}
         <div className="flex items-center space-x-4">
           {isAuthenticated && user ? (
             // Show user info and dropdown when authenticated
-            <div className="relative">
+            <div className="flex items-center space-x-3">
+              {/* Notification Icon */}
+              <button
+                onClick={() => setShowNotifications(!showNotifications)}
+                className='relative p-2 text-green-800 hover:text-green-600 hover:bg-green-50 rounded-full transition-colors duration-200'
+              >
+                <Bell className="w-5 h-5" />
+                {notificationCount > 0 && (
+                  <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-4 h-4 flex items-center justify-center">
+                    {notificationCount}
+                  </span>
+                )}
+              </button>
+              
+              {/* User Dropdown */}
+              <div className="relative">
               <div 
                 className="flex items-center space-x-2 cursor-pointer p-2 rounded-lg hover:bg-green-50 transition-colors duration-200"
                 onClick={() => setShowDropdown(!showDropdown)}
@@ -203,6 +299,7 @@ export default function Header() {
                   </button>
                 </div>
               )}
+              </div>
             </div>
           ) : (
             // Show login and signup buttons when not authenticated
@@ -228,6 +325,14 @@ export default function Header() {
           <div 
             className="fixed inset-0 z-40" 
             onClick={() => setShowDropdown(false)}
+          ></div>
+        )}
+
+        {/* Click outside to close notifications */}
+        {showNotifications && (
+          <div 
+            className="fixed inset-0 z-40" 
+            onClick={() => setShowNotifications(false)}
           ></div>
         )}
       </header>   

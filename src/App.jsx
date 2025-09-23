@@ -13,6 +13,7 @@ import FarmerHomePage from './pages/home/farmerHomePage'
 import DriverHomePage from './pages/home/driverHomePage'
 import BuyerHomePage from './pages/home/buyerHomePage';
 import AgriOfficerHomePage from './pages/home/agriOfficerHomePage'
+import AdminHomePage from './pages/home/adminHomePage'
 import ProfilePage from './pages/home/profilePage';
 import EditProfilePage from './pages/home/egitProfilePage';
 import CropOverview from "./pages/home/cropOverView";
@@ -42,6 +43,7 @@ function App() {
               <Route path="/buyer/*" element={<BuyerHomePage />} />
               <Route path="/driver/*" element={<DriverHomePage />} />
               <Route path="/agriOfficer/*" element={<AgriOfficerHomePage />} />
+              <Route path="/admin/*" element={<AdminHomePage />} />
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/profile/edit" element={<EditProfilePage />} />
               <Route path="/about/*" element={<AboutUsRoutes />} />
