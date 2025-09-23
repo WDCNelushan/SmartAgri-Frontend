@@ -17,6 +17,9 @@ export default function UploadTipForm() {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
+  const [selectedImage, setSelectedImage] = useState(null);
+  const [imagePreview, setImagePreview] = useState(null);
+  const [imageError, setImageError] = useState("");
 
   const { id } = useParams();
   const navigate = useNavigate();
@@ -62,6 +65,48 @@ export default function UploadTipForm() {
     setFormData({ ...formData, [name]: value });
   };
 
+  const handleImageChange = (e) => {
+    const file = e.target.files[0];
+    setImageError("");
+
+    if (file) {
+      // Validate file type
+      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+      if (!allowedTypes.includes(file.type)) {
+        setImageError("Please select a valid image file (JPEG, PNG, GIF, WebP)");
+        return;
+      }
+
+      // Validate file size (5MB max)
+      const maxSize = 5 * 1024 * 1024;
+      if (file.size > maxSize) {
+        setImageError("Image size must be less than 5MB");
+        return;
+      }
+
+      setSelectedImage(file);
+      
+      // Create preview
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setImagePreview(e.target.result);
+      };
+      reader.readAsDataURL(file);
+    } else {
+      setSelectedImage(null);
+      setImagePreview(null);
+    }
+  };
+
+  const removeImage = () => {
+    setSelectedImage(null);
+    setImagePreview(null);
+    setImageError("");
+    // Reset file input
+    const fileInput = document.querySelector('input[type="file"]');
+    if (fileInput) fileInput.value = '';
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
@@ -77,19 +122,47 @@ export default function UploadTipForm() {
       let res;
       if (isEditMode) {
         // UPDATE existing tip
-        res = await axios.put(`http://localhost:5000/api/tips/${id}`, formData, {
+        const updateFormData = new FormData();
+        
+        // Append form fields
+        Object.keys(formData).forEach(key => {
+          if (key !== 'image') { // Skip the image URL field since we're using file upload
+            updateFormData.append(key, formData[key]);
+          }
+        });
+        
+        // Append image if selected
+        if (selectedImage) {
+          updateFormData.append('image', selectedImage);
+        }
+
+        res = await axios.put(`http://localhost:5000/api/tips/${id}`, updateFormData, {
           headers: {
             Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
+            'Content-Type': 'multipart/form-data',
           },
         });
         toast.success(res.data.message || 'Tip updated successfully!');
       } else {
         // CREATE new tip
-        res = await axios.post('http://localhost:5000/api/tips', formData, {
+        const createFormData = new FormData();
+        
+        // Append form fields
+        Object.keys(formData).forEach(key => {
+          if (key !== 'image') { // Skip the image URL field since we're using file upload
+            createFormData.append(key, formData[key]);
+          }
+        });
+        
+        // Append image if selected
+        if (selectedImage) {
+          createFormData.append('image', selectedImage);
+        }
+
+        res = await axios.post('http://localhost:5000/api/tips', createFormData, {
           headers: {
             Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
+            'Content-Type': 'multipart/form-data',
           },
         });
         toast.success(res.data.message || 'Tip submitted successfully!');
@@ -104,6 +177,9 @@ export default function UploadTipForm() {
           tags: '',
           status: 'active',
         });
+        setSelectedImage(null);
+        setImagePreview(null);
+        setImageError("");
       }
 
       navigate('/agriOfficer/awarenessDashBoard');
@@ -188,18 +264,43 @@ export default function UploadTipForm() {
               </select>
             </div>
 
-            {/* Image */}
+            {/* Image Upload */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Image URL</label>
-              <input
-                type="url"
-                name="image"
-                value={formData.image}
-                onChange={handleChange}
-                className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
-                placeholder="https://example.com/image.jpg"
-                required
-              />
+              <label className="block text-sm font-medium text-gray-700 mb-2">Tip Image</label>
+              <div className="space-y-4">
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageChange}
+                  className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100"
+                  required
+                />
+                
+                {imageError && (
+                  <p className="text-red-500 text-sm">{imageError}</p>
+                )}
+                
+                {imagePreview && (
+                  <div className="relative">
+                    <img
+                      src={imagePreview}
+                      alt="Preview"
+                      className="w-full max-w-md h-48 object-cover rounded-lg border border-gray-300"
+                    />
+                    <button
+                      type="button"
+                      onClick={removeImage}
+                      className="absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm hover:bg-red-600"
+                    >
+                      ×
+                    </button>
+                  </div>
+                )}
+                
+                <p className="text-sm text-gray-500">
+                  Upload an image for your tip (JPEG, PNG, GIF, WebP - Max 5MB)
+                </p>
+              </div>
             </div>
 
             {/* Tags */}

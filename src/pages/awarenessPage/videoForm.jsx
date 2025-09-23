@@ -10,8 +10,6 @@ export default function UploadVideoForm() {
   const [formData, setFormData] = useState({
     title: '',
     description: '',
-    content_url: '',
-    thumbnail_image: '',
     category: '',
     tags: '',
     status: 'active',
@@ -20,6 +18,12 @@ export default function UploadVideoForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState('');
   const [isEditMode, setIsEditMode] = useState(false); // Added for edit mode detection
+  const [selectedVideo, setSelectedVideo] = useState(null);
+  const [selectedThumbnail, setSelectedThumbnail] = useState(null);
+  const [videoPreview, setVideoPreview] = useState(null);
+  const [thumbnailPreview, setThumbnailPreview] = useState(null);
+  const [videoError, setVideoError] = useState("");
+  const [thumbnailError, setThumbnailError] = useState("");
 
   // Get video ID from URL params if present (for update)
   const { id } = useParams();
@@ -71,6 +75,90 @@ export default function UploadVideoForm() {
     setFormData({ ...formData, [name]: value });
   };
 
+  const handleVideoChange = (e) => {
+    const file = e.target.files[0];
+    setVideoError("");
+
+    if (file) {
+      // Validate file type
+      const allowedTypes = ['video/mp4', 'video/webm', 'video/ogg', 'video/avi', 'video/mov'];
+      if (!allowedTypes.includes(file.type)) {
+        setVideoError("Please select a valid video file (MP4, WebM, OGG, AVI, MOV)");
+        return;
+      }
+
+      // Validate file size (100MB max)
+      const maxSize = 100 * 1024 * 1024;
+      if (file.size > maxSize) {
+        setVideoError("Video size must be less than 100MB");
+        return;
+      }
+
+      setSelectedVideo(file);
+      
+      // Create preview
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setVideoPreview(e.target.result);
+      };
+      reader.readAsDataURL(file);
+    } else {
+      setSelectedVideo(null);
+      setVideoPreview(null);
+    }
+  };
+
+  const handleThumbnailChange = (e) => {
+    const file = e.target.files[0];
+    setThumbnailError("");
+
+    if (file) {
+      // Validate file type
+      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+      if (!allowedTypes.includes(file.type)) {
+        setThumbnailError("Please select a valid image file (JPEG, PNG, GIF, WebP)");
+        return;
+      }
+
+      // Validate file size (5MB max)
+      const maxSize = 5 * 1024 * 1024;
+      if (file.size > maxSize) {
+        setThumbnailError("Thumbnail size must be less than 5MB");
+        return;
+      }
+
+      setSelectedThumbnail(file);
+      
+      // Create preview
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setThumbnailPreview(e.target.result);
+      };
+      reader.readAsDataURL(file);
+    } else {
+      setSelectedThumbnail(null);
+      setThumbnailPreview(null);
+    }
+  };
+
+  const removeVideo = () => {
+    setSelectedVideo(null);
+    setVideoPreview(null);
+    setVideoError("");
+    // Reset video input
+    const videoInput = document.querySelector('input[type="file"][accept*="video"]');
+    if (videoInput) videoInput.value = '';
+  };
+
+  const removeThumbnail = () => {
+    setSelectedThumbnail(null);
+    setThumbnailPreview(null);
+    setThumbnailError("");
+    // Reset thumbnail input
+    const thumbnailInput = document.querySelector('input[type="file"][accept*="image"]');
+    if (thumbnailInput) thumbnailInput.value = '';
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault(); // prevent page reload first
     setIsSubmitting(true);
@@ -89,19 +177,49 @@ export default function UploadVideoForm() {
       let res;
       if (isEditMode) {
         // UPDATE existing video
-        res = await axios.put(`http://localhost:5000/api/videos/${id}`, formData, {
+        const updateFormData = new FormData();
+        
+        // Append form fields
+        Object.keys(formData).forEach(key => {
+          updateFormData.append(key, formData[key]);
+        });
+        
+        // Append files if selected
+        if (selectedVideo) {
+          updateFormData.append('video', selectedVideo);
+        }
+        if (selectedThumbnail) {
+          updateFormData.append('thumbnail', selectedThumbnail);
+        }
+
+        res = await axios.put(`http://localhost:5000/api/videos/${id}`, updateFormData, {
           headers: {
             'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
+            'Content-Type': 'multipart/form-data'
           }
         });
         toast.success(res.data.message || "Video updated successfully!");
       } else {
         // CREATE new video
-        res = await axios.post("http://localhost:5000/api/videos", formData, {
+        const createFormData = new FormData();
+        
+        // Append form fields
+        Object.keys(formData).forEach(key => {
+          createFormData.append(key, formData[key]);
+        });
+        
+        // Append files if selected
+        if (selectedVideo) {
+          createFormData.append('video', selectedVideo);
+        }
+        if (selectedThumbnail) {
+          createFormData.append('thumbnail', selectedThumbnail);
+        }
+
+        res = await axios.post("http://localhost:5000/api/videos", createFormData, {
           headers: {
             'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
+            'Content-Type': 'multipart/form-data'
           }
         });
         toast.success(res.data.message || "Video uploaded successfully!");
@@ -112,12 +230,16 @@ export default function UploadVideoForm() {
         setFormData({
           title: '',
           description: '',
-          content_url: '',
-          thumbnail_image: '',
           category: '',
           tags: '',
           status: 'active',
         });
+        setSelectedVideo(null);
+        setSelectedThumbnail(null);
+        setVideoPreview(null);
+        setThumbnailPreview(null);
+        setVideoError("");
+        setThumbnailError("");
       }
 
       // Navigation to the dashboard after submission
@@ -189,36 +311,86 @@ export default function UploadVideoForm() {
               />
             </div>
 
-            {/* Video URL */}
+            {/* Video Upload */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Video URL
+                Video File
               </label>
-              <input
-                type="url"
-                name="content_url"
-                value={formData.content_url}
-                onChange={handleChange}
-                className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
-              placeholder="https://example.com/video.mp4"
-              required
-            />
-          </div>
+              <div className="space-y-4">
+                <input
+                  type="file"
+                  accept="video/*"
+                  onChange={handleVideoChange}
+                  className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100"
+                  required
+                />
+                
+                {videoError && (
+                  <p className="text-red-500 text-sm">{videoError}</p>
+                )}
+                
+                {videoPreview && (
+                  <div className="relative">
+                    <video
+                      src={videoPreview}
+                      controls
+                      className="w-full max-w-md h-48 rounded-lg border border-gray-300"
+                    />
+                    <button
+                      type="button"
+                      onClick={removeVideo}
+                      className="absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm hover:bg-red-600"
+                    >
+                      ×
+                    </button>
+                  </div>
+                )}
+                
+                <p className="text-sm text-gray-500">
+                  Upload a video file (MP4, WebM, OGG, AVI, MOV - Max 100MB)
+                </p>
+              </div>
+            </div>
 
-            {/* Thumbnail */}
+            {/* Thumbnail Upload */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Thumbnail Image URL
+                Thumbnail Image
               </label>
-              <input
-                type="url"
-                name="thumbnail_image"
-                value={formData.thumbnail_image}
-                onChange={handleChange}
-                className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
-                placeholder="https://example.com/image.jpg"
-                required
-              />
+              <div className="space-y-4">
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleThumbnailChange}
+                  className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100"
+                  required
+                />
+                
+                {thumbnailError && (
+                  <p className="text-red-500 text-sm">{thumbnailError}</p>
+                )}
+                
+                {thumbnailPreview && (
+                  <div className="relative">
+                    <img
+                      src={thumbnailPreview}
+                      alt="Thumbnail Preview"
+                      className="w-full max-w-md h-48 object-cover rounded-lg border border-gray-300"
+                    />
+                    <button
+                      type="button"
+                      onClick={removeThumbnail}
+                      className="absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm hover:bg-red-600"
+                    >
+                      ×
+                    </button>
+                  </div>
+                )}
+                
+                <p className="text-sm text-gray-500">
+                  Upload a thumbnail image (JPEG, PNG, GIF, WebP - Max 5MB)
+                </p>
+              </div>
             </div>
 
             {/* Category */}
