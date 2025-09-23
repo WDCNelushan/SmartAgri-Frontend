@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
@@ -8,7 +8,7 @@ const OrderForm = ({ cropId, cropName, stockLevel, price, farmerId, onOrderCompl
   const [cropDetails, setCropDetails] = useState(null);
 
   // Fetch crop details including farmerId
-  React.useEffect(() => {
+  useEffect(() => {
     const fetchCropDetails = async () => {
       try {
         const token = localStorage.getItem('token');
@@ -41,8 +41,54 @@ const OrderForm = ({ cropId, cropName, stockLevel, price, farmerId, onOrderCompl
     quantity: 1,
     email: user?.email || '',
     address: '',
-    phone: ''
+    phone: '',
+    district: '',
+    selectedDriver: ''
   });
+  const [availableDrivers, setAvailableDrivers] = useState([]);
+  const [loadingDrivers, setLoadingDrivers] = useState(false);
+
+  // Function to fetch available drivers based on district
+  const fetchAvailableDrivers = async (district) => {
+    if (!district) return;
+    
+    setLoadingDrivers(true);
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.get(
+        `${import.meta.env.VITE_BACKEND_URL}/api/drivers/available`,
+        {
+          params: {
+            district: district
+          },
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        }
+      );
+
+      // Log the raw response to debug
+      console.log('Available drivers response:', response.data);
+
+      // Set the available drivers directly from the response
+      const drivers = Array.isArray(response.data) ? response.data : response.data.drivers || [];
+      console.log('Processed drivers:', drivers);
+      setAvailableDrivers(drivers);
+    } catch (error) {
+      console.error('Error fetching drivers:', error);
+      toast.error('Failed to fetch available drivers');
+    } finally {
+      setLoadingDrivers(false);
+    }
+  };
+
+  // Watch for district changes to fetch available drivers
+  useEffect(() => {
+    if (formData.district) {
+      fetchAvailableDrivers(formData.district);
+    }
+  }, [formData.district]);
   const [errors, setErrors] = useState({});
   const [isLoading, setIsLoading] = useState(false);
 
@@ -168,6 +214,8 @@ const OrderForm = ({ cropId, cropName, stockLevel, price, farmerId, onOrderCompl
         email: formData.email,
         address: formData.address,
         phone: formData.phone,
+        district: formData.district,
+        driverId: formData.selectedDriver,
         status: 'Pending',
         orderedItems: [
           {
@@ -416,14 +464,91 @@ const OrderForm = ({ cropId, cropName, stockLevel, price, farmerId, onOrderCompl
               <label className="block text-gray-700 text-sm font-semibold mb-2">
                 Delivery Address *
               </label>
+              <p className="text-xs text-gray-500 mb-2">Enter the complete delivery address within the selected district</p>
               <textarea
                 name="address"
                 value={formData.address}
                 onChange={handleInputChange}
                 required
+                placeholder="Enter detailed delivery address including street name, building number, and landmarks"
                 className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 ease-in-out resize-none"
                 rows="3"
               />
+            </div>
+
+            <div>
+              <label className="block text-gray-700 text-sm font-semibold mb-2">
+                Delivery District *
+              </label>
+              <p className="text-xs text-gray-500 mb-2">Select the district where you want the items to be delivered</p>
+              <select
+                name="district"
+                value={formData.district}
+                onChange={handleInputChange}
+                required
+                className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 ease-in-out"
+              >
+                <option value="">Select District</option>
+                <option value="Colombo">Colombo</option>
+                <option value="Gampaha">Gampaha</option>
+                <option value="Kalutara">Kalutara</option>
+                <option value="Kandy">Kandy</option>
+                <option value="Matale">Matale</option>
+                <option value="Nuwara Eliya">Nuwara Eliya</option>
+                <option value="Galle">Galle</option>
+                <option value="Matara">Matara</option>
+                <option value="Hambantota">Hambantota</option>
+                <option value="Jaffna">Jaffna</option>
+                <option value="Kilinochchi">Kilinochchi</option>
+                <option value="Mannar">Mannar</option>
+                <option value="Vavuniya">Vavuniya</option>
+                <option value="Mullaitivu">Mullaitivu</option>
+                <option value="Batticaloa">Batticaloa</option>
+                <option value="Ampara">Ampara</option>
+                <option value="Trincomalee">Trincomalee</option>
+                <option value="Kurunegala">Kurunegala</option>
+                <option value="Puttalam">Puttalam</option>
+                <option value="Anuradhapura">Anuradhapura</option>
+                <option value="Polonnaruwa">Polonnaruwa</option>
+                <option value="Badulla">Badulla</option>
+                <option value="Monaragala">Monaragala</option>
+                <option value="Ratnapura">Ratnapura</option>
+                <option value="Kegalle">Kegalle</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-gray-700 text-sm font-semibold mb-2">
+                Select Driver *
+              </label>
+              <select
+                name="selectedDriver"
+                value={formData.selectedDriver}
+                onChange={handleInputChange}
+                required
+                disabled={!formData.district || loadingDrivers}
+                className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 ease-in-out"
+              >
+                <option value="">
+                  {loadingDrivers 
+                    ? 'Loading drivers...' 
+                    : !formData.district 
+                    ? 'Select a district first'
+                    : availableDrivers.length === 0 
+                    ? 'No drivers available in this district' 
+                    : 'Select a driver'}
+                </option>
+                {availableDrivers.map(driver => (
+                  <option key={driver._id} value={driver._id}>
+                    {driver.name} - {driver.vehicleType} ({driver.district})
+                  </option>
+                ))}
+              </select>
+              {formData.district && !loadingDrivers && availableDrivers.length === 0 && (
+                <p className="mt-1 text-sm text-red-500">
+                  No drivers available in {formData.district}. Please select a different district.
+                </p>
+              )}
             </div>
 
             <div>
