@@ -12,6 +12,8 @@ import { useAuth } from '../../context/AuthContext';
 import { getUserProfilePictureUrl } from '../../utils/azureBackendForUsersApi';
 
 
+
+
 export default function FarmerHomePage() {
     const [userState, setUserState] = useState("farmer"); // Mock user state
     const { user, isAuthenticated } = useAuth(); // Get actual logged user
@@ -85,6 +87,9 @@ export default function FarmerHomePage() {
                             <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
                         </Link>
                         
+
+                        <Link to="/Farmer/aboutFarmer" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+
                         <Link to="/Farmer/Notifications" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
                             <Bell className="w-4 h-4 mr-3" />
                             <span className="font-medium">Notifications</span>
@@ -92,8 +97,9 @@ export default function FarmerHomePage() {
                         </Link>
                         
                         <Link to="/Farmer/Reviews" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+
                            
-                            <span className="font-medium">Reviews</span>
+                            <span className="font-medium">My Reviews</span>
                             <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
                         </Link>
                     </div>
@@ -121,6 +127,7 @@ export default function FarmerHomePage() {
                         <Route path="/OverView" element={<OverView/>} />
                         <Route path="/ControllerPriceCrops" element={<ControllerPriceCrops />} />
                         <Route path="/CropList" element={<CropList/>} />
+                        <Route path="/aboutFarmer" element={<FarmerReviews/>} />
                         <Route path="/Notifications" element={<FarmerNotifications/>} />
                         <Route path="/Reviews" element={<FarmerReviews/>} />
                         <Route path="/addCropForm/:controlPriceId" element={<AddCropForm />} />

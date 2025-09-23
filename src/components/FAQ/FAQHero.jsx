@@ -20,7 +20,7 @@ export default function FAQHero() {
           </div>
         </div>
         
-        <h1 className="text-6xl font-bold bg-gradient-to-r from-green-700 to-green-600 bg-clip-text text-transparent mb-6">
+        <h1 className="text-5xl  font-bold text-green-800  mb-6">
           Frequently Asked Questions
         </h1>
         
@@ -29,7 +29,7 @@ export default function FAQHero() {
         </p>
         
         {/* Search Bar */}
-        <div className="max-w-2xl mx-auto mb-8">
+        {/* <div className="max-w-2xl mx-auto mb-8">
           <div className="relative">
             <input
               type="text"
@@ -40,14 +40,14 @@ export default function FAQHero() {
               <path fillRule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clipRule="evenodd" />
             </svg>
           </div>
-        </div>
+        </div> */}
         
         {/* Decorative Elements */}
-        <div className="flex justify-center items-center space-x-4 mt-8">
-          <div className="w-12 h-0.5 bg-gradient-to-r from-transparent to-green-500"></div>
-          <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-          <div className="w-12 h-0.5 bg-gradient-to-l from-transparent to-green-500"></div>
-        </div>
+      <div className="flex justify-center items-center space-x-4 mt-8">
+        <div className="w-12 h-0.5 bg-gradient-to-r from-transparent to-green-800"></div>
+        <div className="w-3 h-3 bg-green-800 rounded-full"></div>
+        <div className="w-12 h-0.5 bg-gradient-to-l from-transparent to-green-800"></div>
+      </div>
       </div>
     </section>
   );
