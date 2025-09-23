@@ -1,3 +1,5 @@
+// pages/AgriOfficer/PendingFarmers.jsx
+
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
@@ -7,6 +9,11 @@ export default function PendingFarmers() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
 
+  // For modal
+  const [showModal, setShowModal] = useState(false);
+  const [action, setAction] = useState(''); // 'approve' or 'reject'
+  const [farmerId, setFarmerId] = useState(null);
+
   // Fetch pending farmers when component loads
   useEffect(() => {
     fetchPendingFarmers();
@@ -14,10 +21,9 @@ export default function PendingFarmers() {
 
   const fetchPendingFarmers = async () => {
     try {
+      const token = localStorage.getItem('token');
       const res = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/users/pending-farmers`, {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem('token')}`
-        }
+        headers: { Authorization: `Bearer ${token}` }
       });
 
       console.log("API Response:", res.data);
@@ -35,24 +41,36 @@ export default function PendingFarmers() {
     }
   };
 
-  const handleApprove = async (farmerId) => {
+  const openConfirmModal = (id, actionType) => {
+    setFarmerId(id);
+    setAction(actionType);
+    setShowModal(true);
+  };
+
+  const handleConfirm = async () => {
     try {
-      await axios.patch(`/api/users/${farmerId}/status`, { status: 'approved' });
-      toast.success('Farmer approved successfully!');
-      fetchPendingFarmers(); // Refresh list
+      const token = localStorage.getItem('token');
+
+      await axios.patch(
+        `${import.meta.env.VITE_BACKEND_URL}/api/users/${farmerId}/status`,
+        { status: action },
+        {
+          headers: { Authorization: `Bearer ${token}` }
+        }
+      );
+
+      toast.success(`Farmer ${action} successfully!`);
+      setFarmers(prev => prev.filter(farmer => farmer._id !== farmerId));
+      setShowModal(false);
     } catch (error) {
-      toast.error('Approval failed');
+      console.error("Approval/Rejection error:", error);
+      toast.error(error.response?.data?.message || 'Operation failed. Please try again.');
+      setShowModal(false);
     }
   };
 
-  const handleReject = async (farmerId) => {
-    try {
-      await axios.patch(`/api/users/${farmerId}/status`, { status: 'rejected' });
-      toast.success('Farmer rejected');
-      fetchPendingFarmers();
-    } catch (error) {
-      toast.error('Rejection failed');
-    }
+  const handleCancel = () => {
+    setShowModal(false);
   };
 
   // Safe filtering
@@ -66,16 +84,10 @@ export default function PendingFarmers() {
       )
     : [];
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-green-50">
-        <p className="text-teal-700 font-medium">Loading pending farmers...</p>
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-teal-50 to-green-50">
+    <div className={`min-h-screen bg-gradient-to-br from-teal-50 to-green-50 transition-colors duration-300 ${
+      showModal ? 'bg-[#606366]' : ''
+    }`}>
       {/* Header */}
       <header className="bg-white shadow-sm border-b">
         <div className="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
@@ -141,13 +153,13 @@ export default function PendingFarmers() {
                       <td className="px-6 py-4">
                         <div className="flex gap-2">
                           <button
-                            onClick={() => handleApprove(farmer._id)}
+                            onClick={() => openConfirmModal(farmer._id, 'approved')}
                             className="bg-green-600 hover:bg-green-700 text-white py-2 px-4 rounded-lg text-sm transition-colors"
                           >
                             Approve
                           </button>
                           <button
-                            onClick={() => handleReject(farmer._id)}
+                            onClick={() => openConfirmModal(farmer._id, 'rejected')}
                             className="bg-red-600 hover:bg-red-700 text-white py-2 px-4 rounded-lg text-sm transition-colors"
                           >
                             Reject
@@ -162,6 +174,47 @@ export default function PendingFarmers() {
           </div>
         </div>
       </main>
+
+      {/* Custom Popup Modal */}
+      {showModal && (
+        <div 
+          className="fixed inset-0 flex items-center justify-center z-50 p-4"
+          style={{ backgroundColor: '#606366' }}
+          onClick={() => setShowModal(false)} // Close on click outside
+        >
+          <div 
+            className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 mx-4"
+            onClick={(e) => e.stopPropagation()} // Prevent closing when clicking inside
+          >
+            <h3 className="text-lg font-bold text-gray-900 mb-4">
+              Are you sure you want to {action} this farmer?
+            </h3>
+            <p className="text-gray-700 mb-6">
+              This action cannot be undone.
+            </p>
+            <div className="flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={handleCancel}
+                className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirm}
+                className={`px-4 py-2 rounded-lg transition-colors ${
+                  action === 'approved'
+                    ? 'bg-green-600 hover:bg-green-700 text-white'
+                    : 'bg-red-600 hover:bg-red-700 text-white'
+                }`}
+              >
+                {action === 'approved' ? 'Approve' : 'Reject'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

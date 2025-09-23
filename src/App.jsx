@@ -15,7 +15,8 @@ import BuyerHomePage from './pages/home/buyerHomePage';
 import AgriOfficerHomePage from './pages/home/agriOfficerHomePage'
 import AdminHomePage from './pages/home/adminHomePage'
 import ProfilePage from './pages/home/profilePage';
-import EditProfilePage from './pages/home/egitProfilePage';
+import EditUserProfile from './pages/home/egitUserProfilePage'
+import EditOfficerProfile from './pages/home/editOfficerProfilePage'
 import GovSupport from './pages/home/gov_support'
 //Communication Management
 import AboutUsPage from "./pages/AboutUsPage/AboutUsPage";
@@ -42,6 +43,7 @@ import CropOverview from "./pages/home/cropOverView";
 
 
 
+
 function App() {
   const [count, setCount] = useState(0)
 
@@ -63,7 +65,8 @@ function App() {
               <Route path = "/agriOfficer/*" element = {<AgriOfficerHomePage />} />
               <Route path = "/admin/*" element = {<AdminHomePage />} />
               <Route path="/profile" element={<ProfilePage />} />
-              <Route path="/profile/edit" element={<EditProfilePage />} />
+              <Route path="/edit-user-profile" element={<EditUserProfile />} />
+              <Route path="/edit-officer-profile" element={<EditOfficerProfile/>}/>
               <Route path="/about" element={<AboutUsPage />} />
               <Route path="/reviews" element={<FarmerReviews />} />
               <Route path="/admin/aboutus" element={<AboutUsDashboard />} />

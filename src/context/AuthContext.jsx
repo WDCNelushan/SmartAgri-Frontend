@@ -1,3 +1,5 @@
+// context/AuthContext.js
+
 import { createContext, useContext, useState, useEffect } from 'react';
 
 const AuthContext = createContext();
@@ -15,39 +17,66 @@ export const AuthProvider = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  // Check if user is authenticated on component mount
+  // Check auth status on mount
   useEffect(() => {
-    checkAuthStatus();
+    restoreSession();
   }, []);
 
-  const checkAuthStatus = () => {
+  const restoreSession = () => {
     try {
       const token = localStorage.getItem('token');
       const userData = localStorage.getItem('user');
-      
-      if (token && userData) {
-        const parsedUser = JSON.parse(userData);
-        setUser(parsedUser);
-        setIsAuthenticated(true);
-      } else {
-        // Check if user data might be stored in a different format
-        // This is for backward compatibility if the system was storing data differently
-        const altUserData = localStorage.getItem('userData');
-        if (token && altUserData) {
-          const parsedUser = JSON.parse(altUserData);
-          setUser(parsedUser);
-          setIsAuthenticated(true);
-        } else {
-          setUser(null);
-          setIsAuthenticated(false);
-        }
+
+      if (!token) {
+        console.log("No token found");
+        setUser(null);
+        setIsAuthenticated(false);
+        setLoading(false);
+        return;
       }
+
+      if (!userData) {
+        console.warn("No user data found in localStorage");
+        setUser(null);
+        setIsAuthenticated(false);
+        setLoading(false);
+        return;
+      }
+
+      let parsedUser;
+
+      try {
+        parsedUser = JSON.parse(userData);
+      } catch (e) {
+        console.error('Failed to parse user data', e);
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        setUser(null);
+        setIsAuthenticated(false);
+        setLoading(false);
+        return;
+      }
+
+      // Validate essential fields
+      if (!parsedUser.id || !parsedUser.email || !parsedUser.role) {
+        console.warn('Invalid user structure:', parsedUser);
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        setUser(null);
+        setIsAuthenticated(false);
+        setLoading(false);
+        return;
+      }
+
+      // Optional: Log role for debugging
+      console.log("Restored user role:", parsedUser.role);
+
+      setUser(parsedUser);
+      setIsAuthenticated(true);
     } catch (error) {
-      console.error('Error checking auth status:', error);
-      // Clear potentially corrupted data
+      console.error('Unexpected error during session restoration:', error);
       localStorage.removeItem('token');
       localStorage.removeItem('user');
-      localStorage.removeItem('userData');
       setUser(null);
       setIsAuthenticated(false);
     } finally {
@@ -57,12 +86,24 @@ export const AuthProvider = ({ children }) => {
 
   const login = (userData, token) => {
     try {
+      if (!userData || !token) {
+        throw new Error('User data and token are required');
+      }
+
+      if (!userData.id || !userData.email || !userData.role) {
+        console.error('Incomplete user data:', userData);
+        throw new Error('Missing required user fields (id, email, role)');
+      }
+
       localStorage.setItem('token', token);
       localStorage.setItem('user', JSON.stringify(userData));
+
       setUser(userData);
       setIsAuthenticated(true);
     } catch (error) {
-      console.error('Error during login:', error);
+      console.error('Login failed:', error);
+      logout(); // Clean up partial state
+      throw error;
     }
   };
 
@@ -72,11 +113,11 @@ export const AuthProvider = ({ children }) => {
       localStorage.removeItem('user');
       setUser(null);
       setIsAuthenticated(false);
-      
-      // Redirect to home page
-      window.location.href = '/';
+      window.location.href = '/login';
     } catch (error) {
-      console.error('Error during logout:', error);
+      console.error('Logout error:', error);
+      localStorage.clear();
+      window.location.href = '/login';
     }
   };
 
@@ -86,12 +127,16 @@ export const AuthProvider = ({ children }) => {
     loading,
     login,
     logout,
-    checkAuthStatus
+    checkAuthStatus: restoreSession
   };
 
   return (
     <AuthContext.Provider value={value}>
-      {children}
+      {!loading ? children : (
+        <div className="min-h-screen bg-green-50 flex items-center justify-center">
+          <p className="text-teal-700 font-medium">Loading authentication...</p>
+        </div>
+      )}
     </AuthContext.Provider>
   );
 };

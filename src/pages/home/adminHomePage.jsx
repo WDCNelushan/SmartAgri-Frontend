@@ -7,6 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 import Communication from '../admin/Communication';
 import SystemUsers from '../admin/Users';
 import Awareness from '../admin/Awareness';
+import InactiveUsers from '../admin/InactiveUsers';
 
 export default function AdminHomePage() {
     const [userState, setUserState] = useState("admin"); // Mock user state
@@ -65,15 +66,21 @@ export default function AdminHomePage() {
                 <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
                 </Link>
 
+                <Link to="/Admin/OfficerRegistration" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+                <ShoppingCart className="w-4 h-4 mr-3" />
+                <span className="font-medium">Officer Registration</span>
+                <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
+                </Link>
+
                 <Link to="/Admin/SystemUsers" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
                 <Package className="w-4 h-4 mr-3" />
                 <span className="font-medium">System Users</span>
                 <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
                 </Link>
 
-                <Link to="/Admin/OfficerRegistration" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+                <Link to="/Admin/InactiveUsers" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
                 <ShoppingCart className="w-4 h-4 mr-3" />
-                <span className="font-medium">Officer Registration</span>
+                <span className="font-medium">Inactive Users</span>
                 <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
                 </Link>
 
@@ -114,6 +121,7 @@ export default function AdminHomePage() {
                     <Route path="/OverView" element={<OverView />} />
                     <Route path="/SystemUsers" element={<SystemUsers/>} />
                     <Route path="/OfficerRegistration" element={<OfficerRegistration/>} />
+                    <Route path="/InactiveUsers" element={<InactiveUsers/>}/>
                     <Route path="/Communication" element={<Communication/>} />
                     <Route path="/Awareness" element={<Awareness/>} />
                     <Route path="*" element={
