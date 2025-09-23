@@ -121,7 +121,7 @@ export default function UploadVideoForm() {
       }
 
       // Navigation to the dashboard after submission
-      navigate("/agriofficer/*");
+      navigate("/agriOfficer/awarenessDashBoard");
 
     } catch (err) {
       console.error(err);
@@ -139,7 +139,7 @@ export default function UploadVideoForm() {
   };
 
   const handleCancel = () => {
-    navigate("/agriofficer/*");
+    navigate("/agriOfficer/awarenessDashBoard");
   };
 
   return (
