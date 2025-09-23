@@ -21,11 +21,11 @@ export default function CropCard(props) {
                 {/* Image Section */}
                 <div className="relative overflow-hidden">
                     <img
-                        src={controlPrice.ControlPriceCropImage || '/placeholder-crop.jpg'}
+                        src={controlPrice.ControlPriceCropImage || '/placeholder-crop.svg'}
                         alt={controlPrice.ControlPriceCropName}
                         className="w-full h-40 object-cover transition-transform duration-300 group-hover:scale-110"
                         onError={(e) => {
-                            e.target.src = '/placeholder-crop.jpg';
+                            e.target.src = '/placeholder-crop.svg';
                         }}
                     />   
                 </div>
