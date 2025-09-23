@@ -8,6 +8,12 @@ const Overview = () => {
   const [filteredOrders, setFilteredOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editingOrder, setEditingOrder] = useState(null);
+  const [editForm, setEditForm] = useState({
+    address: '',
+    phone: ''
+  });
 
   const cancelOrder = async (orderId) => {
     try {
@@ -132,6 +138,51 @@ const Overview = () => {
     }
   };
   const { user } = useAuth();
+
+  const handleEdit = async (orderId) => {
+    try {
+      const token = localStorage.getItem('token');
+      
+      const response = await axios.put(
+        `${import.meta.env.VITE_BACKEND_URL}/api/orders/${orderId}`,
+        editForm,
+        {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        }
+      );
+
+      if (response.status === 200) {
+        // Update local state
+        const updatedOrders = orders.map(order =>
+          order.orderId === orderId
+            ? { ...order, ...editForm }
+            : order
+        );
+
+        setOrders(updatedOrders);
+        setFilteredOrders(updatedOrders);
+        setIsEditModalOpen(false);
+        setEditingOrder(null);
+        
+        toast.success('Order details updated successfully');
+      }
+    } catch (error) {
+      console.error('Error updating order:', error);
+      toast.error('Failed to update order details');
+    }
+  };
+
+  const openEditModal = (order) => {
+    setEditingOrder(order);
+    setEditForm({
+      address: order.address || '',
+      phone: order.phone || ''
+    });
+    setIsEditModalOpen(true);
+  };
 
   const statusColors = {
     'Pending': 'bg-yellow-500',
@@ -497,6 +548,28 @@ const Overview = () => {
                         : 'Not updated'}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                      {order.status !== 'Delivered' && order.status !== 'Cancelled' && (
+                        <button
+                          onClick={() => openEditModal(order)}
+                          className="p-2 hover:bg-blue-100 rounded-full transition-colors duration-200 inline-flex mr-2"
+                          title="Edit delivery details"
+                        >
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            className="h-5 w-5 text-blue-500 hover:text-blue-600"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                            />
+                          </svg>
+                        </button>
+                      )}
                       {order.status === 'Delivered' ? (
                         <button
                           onClick={() => toast.error('Cannot cancel a delivered order')}
@@ -565,6 +638,76 @@ const Overview = () => {
           </table>
         </div>
       </div>
+
+      {/* Edit Modal */}
+      {isEditModalOpen && (
+        <div className="fixed inset-0 backdrop-blur-sm bg-black/30 flex items-center justify-center z-50">
+          <div className="bg-white p-6 rounded-lg shadow-xl w-96">
+            <h2 className="text-xl font-semibold mb-4">Update Delivery Details</h2>
+            
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Delivery Address
+              </label>
+              <textarea
+                className="w-full p-2 border border-gray-300 rounded-md focus:ring-green-500 focus:border-green-500"
+                value={editForm.address}
+                onChange={(e) => setEditForm(prev => ({
+                  ...prev,
+                  address: e.target.value
+                }))}
+              />
+            </div>
+
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Phone Number
+              </label>
+              <input
+                type="tel"
+                pattern="[0-9]{10}"
+                className="w-full p-2 border border-gray-300 rounded-md focus:ring-green-500 focus:border-green-500"
+                value={editForm.phone}
+                onChange={(e) => {
+                  const value = e.target.value.replace(/[^0-9]/g, '');
+                  if (value.length <= 10) {
+                    setEditForm(prev => ({
+                      ...prev,
+                      phone: value
+                    }));
+                  }
+                }}
+                placeholder="Enter 10-digit phone number"
+              />
+              {editForm.phone && editForm.phone.length !== 10 && (
+                <p className="text-red-500 text-xs mt-1">Please enter a valid 10-digit phone number</p>
+              )}
+            </div>
+
+            <div className="flex justify-end space-x-3">
+              <button
+                onClick={() => setIsEditModalOpen(false)}
+                className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  if (editForm.phone.length !== 10) {
+                    toast.error('Please enter a valid 10-digit phone number');
+                    return;
+                  }
+                  handleEdit(editingOrder.orderId);
+                }}
+                className="px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-md hover:bg-green-700 disabled:bg-green-300"
+                disabled={!editForm.phone || editForm.phone.length !== 10}
+              >
+                Update
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

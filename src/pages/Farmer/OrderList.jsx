@@ -10,6 +10,13 @@ const OrderList = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const { user } = useAuth();
   const [editingOrder, setEditingOrder] = useState(null);
+  const [ordersBeingEdited, setOrdersBeingEdited] = useState([]);
+
+  // Poll for order updates
+  useEffect(() => {
+    const pollInterval = setInterval(fetchOrders, 10000); // Poll every 10 seconds
+    return () => clearInterval(pollInterval);
+  }, []);
 
   const statusOptions = [
     'Pending',
@@ -295,6 +302,11 @@ const OrderList = () => {
 
   const handleStatusChange = async (orderId, newStatus) => {
     try {
+      // Check if order is being edited
+      if (ordersBeingEdited.includes(orderId)) {
+        toast.error('Cannot update status while order is being edited by buyer');
+        return;
+      }
       console.log('Updating status for order:', orderId, 'to:', newStatus);
       const token = localStorage.getItem('token');
       
@@ -481,9 +493,10 @@ const OrderList = () => {
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                     <div className="flex items-center space-x-3">
                       <select
-                        className="rounded-md border-gray-300 px-3 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 cursor-pointer bg-white"
+                        className={`rounded-md border-gray-300 px-3 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 ${ordersBeingEdited.includes(order._id) ? 'cursor-not-allowed bg-gray-100' : 'cursor-pointer bg-white'}`}
                         value={editingOrder?._id === order._id ? editingOrder.newStatus : order.status}
                         onChange={(e) => setEditingOrder({ ...order, newStatus: e.target.value })}
+                        disabled={ordersBeingEdited.includes(order._id)}
                       >
                         {statusOptions.map((status) => (
                           <option key={status} value={status}>{status}</option>
@@ -499,7 +512,8 @@ const OrderList = () => {
                             handleStatusChange(order._id, order.status);
                           }
                         }}
-                        className="inline-flex items-center px-3 py-1 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
+                        className={`inline-flex items-center px-3 py-1 border border-transparent text-sm font-medium rounded-md text-white ${ordersBeingEdited.includes(order._id) ? 'bg-gray-400 cursor-not-allowed' : 'bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500'}`}
+                        disabled={ordersBeingEdited.includes(order._id)}
                       >
                         Update
                       </button>
