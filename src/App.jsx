@@ -18,25 +18,20 @@ import ProfilePage from './pages/home/profilePage';
 import EditProfilePage from './pages/home/egitProfilePage';
 
 import GovSupport from './pages/home/gov_support'
-import AdminHomePage from './pages/home/adminHomePage'
 import AboutUsPage from "./pages/home/AboutUsPage";
 import AboutTargets from "./pages/home/AboutTargets";
 import ContactUsPage from './pages/home/ContactUsPage';
 import FAQView from "./pages/home/FAQView";
-import TicketsViews from "./pages/home/TicketsV
+import TicketsViews from "./pages/home/TicketsViews";
 import AboutUsDashboard from "./pages/agriOfficer/AboutUsDashboard";
 
 
 import ContactUsDashboard from "./pages/agriOfficer/ContactUsDashboard"
 
-
 import CropOverview from "./pages/home/cropOverView";
 
-
-import CropOverview from "./pages/home/cropOverView";
 import AwarenessRoutes from './components/AwarenessRoutes';
 import AboutUsRoutes from './components/AboutUsRoutes';
-import GovSupport from './pages/home/gov_support';
 
 
 
@@ -97,12 +92,6 @@ function App() {
         </CartProvider>
 
       </AuthProvider>
-
-            </BrowserRouter>
-            <Toaster position="top-right" />
-          </CartProvider>
-
-        </AuthProvider>
 
     </>
   )

@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Mail, Send, Clock, CheckCircle, AlertTriangle, Plus, FileText, Image as ImageIcon, X, LogIn, UserPlus } from 'lucide-react';
+import { Mail, Send, Clock, CheckCircle, AlertTriangle, Plus, FileText, Image as ImageIcon, X, LogIn, UserPlus, Upload, Trash2 } from 'lucide-react';
 import axios from "axios";
 import Footer from "../../components/footer";
 import Header from "../../components/header";
+import { uploadTicketScreenshot, createTicket } from "../../utils/azureBackendForTicketsApi";
 
 export default function TicketViewPage() {
   const [currentUser, setCurrentUser] = useState(null);
@@ -13,10 +14,10 @@ export default function TicketViewPage() {
   const [formData, setFormData] = useState({
     title: '',
     description: '',
-    screenshots: [] // Array of base64 strings
+    screenshots: [] // Array of file objects with preview URLs
   });
   const [errors, setErrors] = useState({});
-  const [previewImage, setPreviewImage] = useState(null); // For preview before adding
+  const [isUploading, setIsUploading] = useState(false);
 
   useEffect(() => {
     const userStr = localStorage.getItem("user");
@@ -44,6 +45,24 @@ export default function TicketViewPage() {
     }
   }, []);
 
+  // Cleanup object URLs on component unmount
+  useEffect(() => {
+    return () => {
+      // Cleanup form screenshots
+      formData.screenshots.forEach(screenshot => {
+        if (screenshot.preview) {
+          URL.revokeObjectURL(screenshot.preview);
+        }
+      });
+      // Cleanup reply attachments
+      replyForm.attachments.forEach(attachment => {
+        if (attachment.preview) {
+          URL.revokeObjectURL(attachment.preview);
+        }
+      });
+    };
+  }, []);
+
   const fetchTickets = async () => {
     try {
       const token = localStorage.getItem("token");
@@ -67,40 +86,60 @@ export default function TicketViewPage() {
     setErrors(prev => ({ ...prev, [name]: "" }));
   };
 
-  // ✅ Handle Screenshot Upload
-  const handleScreenshotUpload = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
+  // ✅ Handle Screenshot Upload - Enhanced version
+  const handleScreenshotUpload = async (e) => {
+    const files = Array.from(e.target.files);
+    if (!files.length) return;
 
-    if (!file.type.startsWith('image/')) {
-      alert('Please select an image file (PNG, JPG, GIF, etc.)');
+    // Validate file types
+    const invalidFiles = files.filter(file => !file.type.startsWith('image/'));
+    if (invalidFiles.length > 0) {
+      alert('Please select only image files (PNG, JPG, GIF, etc.)');
       return;
     }
 
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setPreviewImage(reader.result);
-    };
-    reader.readAsDataURL(file);
-  };
-
-  // ✅ Add screenshot to form data
-  const addScreenshot = () => {
-    if (previewImage) {
-      setFormData(prev => ({
-        ...prev,
-        screenshots: [...prev.screenshots, previewImage]
-      }));
-      setPreviewImage(null);
+    // Validate file sizes (max 10MB each)
+    const maxSize = 10 * 1024 * 1024; // 10MB
+    const oversizedFiles = files.filter(file => file.size > maxSize);
+    if (oversizedFiles.length > 0) {
+      alert('Some files exceed 10MB limit. Please choose smaller images.');
+      return;
     }
+
+    // Check total screenshots limit (max 5)
+    if (formData.screenshots.length + files.length > 5) {
+      alert('Maximum 5 screenshots allowed per ticket.');
+      return;
+    }
+
+    // Create preview URLs and add to form data
+    const newScreenshots = files.map(file => ({
+      file: file,
+      preview: URL.createObjectURL(file),
+      name: file.name
+    }));
+
+    setFormData(prev => ({
+      ...prev,
+      screenshots: [...prev.screenshots, ...newScreenshots]
+    }));
+
+    // Clear the input
+    e.target.value = '';
   };
 
   // ✅ Remove screenshot
   const removeScreenshot = (index) => {
-    setFormData(prev => ({
-      ...prev,
-      screenshots: prev.screenshots.filter((_, i) => i !== index)
-    }));
+    setFormData(prev => {
+      // Revoke object URL to prevent memory leaks
+      if (prev.screenshots[index]?.preview) {
+        URL.revokeObjectURL(prev.screenshots[index].preview);
+      }
+      return {
+        ...prev,
+        screenshots: prev.screenshots.filter((_, i) => i !== index)
+      };
+    });
   };
 
   const validateForm = () => {
@@ -131,35 +170,47 @@ export default function TicketViewPage() {
       return;
     }
 
+    setIsUploading(true);
+
     try {
       const token = localStorage.getItem("token");
-      const res = await axios.post(
-        "http://localhost:5000/api/tickets",
-        {
-          title: formData.title,
-          description: formData.description,
-          screenshots: formData.screenshots,
-          messages: [
-            {
-              content: formData.description,   // use description as first message
-              sender: "user",
-              senderId: currentUser._id,
-              attachments: formData.screenshots,
-            }
-          ]
-        },
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
+      let uploadedScreenshots = [];
 
-      alert(res.data.message);
+      // Upload screenshots first if any
+      if (formData.screenshots.length > 0) {
+        try {
+          for (const screenshot of formData.screenshots) {
+            const uploadResult = await uploadTicketScreenshot(screenshot.file);
+            if (uploadResult.success) {
+              uploadedScreenshots.push(uploadResult.data.url || uploadResult.data.screenshotUrl);
+            }
+          }
+        } catch (uploadError) {
+          console.error("Screenshot upload failed:", uploadError);
+          alert("Failed to upload screenshots. Creating ticket without images.");
+        }
+      }
+
+      // Create ticket with uploaded screenshot URLs
+      const ticketData = {
+        title: formData.title,
+        description: formData.description,
+        screenshots: uploadedScreenshots,
+        messages: [
+          {
+            content: formData.description,
+            sender: "user",
+            senderId: currentUser._id,
+            attachments: uploadedScreenshots,
+          }
+        ]
+      };
+
+      const result = await createTicket(ticketData, uploadedScreenshots);
+
+      alert("Ticket created successfully!");
       setShowNewTicketForm(false);
       setFormData({ title: "", description: "", screenshots: [] });
-      setPreviewImage(null);
       fetchTickets();
     } catch (error) {
       console.error("Error creating ticket:", error);
@@ -168,6 +219,14 @@ export default function TicketViewPage() {
       } else {
         alert("❌ Failed to create ticket. Please try again.");
       }
+    } finally {
+      setIsUploading(false);
+      // Clean up object URLs
+      formData.screenshots.forEach(screenshot => {
+        if (screenshot.preview) {
+          URL.revokeObjectURL(screenshot.preview);
+        }
+      });
     }
   };
 
@@ -181,57 +240,81 @@ export default function TicketViewPage() {
     });
   };
 
-  // Reply State
+  // Reply State - Enhanced with proper file handling
   const [replyForm, setReplyForm] = useState({
     content: '',
-    attachments: [],
+    attachments: [], // Array of file objects with previews
   });
-  const [replyPreview, setReplyPreview] = useState(null);
+  const [isReplyUploading, setIsReplyUploading] = useState(false);
 
-  // Handle reply screenshot upload
-  const handleReplyScreenshotUpload = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      alert('Please select an image file');
+  // Handle reply screenshot upload - Enhanced version
+  const handleReplyScreenshotUpload = async (e) => {
+    const files = Array.from(e.target.files);
+    if (!files.length) return;
+
+    // Validate file types
+    const invalidFiles = files.filter(file => !file.type.startsWith('image/'));
+    if (invalidFiles.length > 0) {
+      alert('Please select only image files');
       return;
     }
-    const reader = new FileReader();
-    reader.onloadend = () => setReplyPreview(reader.result);
-    reader.readAsDataURL(file);
-  };
 
-  const addReplyScreenshot = () => {
-    if (replyPreview) {
-      setReplyForm(prev => ({
-        ...prev,
-        attachments: [...prev.attachments, replyPreview]
-      }));
-      setReplyPreview(null);
+    // Validate file sizes (max 10MB each)
+    const maxSize = 10 * 1024 * 1024;
+    const oversizedFiles = files.filter(file => file.size > maxSize);
+    if (oversizedFiles.length > 0) {
+      alert('Some files exceed 10MB limit. Please choose smaller images.');
+      return;
     }
+
+    // Check total attachments limit (max 3 for replies)
+    if (replyForm.attachments.length + files.length > 3) {
+      alert('Maximum 3 attachments allowed per reply.');
+      return;
+    }
+
+    // Create preview URLs and add to reply form
+    const newAttachments = files.map(file => ({
+      file: file,
+      preview: URL.createObjectURL(file),
+      name: file.name
+    }));
+
+    setReplyForm(prev => ({
+      ...prev,
+      attachments: [...prev.attachments, ...newAttachments]
+    }));
+
+    // Clear the input
+    e.target.value = '';
   };
 
   const removeReplyScreenshot = (index) => {
-    setReplyForm(prev => ({
-      ...prev,
-      attachments: prev.attachments.filter((_, i) => i !== index)
-    }));
+    setReplyForm(prev => {
+      // Revoke object URL to prevent memory leaks
+      if (prev.attachments[index]?.preview) {
+        URL.revokeObjectURL(prev.attachments[index].preview);
+      }
+      return {
+        ...prev,
+        attachments: prev.attachments.filter((_, i) => i !== index)
+      };
+    });
   };
 
   const handleReplyToTicket = async (ticketId) => {
-    console.log("Current User State:", currentUser);
-
     if (!replyForm.content.trim()) {
       alert("Please enter a reply message.");
       return;
     }
 
-    // ✅ FIX: Check _id, not id
     if (!currentUser?._id) {
       console.warn("User missing or invalid:", currentUser);
       alert("User not found. Please log in again.");
       return;
     }
+
+    setIsReplyUploading(true);
 
     try {
       const token = localStorage.getItem("token");
@@ -240,12 +323,29 @@ export default function TicketViewPage() {
         return;
       }
 
+      let uploadedAttachments = [];
+
+      // Upload attachments first if any
+      if (replyForm.attachments.length > 0) {
+        try {
+          for (const attachment of replyForm.attachments) {
+            const uploadResult = await uploadTicketScreenshot(attachment.file);
+            if (uploadResult.success) {
+              uploadedAttachments.push(uploadResult.data.url || uploadResult.data.screenshotUrl);
+            }
+          }
+        } catch (uploadError) {
+          console.error("Attachment upload failed:", uploadError);
+          alert("Failed to upload attachments. Sending reply without images.");
+        }
+      }
+
       const res = await axios.post(
         `http://localhost:5000/api/tickets/${ticketId}/reply`,
         {
           content: replyForm.content,
-          attachments: replyForm.attachments,
-          senderId: currentUser._id, // ✅ Use _id here too
+          attachments: uploadedAttachments,
+          senderId: currentUser._id,
           sender: currentUser.role,
         },
         {
@@ -256,9 +356,8 @@ export default function TicketViewPage() {
         }
       );
 
-      alert(res.data.message);
+      alert("Reply sent successfully!");
       setReplyForm({ content: '', attachments: [] });
-      setReplyPreview(null);
       fetchTickets();
     } catch (error) {
       console.error("Error replying to ticket:", error);
@@ -267,6 +366,14 @@ export default function TicketViewPage() {
       } else {
         alert("❌ Failed to send reply. Please try again.");
       }
+    } finally {
+      setIsReplyUploading(false);
+      // Clean up object URLs
+      replyForm.attachments.forEach(attachment => {
+        if (attachment.preview) {
+          URL.revokeObjectURL(attachment.preview);
+        }
+      });
     }
   };
 
@@ -340,7 +447,7 @@ export default function TicketViewPage() {
               <div className="space-y-4">
                 <a 
                   href="/login" 
-                  className="block w-full bg-green-800 hover:bg-green-700 text-white px-6 py-3 rounded-lg font-medium transition-colors duration-200 flex items-center justify-center space-x-2"
+                  className="w-full bg-green-800 hover:bg-green-700 text-white px-6 py-3 rounded-lg font-medium transition-colors duration-200 flex items-center justify-center space-x-2"
                 >
                   <LogIn className="w-5 h-5" />
                   <span>Log In to Your Account</span>
@@ -348,7 +455,7 @@ export default function TicketViewPage() {
                 
                 <a 
                   href="/register" 
-                  className="block w-full bg-white hover:bg-gray-50 text-green-800 border-2 border-green-800 px-6 py-3 rounded-lg font-medium transition-colors duration-200 flex items-center justify-center space-x-2"
+                  className="w-full bg-white hover:bg-gray-50 text-green-800 border-2 border-green-800 px-6 py-3 rounded-lg font-medium transition-colors duration-200 flex items-center justify-center space-x-2"
                 >
                   <UserPlus className="w-5 h-5" />
                   <span>Create New Account</span>
@@ -436,63 +543,53 @@ export default function TicketViewPage() {
                         {/* ✅ Screenshot Upload Section */}
                         <div>
                           <label className="block text-sm font-medium text-gray-700 mb-2">
-                            Add Screenshot (Optional)
+                            Add Screenshots (Optional) - Max 5 images, 10MB each
                           </label>
                           <div className="flex items-center space-x-3">
-                            <label className="bg-green-800 hover:bg-green-900 text-white px-4 py-2 rounded-lg font-medium cursor-pointer flex items-center space-x-2">
+                            <label className="bg-green-800 hover:bg-green-900 text-white px-4 py-2 rounded-lg font-medium cursor-pointer flex items-center space-x-2 transition-colors">
                               <ImageIcon className="w-4 h-4" />
-                              <span>Choose Image</span>
+                              <span>Choose Images</span>
                               <input
                                 type="file"
                                 accept="image/*"
+                                multiple
                                 onChange={handleScreenshotUpload}
                                 className="hidden"
+                                disabled={isUploading}
                               />
                             </label>
-                            {previewImage && (
-                              <button
-                                type="button"
-                                onClick={addScreenshot}
-                                className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium flex items-center space-x-2"
-                              >
-                                <Plus className="w-4 h-4" />
-                                <span>Add</span>
-                              </button>
+                            {formData.screenshots.length > 0 && (
+                              <span className="text-sm text-gray-500">
+                                {formData.screenshots.length}/5 images selected
+                              </span>
                             )}
                           </div>
-                          
-                          {/* Preview */}
-                          {previewImage && (
-                            <div className="mt-3 p-3 border border-gray-300 rounded-lg bg-gray-50">
-                              <div className="flex justify-between items-start">
-                                <img src={previewImage} alt="Preview" className="max-h-32 rounded" />
-                                <button
-                                  type="button"
-                                  onClick={() => setPreviewImage(null)}
-                                  className="text-red-500 hover:text-red-700"
-                                >
-                                  <X className="w-5 h-5" />
-                                </button>
-                              </div>
-                              <p className="text-xs text-gray-500 mt-2">Click "Add" to include this screenshot</p>
-                            </div>
-                          )}
 
                           {/* Added Screenshots */}
                           {formData.screenshots.length > 0 && (
                             <div className="mt-4">
-                              <h4 className="text-sm font-medium text-gray-700 mb-2">Added Screenshots:</h4>
-                              <div className="grid grid-cols-2 gap-3">
-                                {formData.screenshots.map((src, index) => (
+                              <h4 className="text-sm font-medium text-gray-700 mb-3">Selected Screenshots:</h4>
+                              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                                {formData.screenshots.map((screenshot, index) => (
                                   <div key={index} className="relative group">
-                                    <img src={src} alt={`Screenshot ${index + 1}`} className="w-full h-24 object-cover rounded border" />
+                                    <div className="aspect-square bg-gray-100 rounded-lg overflow-hidden border">
+                                      <img 
+                                        src={screenshot.preview} 
+                                        alt={`Screenshot ${index + 1}`} 
+                                        className="w-full h-full object-cover"
+                                      />
+                                    </div>
                                     <button
                                       type="button"
                                       onClick={() => removeScreenshot(index)}
-                                      className="absolute top-1 right-1 bg-red-500 text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                                      className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white p-1 rounded-full shadow-lg opacity-0 group-hover:opacity-100 transition-opacity"
+                                      disabled={isUploading}
                                     >
                                       <X className="w-4 h-4" />
                                     </button>
+                                    <div className="absolute bottom-0 left-0 right-0 bg-black bg-opacity-50 text-white text-xs p-1 rounded-b-lg">
+                                      <p className="truncate">{screenshot.name}</p>
+                                    </div>
                                   </div>
                                 ))}
                               </div>
@@ -505,14 +602,26 @@ export default function TicketViewPage() {
                             type="button"
                             onClick={() => setShowNewTicketForm(false)}
                             className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-200 hover:bg-gray-300 rounded-md"
+                            disabled={isUploading}
                           >
                             Cancel
                           </button>
                           <button
                             type="submit"
-                            className="px-4 py-2 text-sm font-medium text-white bg-green-800 hover:bg-green-900 rounded-md"
+                            className="px-4 py-2 text-sm font-medium text-white bg-green-800 hover:bg-green-900 rounded-md flex items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                            disabled={isUploading}
                           >
-                            Submit Ticket
+                            {isUploading ? (
+                              <>
+                                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                                <span>Creating...</span>
+                              </>
+                            ) : (
+                              <>
+                                <Send className="w-4 h-4" />
+                                <span>Submit Ticket</span>
+                              </>
+                            )}
                           </button>
                         </div>
                       </form>
@@ -664,66 +773,56 @@ export default function TicketViewPage() {
                                 rows="3"
                               ></textarea>
 
-                              {/* Reply Screenshot Upload */}
+                              {/* Reply Screenshot Upload - Enhanced */}
                               <div className="mt-3">
                                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                                  Attach Screenshot (Optional)
+                                  Attach Images (Optional) - Max 3 images, 10MB each
                                 </label>
                                 <div className="flex items-center space-x-3">
-                                  <label className="bg-green-800 hover:bg-green-900 text-white px-4 py-2 rounded-lg font-medium cursor-pointer flex items-center space-x-2">
+                                  <label className="bg-green-800 hover:bg-green-900 text-white px-4 py-2 rounded-lg font-medium cursor-pointer flex items-center space-x-2 transition-colors">
                                     <ImageIcon className="w-4 h-4" />
-                                    <span>Choose Image</span>
+                                    <span>Choose Images</span>
                                     <input
                                       type="file"
                                       accept="image/*"
+                                      multiple
                                       onChange={handleReplyScreenshotUpload}
                                       className="hidden"
+                                      disabled={isReplyUploading}
                                     />
                                   </label>
-                                  {replyPreview && (
-                                    <button
-                                      type="button"
-                                      onClick={addReplyScreenshot}
-                                      className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium flex items-center space-x-2"
-                                    >
-                                      <Plus className="w-4 h-4" />
-                                      <span>Add</span>
-                                    </button>
+                                  {replyForm.attachments.length > 0 && (
+                                    <span className="text-sm text-gray-500">
+                                      {replyForm.attachments.length}/3 images selected
+                                    </span>
                                   )}
                                 </div>
-
-                                {/* Preview */}
-                                {replyPreview && (
-                                  <div className="mt-3 p-3 border border-gray-300 rounded-lg bg-gray-50">
-                                    <div className="flex justify-between items-start">
-                                      <img src={replyPreview} alt="Preview" className="max-h-32 rounded" />
-                                      <button
-                                        type="button"
-                                        onClick={() => setReplyPreview(null)}
-                                        className="text-red-500 hover:text-red-700"
-                                      >
-                                        <X className="w-5 h-5" />
-                                      </button>
-                                    </div>
-                                    <p className="text-xs text-gray-500 mt-2">Click "Add" to include this screenshot</p>
-                                  </div>
-                                )}
 
                                 {/* Added Reply Screenshots */}
                                 {replyForm.attachments.length > 0 && (
                                   <div className="mt-4">
-                                    <h4 className="text-sm font-medium text-gray-700 mb-2">Added Screenshots:</h4>
-                                    <div className="grid grid-cols-2 gap-3">
-                                      {replyForm.attachments.map((src, index) => (
+                                    <h4 className="text-sm font-medium text-gray-700 mb-3">Selected Images:</h4>
+                                    <div className="grid grid-cols-3 gap-3">
+                                      {replyForm.attachments.map((attachment, index) => (
                                         <div key={index} className="relative group">
-                                          <img src={src} alt={`Reply Screenshot ${index + 1}`} className="w-full h-20 object-cover rounded border" />
+                                          <div className="aspect-square bg-gray-100 rounded-lg overflow-hidden border">
+                                            <img 
+                                              src={attachment.preview} 
+                                              alt={`Attachment ${index + 1}`} 
+                                              className="w-full h-full object-cover"
+                                            />
+                                          </div>
                                           <button
                                             type="button"
                                             onClick={() => removeReplyScreenshot(index)}
-                                            className="absolute top-1 right-1 bg-red-500 text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                                            className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white p-1 rounded-full shadow-lg opacity-0 group-hover:opacity-100 transition-opacity"
+                                            disabled={isReplyUploading}
                                           >
-                                            <X className="w-4 h-4" />
+                                            <X className="w-3 h-3" />
                                           </button>
+                                          <div className="absolute bottom-0 left-0 right-0 bg-black bg-opacity-50 text-white text-xs p-1 rounded-b-lg">
+                                            <p className="truncate">{attachment.name}</p>
+                                          </div>
                                         </div>
                                       ))}
                                     </div>
@@ -735,10 +834,20 @@ export default function TicketViewPage() {
                                 <button
                                   type="button"
                                   onClick={() => handleReplyToTicket(ticket._id)}
-                                  className="bg-green-800 hover:bg-green-900 text-white px-4 py-2 rounded-md font-medium flex items-center space-x-2"
+                                  className="bg-green-800 hover:bg-green-900 text-white px-4 py-2 rounded-md font-medium flex items-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                                  disabled={isReplyUploading}
                                 >
-                                  <Send className="w-4 h-4" />
-                                  <span>Send Reply</span>
+                                  {isReplyUploading ? (
+                                    <>
+                                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                                      <span>Sending...</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Send className="w-4 h-4" />
+                                      <span>Send Reply</span>
+                                    </>
+                                  )}
                                 </button>
                               </div>
                             </div>

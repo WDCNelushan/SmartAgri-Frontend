@@ -6,7 +6,7 @@ import OverView from '../Farmer/OverView';
 import CropList from '../Farmer/CropList';
 import AddCropForm from '../Farmer/addCropForm';
 import EditCropForm from '../Farmer/EditCropForm';
-import FarmerReviews from '../AboutUsPage/FarmerReviews';
+import FarmerReviews from '../Farmer/FarmerReviews';
 import FarmerNotifications from '../Farmer/Notifications';
 import { useAuth } from '../../context/AuthContext';
 import { getUserProfilePictureUrl } from '../../utils/azureBackendForUsersApi';
@@ -89,6 +89,9 @@ export default function FarmerHomePage() {
                         
 
                         <Link to="/Farmer/aboutFarmer" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+                            <span className="font-medium">About Farmer</span>
+                            <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
+                        </Link>
 
                         <Link to="/Farmer/Notifications" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
                             <Bell className="w-4 h-4 mr-3" />
@@ -97,8 +100,6 @@ export default function FarmerHomePage() {
                         </Link>
                         
                         <Link to="/Farmer/Reviews" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
-
-                           
                             <span className="font-medium">My Reviews</span>
                             <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
                         </Link>
