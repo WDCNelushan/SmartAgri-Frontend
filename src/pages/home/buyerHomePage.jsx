@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, Routes, Route } from 'react-router-dom';
 import { Package, ShoppingCart, Users, Home, Star } from 'lucide-react';
 import OverView from '../buyer/Overview';
+import BuyerNotifications from '../buyer/Notifications';
 import { useAuth } from '../../context/AuthContext';
 import { getUserProfilePictureUrl } from '../../utils/azureBackendForUsersApi';
 
@@ -115,6 +116,7 @@ export default function BuyerHomePage() {
             {isAuthenticated && (
                 <Routes>
                 <Route path="/OverView" element={<OverView />} />
+                <Route path="/Notifications" element={<BuyerNotifications />} />
                 {/*<Route path="/ProductCatalog" element={<ProductCatalog />} />
                 <Route path="/OrderList" element={<OrderList />} />
                 <Route path="/OrderDetails/:id" element={<OrderDetails />} />

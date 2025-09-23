@@ -131,7 +131,7 @@ export default function Crop() {
                                 type="text"
                                 onChange={handleSearch}
                                 className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-xl leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-all duration-200"
-                                placeholder="Search crops by name, ID, or state..."
+                                placeholder="Search crops by name and farmer name..."
                             />
                         </div>
 

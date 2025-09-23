@@ -3,6 +3,7 @@ import { Link, Routes, Route } from 'react-router-dom';
 import { Package, ShoppingCart, Users, Home, Star } from 'lucide-react';
 import OverView from '../driver/Overview';
 import AvailabelJobs from '../driver/availableJobs';
+import DriverNotifications from '../driver/Notifications';
 import { useAuth } from '../../context/AuthContext';
 import { getUserProfilePictureUrl } from '../../utils/azureBackendForUsersApi';
 
@@ -117,6 +118,7 @@ export default function DriverHomePage() {
 
                 <Routes path="/*">
                     <Route path="/OverView" element={<OverView />} />
+                    <Route path="/Notifications" element={<DriverNotifications />} />
                     <Route path="/AvailableJobs" element={<AvailabelJobs />} />
                     {/*<Route path="/OrderList" element={<OrderList />} />
                     <Route path="/OrderDetails/:id" element={<OrderDetails />} />
