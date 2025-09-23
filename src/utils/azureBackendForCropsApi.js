@@ -45,7 +45,7 @@ export async function createCropWithImages(cropData, mainImage = null, additiona
         }
 
         const response = await axios.post(
-            `${API_BASE_URL}/api/crops/with-images`,
+            `${API_BASE_URL}/api/crops/`,
             formData,
             {
                 headers: {
@@ -101,7 +101,7 @@ export async function updateCropWithImages(cropId, cropData, mainImage = null, a
         }
 
         const response = await axios.put(
-            `${API_BASE_URL}/api/crops/${cropId}/with-images`,
+            `${API_BASE_URL}/api/crops/${cropId}`,
             formData,
             {
                 headers: {

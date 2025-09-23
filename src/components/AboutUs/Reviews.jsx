@@ -1,5 +1,6 @@
 import axios from "axios";
 import React, { useState, useEffect } from "react";
+import { getUserProfilePictureUrl } from '../../utils/azureBackendForUsersApi';
 //import { v4 as uuidv4 } from "uuid"; // for dummy _id
 
 export default function Reviews() {
@@ -561,6 +562,7 @@ export default function Reviews() {
       {/* Display reviews */}
       <div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+
           {reviews.map(
             (review, index) => (
               console.log(`Review #${index} reviewer:`, review.reviewer),
@@ -603,6 +605,7 @@ export default function Reviews() {
                             </span>
                           </div>
                         </div>
+
                       </div>
 
                       <div className="text-right">

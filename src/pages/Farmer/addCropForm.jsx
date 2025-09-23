@@ -24,13 +24,13 @@ export default function AddCropForm() {
     const [description, setDescription] = useState("");
     const [loading, setLoading] = useState(false);
 
-    // Validation function for price
+    // Validation function for price against control price
     const validatePrice = (priceValue) => {
         const numPrice = parseFloat(priceValue);
         const controlPriceValue = controlPrice?.ControlPrice || 0;
         
         if (numPrice >= controlPriceValue) {
-            return false;
+            return false; // Block submission when price is higher than or equal to controller price
         }
         return true;
     };
@@ -49,6 +49,11 @@ export default function AddCropForm() {
 
         if (parseFloat(quantity) <= 0) {
             toast.error("Quantity must be greater than 0");
+            return;
+        }
+
+        if (parseFloat(price) <= 0) {
+            toast.error("Price must be greater than 0");
             return;
         }
 
@@ -85,7 +90,8 @@ export default function AddCropForm() {
                 isTransportProvided: isTransportProvided,
                 price: parseFloat(price),
                 ControlPrice: controlPrice?.ControlPrice || 0,
-                description: description
+                description: description,
+                state: 'Approv' // All crops that pass validation are automatically approved
             };
 
             // Use the new Azure backend API
@@ -95,7 +101,9 @@ export default function AddCropForm() {
                 additionalImageFiles
             );
 
+            // Show success message
             toast.success('Crop added successfully!');
+            
             console.log('Crop created:', response);
             navigate("/farmer/CropList");
 
@@ -129,9 +137,6 @@ export default function AddCropForm() {
                                 <span className="font-medium">Control ID:</span> {controlPrice.ControlPriceID}
                             </div>
                         </div>
-                        <p className="text-green-700 text-sm mt-2">
-                            ⚠️ Your selling price must be lower than the control price
-                        </p>
                     </div>
                 )}
                 
@@ -217,7 +222,7 @@ export default function AddCropForm() {
                                     onChange={(e) => {
                                         setPrice(e.target.value);
                                         if (e.target.value && !validatePrice(e.target.value)) {
-                                            e.target.style.borderColor = '#ef4444';
+                                            e.target.style.borderColor = '#ef4444'; // Red for error
                                         } else {
                                             e.target.style.borderColor = '#d1d5db';
                                         }
