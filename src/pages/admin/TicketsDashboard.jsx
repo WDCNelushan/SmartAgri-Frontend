@@ -14,8 +14,6 @@ import {
   User,
   Trash2,
   AlertTriangle,
-  ImageIcon,
-  X,
   Star, Ticket,
 } from "lucide-react";
 import jsPDF from "jspdf";
@@ -31,9 +29,7 @@ export default function AdminTicketDashboard() {
     ticket: null,
     replyText: "",
     status: "In Progress",
-    newAttachments: [],
   });
-  const [replyPreview, setReplyPreview] = useState(null);
   const [activeStatus, setActiveStatus] = useState("all");
 
   const tabs = [
@@ -95,7 +91,7 @@ export default function AdminTicketDashboard() {
   };
 
   const handleUpdateTicket = async () => {
-    const { ticket, replyText, status, newAttachments } = replyModal;
+    const { ticket, replyText, status } = replyModal;
 
     try {
       const token = localStorage.getItem("token");
@@ -109,7 +105,7 @@ export default function AdminTicketDashboard() {
           senderId: "68b0a500d3db37ce4e1df11f", // You can set this to admin's ID if available
           senderName: "Support Team",
           content: replyText.trim(),
-          attachments: newAttachments || [],
+          attachments: [],
           timestamp: new Date(),
         };
 
@@ -132,9 +128,7 @@ export default function AdminTicketDashboard() {
           ticket: null,
           replyText: "",
           status: "In Progress",
-          newAttachments: [],
         });
-        setReplyPreview(null);
         fetchTickets();
       } else {
         const error = await res.json();
@@ -817,7 +811,6 @@ doc.text(`Open: ${statusCounts['open'] || 0}, Closed: ${statusCounts['closed'] |
                                     ticket,
                                     replyText: "",
                                     status: ticket.status,
-                                    newAttachments: [],
                                   })
                                 }
                                 className="h-8 w-8 p-0 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-md flex items-center justify-center"
@@ -929,7 +922,6 @@ doc.text(`Open: ${statusCounts['open'] || 0}, Closed: ${statusCounts['closed'] |
                       ticket: null,
                       replyText: "",
                       status: "In Progress",
-                      newAttachments: [],
                     })
                   }
                   className="text-gray-400 hover:text-gray-600"
@@ -1027,98 +1019,6 @@ doc.text(`Open: ${statusCounts['open'] || 0}, Closed: ${statusCounts['closed'] |
                   className="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-green-500 focus:border-transparent"
                   placeholder="Type your reply to the user..."
                 />
-
-                {/* Screenshot Upload */}
-                <div className="mt-3">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Attach Screenshot (Optional)
-                  </label>
-                  <div className="flex items-center space-x-3">
-                    <label className="bg-green-800 hover:bg-green-900 text-white px-4 py-2 rounded-lg font-medium cursor-pointer flex items-center space-x-2">
-                      <ImageIcon className="w-4 h-4" />
-                      <span>Choose Image</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => {
-                          const file = e.target.files[0];
-                          if (!file) return;
-                          if (!file.type.startsWith("image/")) {
-                            alert("Please select an image file");
-                            return;
-                          }
-                          const reader = new FileReader();
-                          reader.onloadend = () => setReplyPreview(reader.result);
-                          reader.readAsDataURL(file);
-                        }}
-                        className="hidden"
-                      />
-                    </label>
-                    {replyPreview && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setReplyModal((prev) => ({
-                            ...prev,
-                            newAttachments: [...prev.newAttachments, replyPreview],
-                          }));
-                          setReplyPreview(null);
-                        }}
-                        className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium flex items-center space-x-2"
-                      >
-                        <Plus className="w-4 h-4" />
-                        <span>Add</span>
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Preview */}
-                  {replyPreview && (
-                    <div className="mt-3 p-3 border border-gray-300 rounded-lg bg-gray-50">
-                      <div className="flex justify-between items-start">
-                        <img src={replyPreview} alt="Preview" className="max-h-32 rounded" />
-                        <button
-                          type="button"
-                          onClick={() => setReplyPreview(null)}
-                          className="text-red-500 hover:text-red-700"
-                        >
-                          <X className="w-5 h-5" />
-                        </button>
-                      </div>
-                      <p className="text-xs text-gray-500 mt-2">Click "Add" to include this screenshot</p>
-                    </div>
-                  )}
-
-                  {/* Added Attachments */}
-                  {replyModal.newAttachments.length > 0 && (
-                    <div className="mt-4">
-                      <h4 className="text-sm font-medium text-gray-700 mb-2">Added Screenshots:</h4>
-                      <div className="grid grid-cols-3 gap-2">
-                        {replyModal.newAttachments.map((src, index) => (
-                          <div key={index} className="relative group">
-                            <img
-                              src={src}
-                              alt={`Attachment ${index + 1}`}
-                              className="w-full h-16 object-cover rounded border"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setReplyModal((prev) => ({
-                                  ...prev,
-                                  newAttachments: prev.newAttachments.filter((_, i) => i !== index),
-                                }));
-                              }}
-                              className="absolute top-1 right-1 bg-red-500 text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
-                            >
-                              <X className="w-3 h-3" />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
               </div>
 
               <div className="flex justify-end gap-3 pt-4">
@@ -1130,7 +1030,6 @@ doc.text(`Open: ${statusCounts['open'] || 0}, Closed: ${statusCounts['closed'] |
                       ticket: null,
                       replyText: "",
                       status: "In Progress",
-                      newAttachments: [],
                     })
                   }
                   className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-200 hover:bg-gray-300 rounded-md"
