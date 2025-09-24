@@ -20,7 +20,7 @@ export default function ProfilePage() {
   const fetchProfile = async () => {
     if (!currentUser?.id) {
       toast.error('User not logged in');
-      return setTimeout(() => window.location.href = '/login', 1500);
+      return setTimeout(() => (window.location.href = '/login'), 1500);
     }
 
     try {
@@ -67,15 +67,48 @@ export default function ProfilePage() {
     );
   }
 
+  // Determine role color for badge
+  const getRoleColor = (role) => {
+    switch (role) {
+      case 'farmer': return 'bg-green-100 text-green-800';
+      case 'buyer': return 'bg-blue-100 text-blue-800';
+      case 'driver': return 'bg-purple-100 text-purple-800';
+      case 'agriOfficer': return 'bg-indigo-100 text-indigo-800';
+      case 'admin': return 'bg-red-100 text-red-800';
+      default: return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  // Get status badge color
+  const getStatusColor = (status) => {
+    switch (status) {
+      case 'approved': return 'bg-green-100 text-green-800';
+      case 'pending': return 'bg-yellow-100 text-yellow-800';
+      default: return 'bg-red-100 text-red-800';
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-teal-50 to-green-50">
-      <Header/>
+    <div className="min-h-screen bg-gradient-to-br from-teal-50 via-green-50 to-emerald-50">
+      <Header />
 
       <main className="max-w-4xl mx-auto px-4 py-8">
-        <div className="bg-white rounded-xl shadow-lg p-8">
-          {/* Profile Header */}
-          <div className="flex flex-col md:flex-row gap-8 mb-8">
-            <div className="flex-shrink-0 text-center">
+        {/* Profile Card */}
+        <div className="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden">
+          
+          {/* Green Horizontal Header Bar with Name & Role */}
+          <div className="bg-gradient-to-r from-teal-600 to-green-600 p-4 text-white flex items-center gap-4">
+            <h1 className="text-xl font-bold">{profileData.name}</h1>
+            <span className={`inline-block capitalize px-3 py-1 rounded-full text-xs font-medium ${getRoleColor(profileData.role)}`}>
+              {profileData.role.replace('agriOfficer', 'Agri Officer')}
+            </span>
+          </div>
+
+          {/* Main Content Below Header */}
+          <div className="p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+
+            {/* Left Side: Profile Picture */}
+            <div className="flex flex-col items-center md:items-start">
               <img
                 src={getUserProfilePictureUrl(profileData)}
                 alt="Profile"
@@ -84,155 +117,196 @@ export default function ProfilePage() {
                   e.target.src = '/images/default-profile.png';
                 }}
               />
-              <h2 className="mt-4 text-2xl font-bold text-gray-900">{profileData.name}</h2>
-              <p className={`capitalize font-medium ${
-                ['farmer', 'buyer', 'driver'].includes(profileData.role)
-                  ? 'text-teal-600'
-                  : profileData.role === 'agriOfficer'
-                    ? 'text-blue-600'
-                    : 'text-red-600'
-                }`}
-              >
-                {profileData.role.replace('agriOfficer', 'Agri Officer')}
-              </p>
+
+              {/* Availability - Only for Drivers */}
+              {profileData.role === 'driver' && profileData.driverDetails && (
+                <div className="mt-5 ml-5 text-center md:text-left">
+                  <p><strong>Availability:</strong>
+                    <span className={`ml-2 px-2 py-1 rounded-full text-xs font-medium ${
+                      profileData.driverDetails.isAvailable ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                    }`}>
+                      {profileData.driverDetails.isAvailable ? 'Available' : 'Not Available'}
+                    </span>
+                  </p>
+                </div>
+              )}
             </div>
 
-            <div className="flex-grow space-y-4 mt-6 md:mt-0">
+            {/* Right Side: Details List */}
+            <div className="md:col-span-2 space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700">Email</label>
-                <p className="text-gray-900">{profileData.email}</p>
+                <div className="border border-gray-300 rounded-lg px-3 py-2 bg-gray-50">
+                  {profileData.email}
+                </div>
               </div>
+
               <div>
                 <label className="block text-sm font-medium text-gray-700">Phone</label>
-                <p className="text-gray-900">{profileData.phone}</p>
+                <div className="border border-gray-300 rounded-lg px-3 py-2 bg-gray-50">
+                  {profileData.phone}
+                </div>
               </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700">Address</label>
-                <p className="text-gray-900">{profileData.address}</p>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700">District</label>
-                <p className="text-gray-900">{profileData.district}</p>
-              </div>
+
               <div>
                 <label className="block text-sm font-medium text-gray-700">NIC</label>
-                <p className="text-gray-900">{profileData.nic}</p>
+                <div className="border border-gray-300 rounded-lg px-3 py-2 bg-gray-50">
+                  {profileData.nic}
+                </div>
               </div>
+
+              {/* Address - Only for Farmer, Buyer, Driver */}
+              {(profileData.role === 'farmer' || profileData.role === 'buyer' || profileData.role === 'driver') && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">Address</label>
+                  <div className="border border-gray-300 rounded-lg px-3 py-2 bg-gray-50">
+                    {profileData.address}
+                  </div>
+                </div>
+              )}
+
+              {/* District - All except Admin */}
+              {profileData.role !== 'admin' && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">District</label>
+                  <div className="border border-gray-300 rounded-lg px-3 py-2 bg-gray-50">
+                    {profileData.district}
+                  </div>
+                </div>
+              )}
+
+              {/* Status - Only for Farmer */}
+              {profileData.role === 'farmer' && profileData.farmerDetails?.status && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">Status</label>
+                  <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(profileData.farmerDetails.status)}`}>
+                    {profileData.farmerDetails.status.charAt(0).toUpperCase() + profileData.farmerDetails.status.slice(1)}
+                  </span>
+                </div>
+              )}
+
+              {/* Rating - Only for Farmer & Driver */}
+              {(profileData.role === 'farmer' || profileData.role === 'driver') && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">Rating</label>
+                  <div className="border border-gray-300 rounded-lg px-3 py-2 bg-gray-50">
+                    <div className="flex items-center gap-1">
+                      {[...Array(5)].map((_, i) => (
+                        <svg key={i} xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-yellow-400" viewBox="0 0 20 20" fill="currentColor">
+                          <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.652a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.652a1 1 0 00-1.175 0l-3.976 2.652c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.652c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
+                        </svg>
+                      ))}
+                      <span className="ml-2 text-gray-700">4.8 / 5.0</span>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Role-Specific Details */}
-          {profileData.role === 'farmer' && profileData.farmerDetails && (
-            <div className="border-t pt-6">
-              <h3 className="text-xl font-bold text-gray-900 mb-4">Farm Information</h3>
-              <p><strong>Farm Name:</strong> {profileData.farmerDetails.farmName || 'Not set'}</p>
-              <p><strong>Description:</strong> {profileData.farmerDetails.description || 'No description provided.'}</p>
-
-              <div className="mt-4">
-                <label className="block text-sm font-medium text-gray-700">Farm Pictures</label>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-2">
-                  {(profileData.farmerDetails.farmPictures || []).map((pic, idx) => (
-                    <img key={idx} src={pic} alt={`Farm ${idx + 1}`} className="w-full h-24 object-cover rounded" />
-                  ))}
+          {/* Role-Specific Info Section */}
+          <div className="px-6 pt-6 pb-4 border-t">
+            {/* Farmer */}
+            {profileData.role === 'farmer' && profileData.farmerDetails && (
+              <>
+                <h3 className="text-xl font-semibold text-gray-900 mb-4">Farm Information</h3>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Farm Pictures</label>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    {(profileData.farmerDetails.farmPictures || []).map((pic, idx) => (
+                      <img key={idx} src={pic} alt={`Farm ${idx + 1}`} className="w-full h-24 object-cover rounded-lg shadow-sm" />
+                    ))}
+                  </div>
                 </div>
-              </div>
+              </>
+            )}
 
-              <div className="mt-4">
-                <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                  profileData.farmerDetails.status === 'approved'
-                    ? 'bg-green-100 text-green-800'
-                    : profileData.farmerDetails.status === 'pending'
-                    ? 'bg-yellow-100 text-yellow-800'
-                    : 'bg-red-100 text-red-800'
-                }`}>
-                  Status: {profileData.farmerDetails.status?.charAt(0).toUpperCase() + profileData.farmerDetails.status?.slice(1)}
-                </span>
-              </div>
-            </div>
-          )}
-
-          {profileData.role === 'buyer' && profileData.buyerDetails && (
-            <div className="border-t pt-6">
-              <h3 className="text-xl font-bold text-gray-900 mb-4">Shop Information</h3>
-              <p><strong>Shop Name:</strong> {profileData.buyerDetails.shopName || 'Not set'}</p>
-
-              <div className="mt-4">
-                <label className="block text-sm font-medium text-gray-700">Shop Pictures</label>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-2">
-                  {(profileData.buyerDetails.shopPictures || []).map((pic, idx) => (
-                    <img key={idx} src={pic} alt={`Shop ${idx + 1}`} className="w-full h-24 object-cover rounded" />
-                  ))}
+            {/* Buyer */}
+            {profileData.role === 'buyer' && profileData.buyerDetails && (
+              <>
+                <h3 className="text-xl font-semibold text-gray-900 mb-4">Shop Information</h3>
+                <p><strong>Shop Name:</strong> {profileData.buyerDetails.shopName || 'Not set'}</p>
+                <div className="mt-4">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Shop Pictures</label>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    {(profileData.buyerDetails.shopPictures || []).map((pic, idx) => (
+                      <img key={idx} src={pic} alt={`Shop ${idx + 1}`} className="w-full h-24 object-cover rounded-lg shadow-sm" />
+                    ))}
+                  </div>
                 </div>
-              </div>
-            </div>
-          )}
+              </>
+            )}
 
-          {profileData.role === 'driver' && profileData.driverDetails && (
-            <div className="border-t pt-6">
-              <h3 className="text-xl font-bold text-gray-900 mb-4">Vehicle Information</h3>
-              <p><strong>License Number:</strong> {profileData.driverDetails.licenseNumber}</p>
-              <p><strong>Vehicle Type:</strong> {profileData.driverDetails.vehicles?.[0]?.vehicleType}</p>
-              <p><strong>Number Plate:</strong> {profileData.driverDetails.vehicles?.[0]?.numberPlate}</p>
-
-              <div className="mt-4">
-                <label className="block text-sm font-medium text-gray-700">Vehicle Pictures</label>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-2">
-                  {(profileData.driverDetails.vehicles?.[0]?.vehiclePictues || []).map((pic, idx) => (
-                    <img key={idx} src={pic} alt={`Vehicle ${idx + 1}`} className="w-full h-24 object-cover rounded" />
-                  ))}
+            {/* Driver */}
+            {profileData.role === 'driver' && profileData.driverDetails && (
+              <>
+                <h3 className="text-xl font-semibold text-gray-900 mb-4">Vehicle Information</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                  <p><strong>License Number:</strong> {profileData.driverDetails.licenseNumber}</p>
+                  <p><strong>Vehicle Type:</strong> {profileData.driverDetails.vehicles?.[0]?.vehicleType}</p>
+                  <p><strong>Number Plate:</strong> {profileData.driverDetails.vehicles?.[0]?.numberPlate}</p>
                 </div>
-              </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Vehicle Pictures</label>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    {(profileData.driverDetails.vehicles?.[0]?.vehiclePictues || []).map((pic, idx) => (
+                      <img key={idx} src={pic} alt={`Vehicle ${idx + 1}`} className="w-full h-24 object-cover rounded-lg shadow-sm" />
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
 
-              <div className="mt-4">
-                <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                  profileData.driverDetails.isAvailable ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                }`}>
-                  {profileData.driverDetails.isAvailable ? 'Available for Delivery' : 'Not Available'}
-                </span>
+            {/* Agri Officer */}
+            {profileData.role === 'agriOfficer' && (
+              <div>
+                <h3 className="text-xl font-semibold text-gray-900 mb-4">Officer Information</h3>
+                <p><strong>District Assigned:</strong> {profileData.district}</p>
+                <p><strong>Status:</strong> Active</p>
               </div>
-            </div>
-          )}
+            )}
 
-          {profileData.role === 'agriOfficer' && (
-            <div className="border-t pt-6">
-              <h3 className="text-xl font-bold text-gray-900 mb-4">Agri Officer Details</h3>
-              <p><strong>District Assigned:</strong> {profileData.district}</p>
-              <p><strong>Status:</strong> Active</p>
-              <p><strong>Role:</strong> Field Verifier & Awareness Manager</p>
-              <div className="mt-4">
-                <p className="text-sm text-gray-600">
-                  You are responsible for verifying farmers in your district and managing educational content.
-                </p>
+            {/* Admin */}
+            {profileData.role === 'admin' && (
+              <div>
+                <h3 className="text-xl font-semibold text-gray-900 mb-4">Administrator</h3>
+                <p>You have full access to manage the system.</p>
               </div>
-            </div>
-          )}
+            )}
+          </div>
 
-          {profileData.role === 'admin' && (
-            <div className="border-t pt-6">
-              <h3 className="text-xl font-bold text-gray-900 mb-4">Administrator Access</h3>
-              <p><strong>Permissions:</strong> Full system control</p>
-              <p><strong>Responsibilities:</strong> User management, deactivation, report generation</p>
-              <div className="mt-4">
-                <p className="text-sm text-gray-600">
-                  You have complete access to all system functions including user verification, account blocking, and audit logs.
-                </p>
-              </div>
-            </div>
-          )}
-        </div>
+          {/* Edit Button */}
+          <div className="px-6 py-4 bg-gray-50 border-t border-gray-200 flex flex-wrap gap-3 justify-end">
+            {/* Dynamic Edit Profile Link Based on Role */}
+            <a
+              href={
+                ['farmer', 'buyer', 'driver'].includes(profileData.role)
+                  ? '/edit-user-profile'
+                  : ['agriOfficer', 'admin'].includes(profileData.role)
+                    ? '/edit-officer-profile'
+                    : '/login' // fallback
+              }
+              className="inline-flex items-center bg-teal-600 hover:bg-teal-700 text-white text-sm py-2 px-4 rounded-lg transition-colors"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+              </svg>
+              Edit Profile
+            </a>
 
-        {/* Edit Button */}
-        <div className="mt-6 text-center">
-          <a
-            href="/profile/edit"
-            className="inline-block bg-teal-600 hover:bg-teal-700 text-white py-2 px-6 rounded-lg transition-colors"
-          >
-            Edit Profile
-          </a>
+            {/* Change Password Button */}
+            <a
+              href="/change-password"
+              className="inline-flex items-center bg-gray-600 hover:bg-gray-700 text-white text-sm py-2 px-4 rounded-lg transition-colors"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+              </svg>
+              Change Password
+            </a>
+          </div>
         </div>
       </main>
-
-      <Footer/>
     </div>
   );
 }

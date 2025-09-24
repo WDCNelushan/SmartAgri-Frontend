@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import OrderList from './OrderList';
 import CropList from './CropList';
+import NotificationComponent from '../../components/NotificationComponent';
 
 export default function OverView() {
     const [activeTab, setActiveTab] = useState('crops');
@@ -9,7 +10,10 @@ export default function OverView() {
         <div className="bg-gray-100 min-h-screen">
             <div className="container mx-auto px-4 py-6">
                 <div className="mb-6">
-                    <h1 className="text-3xl font-bold text-gray-800 mb-4">Farmer Dashboard</h1>
+                    <div className="flex justify-between items-center mb-4">
+                        <h1 className="text-3xl font-bold text-gray-800">Farmer Dashboard</h1>
+                        {activeTab === 'orders' && <NotificationComponent />}
+                    </div>
                     
                     {/* Tab Navigation */}
                     <div className="border-b border-gray-200">
