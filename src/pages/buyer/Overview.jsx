@@ -336,8 +336,8 @@ const Overview = () => {
       const processedOrders = buyerOrders.map(order => ({
         ...order,
         status: (order.status && order.status.trim()) || 'Pending',
-        updatedAt: order.updatedAt || order.createdAt || new Date().toISOString(),
-        createdAt: order.createdAt || new Date().toISOString()
+        updatedAt: order.updatedAt || order.date || new Date().toISOString(),
+        createdAt: order.date || new Date().toISOString() // Use 'date' field from backend
       }));
 
       setOrders(processedOrders);
@@ -410,8 +410,8 @@ const Overview = () => {
                 <th className="px-6 py-4 text-left text-xs font-bold text-green-800 uppercase tracking-wider border-b border-green-300 shadow-sm">Total Price</th>
                 <th className="px-6 py-4 text-left text-xs font-bold text-green-800 uppercase tracking-wider border-b border-green-300 shadow-sm">Delivery Address</th>
                 <th className="px-6 py-4 text-left text-xs font-bold text-green-800 uppercase tracking-wider border-b border-green-300 shadow-sm">Status</th>
+                <th className="px-6 py-4 text-left text-xs font-bold text-green-800 uppercase tracking-wider border-b border-green-300 shadow-sm">Delivery Status</th>
                 <th className="px-6 py-4 text-left text-xs font-bold text-green-800 uppercase tracking-wider border-b border-green-300 shadow-sm">Order Date</th>
-                <th className="px-6 py-4 text-left text-xs font-bold text-green-800 uppercase tracking-wider border-b border-green-300 shadow-sm">Last Updated</th>
                 <th className="px-6 py-4 text-right text-xs font-bold text-green-800 uppercase tracking-wider border-b border-green-300 shadow-sm">Actions</th>
               </tr>
             </thead>
@@ -523,9 +523,22 @@ const Overview = () => {
                         {order.status || 'Pending'}
                       </span>
                     </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span
+                        className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium shadow-sm ${
+                          order.deliveryStatus === 'delivered' ? 'bg-green-500 text-white' :
+                          order.deliveryStatus === 'pending' ? 'bg-yellow-500 text-white' :
+                          order.deliveryStatus === 'in-transit' ? 'bg-blue-500 text-white' :
+                          order.deliveryStatus === 'cancelled' ? 'bg-red-500 text-white' :
+                          'bg-gray-500 text-white'
+                        }`}
+                      >
+                        {order.deliveryStatus ? order.deliveryStatus.charAt(0).toUpperCase() + order.deliveryStatus.slice(1) : 'Not Assigned'}
+                      </span>
+                    </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {order.createdAt
-                        ? new Date(order.createdAt).toLocaleString('en-US', {
+                      {(order.date || order.createdAt)
+                        ? new Date(order.date || order.createdAt).toLocaleString('en-US', {
                             year: 'numeric',
                             month: 'long',
                             day: 'numeric',
@@ -535,20 +548,8 @@ const Overview = () => {
                           })
                         : 'N/A'}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {order.updatedAt
-                        ? new Date(order.updatedAt).toLocaleString('en-US', {
-                            year: 'numeric',
-                            month: 'long',
-                            day: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit',
-                            hour12: true,
-                          })
-                        : 'Not updated'}
-                    </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                      {order.status !== 'Delivered' && order.status !== 'Cancelled' && (
+                      {order.deliveryStatus !== 'delivered' && order.deliveryStatus !== 'cancelled' && (
                         <button
                           onClick={() => openEditModal(order)}
                           className="p-2 hover:bg-blue-100 rounded-full transition-colors duration-200 inline-flex mr-2"
@@ -570,7 +571,7 @@ const Overview = () => {
                           </svg>
                         </button>
                       )}
-                      {order.status === 'Delivered' ? (
+                      {order.deliveryStatus === 'delivered' ? (
                         <button
                           onClick={() => toast.error('Cannot cancel a delivered order')}
                           className="p-2 rounded-full transition-colors duration-200 ml-2 cursor-not-allowed opacity-50"
@@ -591,7 +592,7 @@ const Overview = () => {
                             />
                           </svg>
                         </button>
-                      ) : order.status !== 'Cancelled' && (
+                      ) : order.deliveryStatus !== 'cancelled' && (
                         <button
                           onClick={() => {
                             if (window.confirm('Are you sure you want to cancel this order?')) {

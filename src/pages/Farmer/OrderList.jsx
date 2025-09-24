@@ -18,13 +18,12 @@ const OrderList = () => {
     return () => clearInterval(pollInterval);
   }, []);
 
+  // Status options for dropdown (removed 'Delivered' and 'Cancelled' - these are managed by drivers)
   const statusOptions = [
     'Pending',
     'Confirmed',
     'Processing',
-    'Ready for Pickup',
-    'Delivered',
-    'Cancelled'
+    'Ready for Pickup'
   ];
 
   // Debug logs
@@ -263,13 +262,14 @@ const OrderList = () => {
         return;
       }
 
-      // Set default status and preserve existing dates
+      // Set default status and preserve actual dates from backend
       const ordersWithDefaults = farmerOrders.map(order => ({
         ...order,
         // Ensure status is always a string and defaulted to 'Pending'
         status: (order.status && order.status.trim()) || 'Pending',
-        updatedAt: order.updatedAt || new Date().toISOString(), // Default date if none exists
-        createdAt: order.createdAt || new Date().toISOString() // Default date if none exists
+        // Use actual dates from backend, fallback to order creation date if updatedAt doesn't exist
+        updatedAt: order.updatedAt || order.date, // Use actual update date or creation date
+        createdAt: order.createdAt || order.date // Use actual creation date from backend
       }));
 
       setOrders(ordersWithDefaults);
@@ -324,6 +324,12 @@ const OrderList = () => {
       const order = orders.find(o => o._id === orderId);
       if (!order) {
         toast.error('Order not found');
+        return;
+      }
+
+      // Prevent updating status if already marked as 'Ready for Pickup'
+      if (order.status === 'Ready for Pickup') {
+        toast.error('Cannot update status once marked as "Ready for Pickup". Driver will handle delivery.');
         return;
       }
 
@@ -492,43 +498,59 @@ const OrderList = () => {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                     <div className="flex items-center space-x-3">
-                      <select
-                        className={`rounded-md border-gray-300 px-3 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 ${ordersBeingEdited.includes(order._id) ? 'cursor-not-allowed bg-gray-100' : 'cursor-pointer bg-white'}`}
-                        value={editingOrder?._id === order._id ? editingOrder.newStatus : order.status}
-                        onChange={(e) => setEditingOrder({ ...order, newStatus: e.target.value })}
-                        disabled={ordersBeingEdited.includes(order._id)}
-                      >
-                        {statusOptions.map((status) => (
-                          <option key={status} value={status}>{status}</option>
-                        ))}
-                      </select>
-                      <button
-                        onClick={() => {
-                          if (editingOrder?._id === order._id) {
-                            handleStatusChange(editingOrder._id, editingOrder.newStatus);
-                            setEditingOrder(null);
-                          } else {
-                            // If no editing order is set, use the current order
-                            handleStatusChange(order._id, order.status);
-                          }
-                        }}
-                        className={`inline-flex items-center px-3 py-1 border border-transparent text-sm font-medium rounded-md text-white ${ordersBeingEdited.includes(order._id) ? 'bg-gray-400 cursor-not-allowed' : 'bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500'}`}
-                        disabled={ordersBeingEdited.includes(order._id)}
-                      >
-                        Update
-                      </button>
+                      {order.status === 'Ready for Pickup' ? (
+                        <div className="text-sm text-gray-600 py-2 px-3 bg-gray-50 rounded-md border">
+                          <div className="flex items-center">
+                            <svg className="h-4 w-4 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                            </svg>
+                            Order ready - Status locked
+                          </div>
+                          <div className="text-xs text-gray-500 mt-1">
+                            Driver will manage delivery
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <select
+                            className={`rounded-md border-gray-300 px-3 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 ${ordersBeingEdited.includes(order._id) ? 'cursor-not-allowed bg-gray-100' : 'cursor-pointer bg-white'}`}
+                            value={editingOrder?._id === order._id ? editingOrder.newStatus : order.status}
+                            onChange={(e) => setEditingOrder({ ...order, newStatus: e.target.value })}
+                            disabled={ordersBeingEdited.includes(order._id)}
+                          >
+                            {statusOptions.map((status) => (
+                              <option key={status} value={status}>{status}</option>
+                            ))}
+                          </select>
+                          <button
+                            onClick={() => {
+                              if (editingOrder?._id === order._id) {
+                                handleStatusChange(editingOrder._id, editingOrder.newStatus);
+                                setEditingOrder(null);
+                              } else {
+                                // If no editing order is set, use the current order
+                                handleStatusChange(order._id, order.status);
+                              }
+                            }}
+                            className={`inline-flex items-center px-3 py-1 border border-transparent text-sm font-medium rounded-md text-white ${ordersBeingEdited.includes(order._id) ? 'bg-gray-400 cursor-not-allowed' : 'bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500'}`}
+                            disabled={ordersBeingEdited.includes(order._id)}
+                          >
+                            Update
+                          </button>
+                        </>
+                      )}
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                     <div className="text-sm text-gray-500">
-                      Last updated: {order.updatedAt ? new Date(order.updatedAt).toLocaleString('en-US', {
+                      Last updated: {(order.updatedAt || order.date) ? new Date(order.updatedAt || order.date).toLocaleString('en-US', {
                         year: 'numeric',
                         month: 'long',
                         day: 'numeric',
                         hour: '2-digit',
                         minute: '2-digit',
                         hour12: true
-                      }) : 'Not updated yet'}
+                      }) : 'No date available'}
                     </div>
                   </td>
                 </tr>
