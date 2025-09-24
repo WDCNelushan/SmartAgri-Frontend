@@ -5,17 +5,25 @@ import { useAuth } from '../../context/AuthContext';
 
 const OrderList = () => {
   const [orders, setOrders] = useState([]);
+  const [filteredOrders, setFilteredOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
   const { user } = useAuth();
   const [editingOrder, setEditingOrder] = useState(null);
+  const [ordersBeingEdited, setOrdersBeingEdited] = useState([]);
 
+  // Poll for order updates
+  useEffect(() => {
+    const pollInterval = setInterval(fetchOrders, 10000); // Poll every 10 seconds
+    return () => clearInterval(pollInterval);
+  }, []);
+
+  // Status options for dropdown (removed 'Delivered' and 'Cancelled' - these are managed by drivers)
   const statusOptions = [
     'Pending',
     'Confirmed',
     'Processing',
-    'Ready for Pickup',
-    'Delivered',
-    'Cancelled'
+    'Ready for Pickup'
   ];
 
   // Debug logs
@@ -32,7 +40,10 @@ const OrderList = () => {
   };
 
   const getStatusStyle = (status) => {
-    const baseColor = statusColors[status || 'Pending'];
+    // Normalize the status: handle null, undefined, empty string
+    const normalizedStatus = (status && typeof status === 'string' && status.trim()) || 'Pending';
+    // Get the color from our map or default to Pending color
+    const baseColor = statusColors[normalizedStatus] || statusColors['Pending'];
     return `${baseColor} text-white`;
   };
 
@@ -40,6 +51,112 @@ const OrderList = () => {
     console.log('Component mounted');
     fetchOrders();
   }, []);
+
+  useEffect(() => {
+    if (searchTerm.trim() === '') {
+      setFilteredOrders(orders);
+      return;
+    }
+
+    const searchOrders = async () => {
+      try {
+        // First try local search in existing orders
+        const searchTermLower = searchTerm.toLowerCase().trim();
+        const localResults = orders.filter(order => {
+          // Search in order ID
+          if (order.orderId?.toString().toLowerCase().includes(searchTermLower)) return true;
+          // Search in email
+          if (order.email?.toLowerCase().includes(searchTermLower)) return true;
+          // Search in phone
+          if (order.phone?.toLowerCase().includes(searchTermLower)) return true;
+          // Search in address
+          if (order.address?.toLowerCase().includes(searchTermLower)) return true;
+          // Search in status
+          if (order.status?.toLowerCase().includes(searchTermLower)) return true;
+          // Search in crop names
+          if (order.orderedItems?.some(item => 
+            item.cropDetails?.name?.toLowerCase().includes(searchTermLower)
+          )) return true;
+          
+          return false;
+        });
+
+        if (localResults.length > 0) {
+          console.log('Found results in local data:', localResults);
+          setFilteredOrders(localResults);
+          return;
+        }
+
+        // If no local results, try server search
+        const token = localStorage.getItem('token');
+        console.log('No local results, searching on server with term:', searchTerm);
+        
+        const response = await axios.get(
+          `${import.meta.env.VITE_BACKEND_URL}/api/orders/search/${encodeURIComponent(searchTerm)}`,
+          {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'Content-Type': 'application/json'
+            }
+          }
+        );
+
+        console.log('Search response:', response.data);
+        console.log('Response structure:', JSON.stringify(response.data, null, 2));
+
+        // Check if we have results in any format
+        const searchResults = response.data.results || 
+                            (Array.isArray(response.data) ? response.data : null) || 
+                            response.data.orders;
+
+        if (searchResults) {
+          // Filter the search results for the current farmer
+          const currentFarmerId = user?.id || user?._id;
+          const farmerSearchResults = searchResults.filter(order => {
+            const orderFarmerId = order.orderedItems?.[0]?.cropDetails?.farmerId;
+            console.log('Comparing order:', order._id, 'farmerId:', orderFarmerId, 'with current:', currentFarmerId);
+            return orderFarmerId === currentFarmerId;
+          });
+
+          console.log('Filtered results:', farmerSearchResults);
+          setFilteredOrders(farmerSearchResults);
+          
+          if (farmerSearchResults.length === 0) {
+            toast('No matching orders found. Try a different search term.', {
+              icon: 'ℹ️',
+              duration: 3000
+            });
+          } else {
+            toast(`Found ${farmerSearchResults.length} matching orders`, {
+              icon: '✅',
+              duration: 3000
+            });
+          }
+        } else {
+          console.error('Unexpected response format:', response.data);
+          setFilteredOrders([]);
+          toast('Invalid response format from server', {
+            icon: '❌',
+            duration: 4000
+          });
+        }
+      } catch (error) {
+        console.error('Error searching orders:', error.response || error);
+        setFilteredOrders(orders); // Reset to all orders on error
+        toast(error.response?.data?.message || 'Error searching orders. Please try again.', {
+          icon: '❌',
+          duration: 4000
+        });
+      }
+    };
+
+    // Debounce the search to avoid too many API calls
+    const timeoutId = setTimeout(() => {
+      searchOrders();
+    }, 500);
+
+    return () => clearTimeout(timeoutId);
+  }, [searchTerm, user]);
 
   const fetchOrders = async () => {
     try {
@@ -72,31 +189,71 @@ const OrderList = () => {
       console.log('Raw API Response:', response.data);
       console.log('Order data structure:', JSON.stringify(response.data, null, 2));
 
+      // Log the complete response structure
+      console.log('Complete response structure:', JSON.stringify(response.data, null, 2));
+
       // Get orders from the response and ensure it's an array
       let allOrders = Array.isArray(response.data) ? response.data :
                       response.data.orderList ? response.data.orderList :
                       response.data.orders ? response.data.orders : [];
+      
+      // Log the extracted orders
+      console.log('Extracted orders:', JSON.stringify(allOrders, null, 2));
 
-      // Filter orders for the current farmer
+      console.log('Processing orders for farmer:', currentFarmerId);
+      console.log('All orders before filtering:', allOrders);
+
+      // Filter orders for the current farmer and ensure default status
       const farmerOrders = allOrders.filter(order => {
-        // Check if order has orderedItems with cropDetails
-        if (!order.orderedItems || !order.orderedItems[0] || !order.orderedItems[0].cropDetails) {
-          console.log('Order missing required fields:', order._id);
+        // Check if order has orderedItems
+        if (!order.orderedItems || order.orderedItems.length === 0) {
+          console.log('Order has no items:', order._id);
           return false;
         }
 
-        const orderFarmerId = order.orderedItems[0].cropDetails.farmerId;
-        console.log(`Order ${order.orderId}: Comparing farmerId ${orderFarmerId} with current farmer ${currentFarmerId}`);
-        
-        return orderFarmerId === currentFarmerId;
+        // Check each ordered item for this farmer's crops
+        const hasOrdersForFarmer = order.orderedItems.some(item => {
+          // Log the full item structure for debugging
+          console.log('Checking item structure:', JSON.stringify(item, null, 2));
+
+          // Check all possible locations of farmerId
+          const cropFarmerId = 
+            item.cropDetails?.farmerId || // Check in cropDetails
+            item.farmerId || // Check directly on item
+            item.crop?.farmerId || // Check in crop object
+            order.farmerId; // Check on the order level
+
+          console.log(`Checking item in order ${order.orderId}:`);
+          console.log('- Item cropDetails:', item.cropDetails);
+          console.log('- Found farmerId:', cropFarmerId);
+          console.log('- Current farmer:', currentFarmerId);
+
+          return cropFarmerId === currentFarmerId;
+        });
+
+        if (hasOrdersForFarmer) {
+          // Ensure order has a status
+          if (!order.status) {
+            order.status = 'Pending';
+          }
+          return true;
+        }
+        return false;
       });
+
+      console.log('Filtered farmer orders:', farmerOrders);
       
-      console.log(`Found ${farmerOrders.length} orders for farmer ${currentFarmerId}:`, farmerOrders);
+      // Set default status for any orders missing it
+      const ordersWithStatus = farmerOrders.map(order => ({
+        ...order,
+        status: order.status || 'Pending'
+      }));
 
-      console.log('Processed orders:', farmerOrders);
+      console.log(`Found ${ordersWithStatus.length} orders for farmer ${currentFarmerId}:`, ordersWithStatus);
+      console.log('Processed orders:', ordersWithStatus);
 
-      if (!Array.isArray(farmerOrders)) {
-        console.error('Orders data is not an array:', farmerOrders);
+      if (!Array.isArray(ordersWithStatus)) {
+        console.error('Orders data is not an array:', ordersWithStatus);
         toast('Invalid orders data received', {
           icon: '❌',
           duration: 4000
@@ -105,15 +262,18 @@ const OrderList = () => {
         return;
       }
 
-      // Set default status and preserve existing dates
+      // Set default status and preserve actual dates from backend
       const ordersWithDefaults = farmerOrders.map(order => ({
         ...order,
-        status: order.status || 'Pending',
-        updatedAt: order.updatedAt, // Keep existing updatedAt
-        createdAt: order.createdAt // Keep existing createdAt
+        // Ensure status is always a string and defaulted to 'Pending'
+        status: (order.status && order.status.trim()) || 'Pending',
+        // Use actual dates from backend, fallback to order creation date if updatedAt doesn't exist
+        updatedAt: order.updatedAt || order.date, // Use actual update date or creation date
+        createdAt: order.createdAt || order.date // Use actual creation date from backend
       }));
 
       setOrders(ordersWithDefaults);
+      setFilteredOrders(ordersWithDefaults);
 
       if (farmerOrders.length === 0) {
         console.log('No orders found');
@@ -142,6 +302,11 @@ const OrderList = () => {
 
   const handleStatusChange = async (orderId, newStatus) => {
     try {
+      // Check if order is being edited
+      if (ordersBeingEdited.includes(orderId)) {
+        toast.error('Cannot update status while order is being edited by buyer');
+        return;
+      }
       console.log('Updating status for order:', orderId, 'to:', newStatus);
       const token = localStorage.getItem('token');
       
@@ -159,6 +324,12 @@ const OrderList = () => {
       const order = orders.find(o => o._id === orderId);
       if (!order) {
         toast.error('Order not found');
+        return;
+      }
+
+      // Prevent updating status if already marked as 'Ready for Pickup'
+      if (order.status === 'Ready for Pickup') {
+        toast.error('Cannot update status once marked as "Ready for Pickup". Driver will handle delivery.');
         return;
       }
 
@@ -196,17 +367,25 @@ const OrderList = () => {
         hour12: true
       });
 
-      // Update only the specific order with new status and system date
-      setOrders(orders.map(ord => {
-        if (ord._id === orderId || ord.id === orderId) {
-          return { 
-            ...ord, 
-            status: newStatus,
-            updatedAt: new Date().toISOString() // Set system date only for the updated order
-          };
-        }
-        return ord; // Keep other orders unchanged
-      }));
+      // Update both orders and filteredOrders with the new status
+      const updatedOrder = {
+        ...order,
+        status: newStatus,
+        updatedAt: new Date().toISOString()
+      };
+
+      // Update the main orders list
+      const updatedOrders = orders.map(ord => 
+        (ord._id === orderId || ord.id === orderId) ? updatedOrder : ord
+      );
+      setOrders(updatedOrders);
+
+      // Update the filtered orders list while preserving the search results
+      setFilteredOrders(prevFiltered => 
+        prevFiltered.map(ord => 
+          (ord._id === orderId || ord.id === orderId) ? updatedOrder : ord
+        )
+      );
       
       toast(`Order status updated to ${newStatus}`, {
         icon: '✅',
@@ -238,7 +417,23 @@ const OrderList = () => {
 
   return (
     <div className="container mx-auto px-4 py-6">
-      <h2 className="text-2xl font-semibold text-gray-800 mb-6">Order Management</h2>
+      <div className="flex justify-between items-center mb-6">
+        <h2 className="text-2xl font-semibold text-gray-800">Order Management</h2>
+        <div className="relative w-96">
+          <input
+            type="text"
+            placeholder="Search by order ID, email, crop name, status, or address..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full px-4 py-3 border-2 border-green-200 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 placeholder:text-sm placeholder:text-gray-400 pr-10 transition duration-150 ease-in-out hover:border-green-300"
+          />
+          <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+            <svg className="h-5 w-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+        </div>
+      </div>
       
       <div className="overflow-x-auto bg-white rounded-lg shadow-lg border border-gray-100">
         <table className="min-w-full divide-y divide-gray-200">
@@ -256,8 +451,8 @@ const OrderList = () => {
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
-            {orders && orders.length > 0 ? (
-              orders.map((order) => (
+            {filteredOrders && filteredOrders.length > 0 ? (
+              filteredOrders.map((order) => (
                 <tr key={order._id || order.id} className="hover:bg-green-50 transition-colors duration-200 ease-in-out border-b border-gray-100">
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700 hover:text-gray-900 transition-colors duration-200">
                     <span className="font-medium">{order.orderId || 'N/A'}</span>
@@ -297,47 +492,65 @@ const OrderList = () => {
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center">
                       <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium shadow-sm ${getStatusStyle(order.status)}`}>
-                        {order.status}
+                        {order.status || 'Pending'}
                       </span>
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                     <div className="flex items-center space-x-3">
-                      <select
-                        className="rounded-md border-gray-300 px-3 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 cursor-pointer bg-white"
-                        defaultValue={order.status}
-                        onChange={(e) => setEditingOrder({ ...order, newStatus: e.target.value })}
-                      >
-                        {statusOptions.map((status) => (
-                          <option key={status} value={status}>{status}</option>
-                        ))}
-                      </select>
-                      <button
-                        onClick={() => {
-                          if (editingOrder?._id === order._id) {
-                            handleStatusChange(editingOrder._id, editingOrder.newStatus);
-                            setEditingOrder(null);
-                          } else {
-                            // If no editing order is set, use the current order
-                            handleStatusChange(order._id, order.status);
-                          }
-                        }}
-                        className="inline-flex items-center px-3 py-1 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
-                      >
-                        Update
-                      </button>
+                      {order.status === 'Ready for Pickup' ? (
+                        <div className="text-sm text-gray-600 py-2 px-3 bg-gray-50 rounded-md border">
+                          <div className="flex items-center">
+                            <svg className="h-4 w-4 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                            </svg>
+                            Order ready - Status locked
+                          </div>
+                          <div className="text-xs text-gray-500 mt-1">
+                            Driver will manage delivery
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <select
+                            className={`rounded-md border-gray-300 px-3 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500 ${ordersBeingEdited.includes(order._id) ? 'cursor-not-allowed bg-gray-100' : 'cursor-pointer bg-white'}`}
+                            value={editingOrder?._id === order._id ? editingOrder.newStatus : order.status}
+                            onChange={(e) => setEditingOrder({ ...order, newStatus: e.target.value })}
+                            disabled={ordersBeingEdited.includes(order._id)}
+                          >
+                            {statusOptions.map((status) => (
+                              <option key={status} value={status}>{status}</option>
+                            ))}
+                          </select>
+                          <button
+                            onClick={() => {
+                              if (editingOrder?._id === order._id) {
+                                handleStatusChange(editingOrder._id, editingOrder.newStatus);
+                                setEditingOrder(null);
+                              } else {
+                                // If no editing order is set, use the current order
+                                handleStatusChange(order._id, order.status);
+                              }
+                            }}
+                            className={`inline-flex items-center px-3 py-1 border border-transparent text-sm font-medium rounded-md text-white ${ordersBeingEdited.includes(order._id) ? 'bg-gray-400 cursor-not-allowed' : 'bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500'}`}
+                            disabled={ordersBeingEdited.includes(order._id)}
+                          >
+                            Update
+                          </button>
+                        </>
+                      )}
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                     <div className="text-sm text-gray-500">
-                      Last updated: {order.updatedAt ? new Date(order.updatedAt).toLocaleString('en-US', {
+                      Last updated: {(order.updatedAt || order.date) ? new Date(order.updatedAt || order.date).toLocaleString('en-US', {
                         year: 'numeric',
                         month: 'long',
                         day: 'numeric',
                         hour: '2-digit',
                         minute: '2-digit',
                         hour12: true
-                      }) : 'Not updated yet'}
+                      }) : 'No date available'}
                     </div>
                   </td>
                 </tr>
