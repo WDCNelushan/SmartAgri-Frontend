@@ -508,7 +508,7 @@ export default function CropOverView() {
                                 farmerId={cropData.farmerId}
                                 onOrderComplete={() => {
                                     setShowOrderForm(false);
-                                    navigate('/orders');
+                                    navigate('/buyer/OverView');
                                 }}
                             />
                         </div>
