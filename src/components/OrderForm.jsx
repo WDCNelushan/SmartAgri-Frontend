@@ -95,9 +95,14 @@ const OrderForm = ({ cropId, cropName, stockLevel, price, farmerId, onOrderCompl
   // Validation functions
   const validateEmail = (email) => {
     // Allows letters, numbers, dots in the middle, and any valid domain
-    const emailRegex = /^[a-zA-Z0-9]+([.][a-zA-Z0-9]+)*@[a-zA-Z0-9]+([.][a-zA-Z0-9]+)*\.(com|lk)$/;
+    const emailRegex = /^[a-zA-Z]+[a-zA-Z0-9]*([.][a-zA-Z0-9]+)*@[a-zA-Z0-9]+([.][a-zA-Z0-9]+)*\.(com|lk)$/;
     
     if (!email) return 'Email is required';
+    
+    // Check if email starts with a number
+    if (/^[0-9]/.test(email)) {
+      return 'Email cannot start with a number';
+    }
     
     // Check for any special characters except @ and .
     if (/[^a-zA-Z0-9@.]/.test(email)) {
@@ -120,7 +125,7 @@ const OrderForm = ({ cropId, cropName, stockLevel, price, farmerId, onOrderCompl
     // Remove any spaces or non-digit characters for validation
     const cleanedPhone = phone.replace(/\D/g, '');
     if (!phone) return 'Phone number is required';
-    if (!/^\d{10}$/.test(cleanedPhone)) return 'Phone number must be exactly 10 digits';
+    if (!/^0\d{9}$/.test(cleanedPhone)) return 'Phone number must start with 0 and be exactly 10 digits';
     return '';
   };
 
@@ -142,8 +147,10 @@ const OrderForm = ({ cropId, cropName, stockLevel, price, farmerId, onOrderCompl
     }
     else if (name === 'quantity') {
       const numValue = parseInt(value);
-      if (numValue <= 0 || numValue > stockLevel) {
-        setErrors(prev => ({ ...prev, quantity: `Quantity must be between 1 and ${stockLevel}` }));
+      if (!value || numValue <= 0) {
+        setErrors(prev => ({ ...prev, quantity: 'Quantity must be greater than 0' }));
+      } else if (numValue > stockLevel) {
+        setErrors(prev => ({ ...prev, quantity: `Quantity cannot exceed available stock (${stockLevel} kg)` }));
       } else {
         setFormData(prev => ({ ...prev, quantity: numValue }));
         setErrors(prev => ({ ...prev, quantity: '' }));
