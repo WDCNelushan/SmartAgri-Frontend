@@ -48,6 +48,8 @@ export default function RegisterPage() {
   
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
+  
+  // Password visibility state
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 

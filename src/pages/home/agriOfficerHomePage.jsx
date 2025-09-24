@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, Routes, Route } from 'react-router-dom';
-import { Package, ShoppingCart, Users, Home, Star } from 'lucide-react';
+import { Package, ShoppingCart, Users, Home, Star, BookOpen } from 'lucide-react';
 import OverView from '../agriOfficer/Overview';
 import PendingFarmers from '../agriOfficer/PendingFarmers';
 import { useAuth } from '../../context/AuthContext';
@@ -85,11 +85,7 @@ export default function AgriOfficerHomePage() {
                 <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
                 </Link>
 
-<<<<<<< HEAD
-                {/*<Link to="/AgriOfficer/Awareness" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
-=======
                 <Link to="/AgriOfficer/AwarenessDashboard" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
->>>>>>> feature/crop_management/Asuzon
                 <ShoppingCart className="w-4 h-4 mr-3" />
                 <span className="font-medium">Awareness</span>
                 <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
@@ -99,7 +95,13 @@ export default function AgriOfficerHomePage() {
                 <BookOpen className="w-4 h-4 mr-3" />
                 <span className="font-medium">Communication</span>
                 <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
-                </Link>*/}
+                </Link>
+
+                <Link to="/AgriOfficer/ControllerPrice" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+                <Star className="w-4 h-4 mr-3" />
+                <span className="font-medium">Controller Price</span>
+                <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
+                </Link>
             </div>
             </nav>
 
@@ -122,29 +124,15 @@ export default function AgriOfficerHomePage() {
             <div className="p-6">
                 {isAuthenticated && 
 
-                <Routes path="/*">
-<<<<<<< HEAD
+                <Routes>
                     <Route path="/OverView" element={<OverView />} />
                     <Route path="/PendingFarmers" element={<PendingFarmers />} />
-                    {/*<Route path="/OrderDetails/:id" element={<OrderDetails />} />
-=======
-                    <Route path="/OverView" element={<Overview />} />
                     <Route path="/Notifications" element={<AgriOfficerNotifications />} />
-                    <Route path="/AvailableJobs" element={<div>Available Jobs Coming Soon</div>} />
-
-                    {/* <Route path="/OrderList" element={<OrderList />} />
-                    <Route path="/OrderDetails/:id" element={<OrderDetails />} /> */}
                     <Route path="/Reviews" element={<AboutUsDashboard />} />
                     <Route path="/contactDash" element={<ContactUsDashboard />} />
                     <Route path="/faqDash" element={<FAQDashboardPage/>} />
-                    {/* <Route path="/AwarenessHub" element={<AwarenessHub />} /> */}
                     <Route path="/ControllerPrice" element={<ControllerPriceManager />} />
                     <Route path="/AwarenessDashboard" element={<AwarenessDashboard />} />
-                    {/*<Route path="/OrderList" element={<OrderList />} />
-                    <Route path="/OrderDetails/:id" element={<OrderDetails />} />
->>>>>>> feature/crop_management/Asuzon
-                    <Route path="/Reviews" element={<ReviewFarmerForm />} />
-                    <Route path="/AwarenessHub" element={<AwarenessHub />} />*/}
 
                     <Route path="*" element={
                         <div className="bg-gray-100 p-6 rounded text-center">
