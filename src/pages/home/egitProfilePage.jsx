@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
+import { getUserProfilePictureUrl } from '../../utils/azureBackendForUsersApi';
 
 export default function EditProfilePage() {
   const { user: currentUser, logout } = useAuth();
@@ -264,15 +265,28 @@ export default function EditProfilePage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700">Profile Picture URL</label>
-              <input
-                type="url"
-                name="profilePic"
-                value={profileData.profilePic || ''}
-                onChange={handleChange}
-                placeholder="https://example.com/image.jpg"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-200"
-              />
+              <label className="block text-sm font-medium text-gray-700">Profile Picture</label>
+              <div className="flex items-center space-x-4">
+                <img
+                  src={getUserProfilePictureUrl(profileData)}
+                  alt="Current Profile"
+                  className="w-16 h-16 rounded-full object-cover border border-gray-300"
+                  onError={(e) => {
+                    e.target.src = '/images/default-profile.png';
+                  }}
+                />
+                <div className="flex-1">
+                  <input
+                    type="url"
+                    name="profilePic"
+                    value={profileData.profilePic || ''}
+                    onChange={handleChange}
+                    placeholder="https://example.com/image.jpg"
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-200"
+                  />
+                  <p className="text-xs text-gray-500 mt-1">Enter a URL for your profile picture or leave empty for default</p>
+                </div>
+              </div>
             </div>
           </div>
 
