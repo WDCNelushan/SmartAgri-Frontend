@@ -16,7 +16,7 @@ import AgriOfficerHomePage from './pages/home/agriOfficerHomePage'
 import AdminHomePage from './pages/home/adminHomePage'
 import ProfilePage from './pages/home/profilePage';
 import EditProfilePage from './pages/home/egitProfilePage';
-import DriverReviews from "./pages/AboutUsPage/DriverReviews";
+import DriverReviews from "./pages/driver/DriverReviews";
 import AboutTargets from "./pages/home/AboutTargets";
 import ContactUsPage from './pages/home/ContactUsPage';
 import FAQView from "./pages/home/FAQView";
