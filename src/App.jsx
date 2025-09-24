@@ -16,7 +16,6 @@ import AgriOfficerHomePage from './pages/home/agriOfficerHomePage'
 import AdminHomePage from './pages/home/adminHomePage'
 import ProfilePage from './pages/home/profilePage';
 import EditProfilePage from './pages/home/egitProfilePage';
-import DriverReviews from "./pages/AboutUsPage/DriverReviews";
 import AboutTargets from "./pages/home/AboutTargets";
 import ContactUsPage from './pages/home/ContactUsPage';
 import FAQView from "./pages/home/FAQView";
@@ -25,6 +24,7 @@ import CropOverview from "./pages/home/cropOverView";
 import GovSupport from './pages/home/gov_support';
 import AwarenessRoutes from './components/AwarenessRoutes';
 import AboutUsRoutes from './components/AboutUsRoutes';
+import AboutUsPage from './pages/home/AboutUsPage';
 
 
 
@@ -50,8 +50,6 @@ function App() {
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/profile/edit" element={<EditProfilePage />} />
               <Route path="/about" element={<AboutUsPage />} />
-              <Route path="/reviews" element={<FarmerReviews />} />
-              <Route path="/admin/aboutus" element={<AboutUsDashboard />} />
               <Route path="/Awareness" element={<GovSupport />} />
               <Route path="/agriOfficer/*" element={<AgriOfficerHomePage />} />
               <Route path="/admin/*" element={<AdminHomePage />} />
