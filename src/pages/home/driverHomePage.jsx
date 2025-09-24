@@ -3,7 +3,11 @@ import { Link, Routes, Route } from 'react-router-dom';
 import { Package, ShoppingCart, Users, Home, Star } from 'lucide-react';
 import OverView from '../driver/Overview';
 import AvailabelJobs from '../driver/availableJobs';
+import DriverNotifications from '../driver/Notifications';
 import { useAuth } from '../../context/AuthContext';
+import DriverReviews from '../driver/DriverReviews';
+import { getUserProfilePictureUrl } from '../../utils/azureBackendForUsersApi';
+
 
 export default function DriverHomePage() {
     const [userState, setUserState] = useState("driver"); // Mock user state
@@ -30,12 +34,19 @@ export default function DriverHomePage() {
             {/* User Profile */}
             <div className="px-6 py-4 border-b border-green-700 bg-green-700/50">
             <div className="flex items-center space-x-3">
-                <div className="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center">
-                <span className="text-white font-semibold text-sm">👤</span>
+                <div className="w-8 h-8 rounded-full overflow-hidden bg-green-500 flex items-center justify-center">
+                    <img 
+                        src={getUserProfilePictureUrl(user)} 
+                        alt={user?.name || 'User'} 
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                            e.target.src = '/images/default-profile.png';
+                        }}
+                    />
                 </div>
                 <div>
                 <p className="text-white font-medium text-sm">
-                    {user?.name || 'Guest Buyer'}
+                    {user?.name || 'Guest Driver'}
                 </p>
                 <p className="text-green-200 text-xs">
                     {isAuthenticated ? 'Active Session' : 'Not Authenticated'}
@@ -68,7 +79,7 @@ export default function DriverHomePage() {
                 <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
                 </Link>
 
-                {/*<Link to="/Buyer/OrderList" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+                {/* <Link to="/Buyer/OrderList" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
                 <ShoppingCart className="w-4 h-4 mr-3" />
                 <span className="font-medium">My Orders</span>
                 <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
@@ -78,13 +89,13 @@ export default function DriverHomePage() {
                 <BookOpen className="w-4 h-4 mr-3" />
                 <span className="font-medium">Awareness Hub</span>
                 <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
-                </Link>
+                </Link> */}
 
-                <Link to="/Buyer/Reviews" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+                <Link to="/Driver/aboutDriver" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
                 <Star className="w-4 h-4 mr-3" />
-                <span className="font-medium">SubmiReview</span>
+                <span className="font-medium">My Reviews</span>
                 <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
-                </Link>*/}
+                </Link>
             </div>
             </nav>
 
@@ -109,11 +120,12 @@ export default function DriverHomePage() {
 
                 <Routes path="/*">
                     <Route path="/OverView" element={<OverView />} />
+                    <Route path="/Notifications" element={<DriverNotifications />} />
                     <Route path="/AvailableJobs" element={<AvailabelJobs />} />
-                    {/*<Route path="/OrderList" element={<OrderList />} />
-                    <Route path="/OrderDetails/:id" element={<OrderDetails />} />
-                    <Route path="/Reviews" element={<ReviewFarmerForm />} />
-                    <Route path="/AwarenessHub" element={<AwarenessHub />} />*/}
+                    {/* <Route path="/OrderList" element={<OrderList />} />
+                    <Route path="/OrderDetails/:id" element={<OrderDetails />} /> */}
+                    <Route path="/aboutDriver" element={<DriverReviews />} />
+                    {/* <Route path="/AwarenessHub" element={<AwarenessHub />} /> */}
                     <Route path="*" element={
                         <div className="bg-gray-100 p-6 rounded text-center">
                             <h1 className="text-2xl font-bold mb-2">404 - Page Not Found</h1>

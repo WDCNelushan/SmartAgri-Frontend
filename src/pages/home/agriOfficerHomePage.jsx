@@ -5,6 +5,16 @@ import OverView from '../agriOfficer/Overview';
 import PendingFarmers from '../agriOfficer/PendingFarmers';
 import { useAuth } from '../../context/AuthContext';
 
+import AboutUsDashboard from '../agriOfficer/AboutUsDashboard'; 
+import ContactUsDashboard from '../agriOfficer/ContactUsDashboard'; 
+import FAQDashboardPage from '../agriOfficer/FAQDashboardPage'; 
+
+import ControllerPriceManager from '../agriOfficer/ControllerPriceManager';
+import AwarenessDashboard from '../agriOfficer/awarenessDashBoard';
+import AgriOfficerNotifications from '../agriOfficer/Notifications';
+import { getUserProfilePictureUrl } from '../../utils/azureBackendForUsersApi';
+
+
 export default function AgriOfficerHomePage() {
     const [userState, setUserState] = useState("agriOfficer"); // Mock user state
     const { user, isAuthenticated } = useAuth(); // Get actual logged user
@@ -30,12 +40,19 @@ export default function AgriOfficerHomePage() {
             {/* User Profile */}
             <div className="px-6 py-4 border-b border-green-700 bg-green-700/50">
             <div className="flex items-center space-x-3">
-                <div className="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center">
-                <span className="text-white font-semibold text-sm">👤</span>
+                <div className="w-8 h-8 rounded-full overflow-hidden bg-green-500 flex items-center justify-center">
+                    <img 
+                        src={getUserProfilePictureUrl(user)} 
+                        alt={user?.name || 'User'} 
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                            e.target.src = '/images/default-profile.png';
+                        }}
+                    />
                 </div>
                 <div>
                 <p className="text-white font-medium text-sm">
-                    {user?.name || 'Guest Buyer'}
+                    {user?.name || 'Guest Officer'}
                 </p>
                 <p className="text-green-200 text-xs">
                     {isAuthenticated ? 'Active Session' : 'Not Authenticated'}
@@ -68,13 +85,17 @@ export default function AgriOfficerHomePage() {
                 <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
                 </Link>
 
+<<<<<<< HEAD
                 {/*<Link to="/AgriOfficer/Awareness" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+=======
+                <Link to="/AgriOfficer/AwarenessDashboard" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+>>>>>>> feature/crop_management/Asuzon
                 <ShoppingCart className="w-4 h-4 mr-3" />
                 <span className="font-medium">Awareness</span>
                 <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
                 </Link>
 
-                <Link to="/AgriOfficer/Communication" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+                <Link to="/AgriOfficer/Reviews" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
                 <BookOpen className="w-4 h-4 mr-3" />
                 <span className="font-medium">Communication</span>
                 <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
@@ -102,11 +123,29 @@ export default function AgriOfficerHomePage() {
                 {isAuthenticated && 
 
                 <Routes path="/*">
+<<<<<<< HEAD
                     <Route path="/OverView" element={<OverView />} />
                     <Route path="/PendingFarmers" element={<PendingFarmers />} />
                     {/*<Route path="/OrderDetails/:id" element={<OrderDetails />} />
+=======
+                    <Route path="/OverView" element={<Overview />} />
+                    <Route path="/Notifications" element={<AgriOfficerNotifications />} />
+                    <Route path="/AvailableJobs" element={<div>Available Jobs Coming Soon</div>} />
+
+                    {/* <Route path="/OrderList" element={<OrderList />} />
+                    <Route path="/OrderDetails/:id" element={<OrderDetails />} /> */}
+                    <Route path="/Reviews" element={<AboutUsDashboard />} />
+                    <Route path="/contactDash" element={<ContactUsDashboard />} />
+                    <Route path="/faqDash" element={<FAQDashboardPage/>} />
+                    {/* <Route path="/AwarenessHub" element={<AwarenessHub />} /> */}
+                    <Route path="/ControllerPrice" element={<ControllerPriceManager />} />
+                    <Route path="/AwarenessDashboard" element={<AwarenessDashboard />} />
+                    {/*<Route path="/OrderList" element={<OrderList />} />
+                    <Route path="/OrderDetails/:id" element={<OrderDetails />} />
+>>>>>>> feature/crop_management/Asuzon
                     <Route path="/Reviews" element={<ReviewFarmerForm />} />
                     <Route path="/AwarenessHub" element={<AwarenessHub />} />*/}
+
                     <Route path="*" element={
                         <div className="bg-gray-100 p-6 rounded text-center">
                             <h1 className="text-2xl font-bold mb-2">404 - Page Not Found</h1>

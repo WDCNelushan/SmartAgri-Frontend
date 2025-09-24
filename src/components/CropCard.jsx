@@ -39,6 +39,22 @@ export default function CropCard(props) {
                     <div className="mb-2">
                         <h3 className="text-lg font-bold text-gray-800 mb-2 line-clamp-1">{props.crops.name}</h3>
                         
+                        {/* Farmer Name */}
+                        {props.crops.farmerName && (
+                            <div className="flex items-center mb-2">
+                                <span className="text-xs text-green-600 bg-green-50 px-2 py-1 rounded-full font-medium">
+                                    Farmer name: {props.crops.farmerName}
+                                </span>
+                            </div>
+                        )}
+                        
+                        {/* Alternative: Display farmer name without icon if you prefer */}
+                        {props.crops.farmer && !props.crops.farmerName && (
+                            <p className="text-sm text-gray-600 mb-2">
+                                By: <span className="font-semibold text-green-600">{props.crops.farmer}</span>
+                            </p>
+                        )}
+                        
                         {/* Quantity */}
                         <p className="text-sm text-gray-500 mb-1">Quantity: <span className="font-semibold text-gray-800">{props.crops.quantity} units</span></p>
                         
