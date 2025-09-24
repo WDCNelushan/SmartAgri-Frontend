@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link, Routes, Route } from 'react-router-dom';
 import { Package, ShoppingCart, Users, Home, Star, BookOpen } from 'lucide-react';
+import OverView from '../agriOfficer/Overview';
+import PendingFarmers from '../agriOfficer/PendingFarmers';
 import { useAuth } from '../../context/AuthContext';
-import Overview from '../agriOfficer/Overview';
 
 import AboutUsDashboard from '../agriOfficer/AboutUsDashboard'; 
 import ContactUsDashboard from '../agriOfficer/ContactUsDashboard'; 
@@ -123,23 +124,15 @@ export default function AgriOfficerHomePage() {
             <div className="p-6">
                 {isAuthenticated && 
 
-                <Routes path="/*">
-                    <Route path="/OverView" element={<Overview />} />
+                <Routes>
+                    <Route path="/OverView" element={<OverView />} />
+                    <Route path="/PendingFarmers" element={<PendingFarmers />} />
                     <Route path="/Notifications" element={<AgriOfficerNotifications />} />
-                    <Route path="/AvailableJobs" element={<div>Available Jobs Coming Soon</div>} />
-
-                    {/* <Route path="/OrderList" element={<OrderList />} />
-                    <Route path="/OrderDetails/:id" element={<OrderDetails />} /> */}
                     <Route path="/Reviews" element={<AboutUsDashboard />} />
                     <Route path="/contactDash" element={<ContactUsDashboard />} />
                     <Route path="/faqDash" element={<FAQDashboardPage/>} />
-                    {/* <Route path="/AwarenessHub" element={<AwarenessHub />} /> */}
                     <Route path="/ControllerPrice" element={<ControllerPriceManager />} />
                     <Route path="/AwarenessDashboard" element={<AwarenessDashboard />} />
-                    {/*<Route path="/OrderList" element={<OrderList />} />
-                    <Route path="/OrderDetails/:id" element={<OrderDetails />} />
-                    <Route path="/Reviews" element={<ReviewFarmerForm />} />
-                    <Route path="/AwarenessHub" element={<AwarenessHub />} />*/}
 
                     <Route path="*" element={
                         <div className="bg-gray-100 p-6 rounded text-center">
