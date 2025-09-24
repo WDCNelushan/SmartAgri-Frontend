@@ -362,7 +362,8 @@ export async function searchControllerPrices(query) {
             }
         );
         
-        return response.data.list || response.data || [];
+        // Backend returns: { message: "...", count: ..., data: [...] }
+        return response.data.data || [];
     } catch (error) {
         console.error('Error searching controller prices:', error);
         throw new Error(error.response?.data?.message || 'Failed to search controller prices');
