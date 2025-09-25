@@ -309,7 +309,17 @@ export default function CropOverView() {
                                 {/* Crop Name */}
                                 <div>
                                     <h2 className="text-3xl font-bold text-gray-800 mb-1">{cropData.name}</h2>
-                                    <p className="text-gray-500">ID: {cropData.cropID}</p>
+                                    <p className="text-gray-500 mb-2">ID: {cropData.cropID}</p>
+                                    
+                                    {/* Farmer Information */}
+                                    {(cropData.farmerName || cropData.farmer) && (
+                                        <div className="flex items-center gap-2 text-green-700 bg-green-50 px-3 py-2 rounded-lg border border-green-200">
+                                            <User className="w-4 h-4" />
+                                            <span className="font-medium">
+                                                Grown by: {cropData.farmerName || cropData.farmer}
+                                            </span>
+                                        </div>
+                                    )}
                                 </div>
 
                                 {/* Price Section */}

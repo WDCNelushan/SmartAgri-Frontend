@@ -1,5 +1,6 @@
 import axios from "axios";
 import React, { useState, useEffect } from "react";
+import { getUserProfilePictureUrl } from '../../utils/azureBackendForUsersApi';
 //import { v4 as uuidv4 } from "uuid"; // for dummy _id
 
 export default function Reviews() {
@@ -302,7 +303,7 @@ export default function Reviews() {
           connections.
         </p>
 
-        {currentUser && (
+        {currentUser && currentUser.role !== "admin" && currentUser.role !== "agriOfficer" && (
           <>
           <button
             onClick={() => setShowForm(!showForm)}
@@ -314,7 +315,7 @@ export default function Reviews() {
           {/*Reviews Farmers & Drivers*/}
           {currentUser.role === "buyer" && (
             <button
-            onClick={() => window.location.href = "/aboutTargets"} // or use navigate if using React Router
+            onClick={() => window.location.href = "/target"} // or use navigate if using React Router
           className="ml-4 bg-gradient-to-r from-green-600 to-green-700 text-white px-8 py-3 rounded-full font-semibold hover:from-green-700 hover:to-green-800 transition-all duration-200 transform hover:scale-105 shadow-lg"
         >
           Review Farmers & Drivers
@@ -325,7 +326,7 @@ export default function Reviews() {
       </div>
 
       {/* Review Form */}
-      {showForm && currentUser && (
+      {showForm && currentUser &&  (
         <div className="bg-white rounded-2xl shadow-xl p-8 mb-16 border border-green-100">
           <div className="flex items-center mb-6">
             <div className="bg-green-100 p-3 rounded-full mr-4">
@@ -561,6 +562,7 @@ export default function Reviews() {
       {/* Display reviews */}
       <div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+
           {reviews.map(
             (review, index) => (
               console.log(`Review #${index} reviewer:`, review.reviewer),
@@ -603,6 +605,7 @@ export default function Reviews() {
                             </span>
                           </div>
                         </div>
+
                       </div>
 
                       <div className="text-right">

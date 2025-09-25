@@ -2,9 +2,11 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import axios from 'axios';
+import apiClient from '../../utils/axiosConfig';
 import { toast } from 'react-hot-toast';
 import Header from '../../components/header';
+import Footer from '../../components/footer';
+import { getUserProfilePictureUrl } from '../../utils/azureBackendForUsersApi';
 
 export default function ProfilePage() {
   const { user: currentUser, logout } = useAuth();
@@ -22,12 +24,7 @@ export default function ProfilePage() {
     }
 
     try {
-      const token = localStorage.getItem('token');
-      if (!token) throw new Error('No token found');
-
-      const response = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/users/${currentUser.id}`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      const response = await apiClient.get(`/api/users/${currentUser.id}`);
 
       const { success, user, message } = response.data;
 
@@ -113,9 +110,12 @@ export default function ProfilePage() {
             {/* Left Side: Profile Picture */}
             <div className="flex flex-col items-center md:items-start">
               <img
-                src={profileData.profilePic || 'https://via.placeholder.com/120x120?text=User'}
+                src={getUserProfilePictureUrl(profileData)}
                 alt="Profile"
-                className="w-50 h-50 rounded-full border-4 border-teal-200 object-cover"
+                className="w-32 h-32 rounded-full mx-auto object-cover border-4 border-teal-200"
+                onError={(e) => {
+                  e.target.src = '/images/default-profile.png';
+                }}
               />
 
               {/* Availability - Only for Drivers */}
