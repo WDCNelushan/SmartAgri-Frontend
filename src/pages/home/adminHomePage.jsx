@@ -4,9 +4,7 @@ import { Package, ShoppingCart, Users, Home, Star, BookOpen} from 'lucide-react'
 import OverView from '../admin/Overview';
 import OfficerRegistration from '../admin/OfficerRegistration';
 import { useAuth } from '../../context/AuthContext';
-import Communication from '../admin/Communication';
 import SystemUsers from '../admin/Users';
-import Awareness from '../admin/Awareness';
 import InactiveUsers from '../admin/InactiveUsers';
 import AboutUsDashboard from '../admin/AboutUsDashboard'; 
 import ContactUsDashboard from '../admin/ContactUsDashboard'; 
@@ -63,60 +61,52 @@ export default function AdminHomePage() {
                 <p className="px-3 text-xs font-medium text-green-300 uppercase tracking-wider">DASHBOARD</p>
                 </div>
 
-                <Link to="" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md">
+                <Link to="/admin/overview" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md">
                 <Home className="w-5 h-5 mr-3 group-hover:scale-110 transition-transform" />
                 <span className="font-medium">Overview</span>
                 </Link>
 
-                <Link to="users" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md">
+                <Link to="/admin/users" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md">
                 <Users className="w-5 h-5 mr-3 group-hover:scale-110 transition-transform" />
                 <span className="font-medium">System Users</span>
                 </Link>
 
-                <Link to="officer-registration" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md">
+                <Link to="/admin/officer-registration" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md">
                 <Package className="w-5 h-5 mr-3 group-hover:scale-110 transition-transform" />
                 <span className="font-medium">Officer Registration</span>
                 </Link>
 
-                <Link to="inactive-users" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md">
+                <Link to="/admin/inactive-users" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md">
                 <Users className="w-5 h-5 mr-3 group-hover:scale-110 transition-transform" />
                 <span className="font-medium">Inactive Users</span>
                 </Link>
 
-                <Link to="communication" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md">
-                <ShoppingCart className="w-5 h-5 mr-3 group-hover:scale-110 transition-transform" />
-                <span className="font-medium">Communication</span>
-                </Link>
 
-                <Link to="awareness" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md">
-                <BookOpen className="w-5 h-5 mr-3 group-hover:scale-110 transition-transform" />
-                <span className="font-medium">Awareness</span>
-                </Link>
-
-                <Link to="aboutus" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md">
+                <Link to="/admin/aboutus" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md">
                 <Star className="w-5 h-5 mr-3 group-hover:scale-110 transition-transform" />
                 <span className="font-medium">About Us</span>
                 </Link>
 
-                <Link to="contactus" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md">
+                <Link to="/admin/contactus" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md">
                 <Package className="w-5 h-5 mr-3 group-hover:scale-110 transition-transform" />
                 <span className="font-medium">Contact Us</span>
                 </Link>
 
-                <Link to="faq" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md">
+                <Link to="/admin/faq" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md">
                 <BookOpen className="w-5 h-5 mr-3 group-hover:scale-110 transition-transform" />
                 <span className="font-medium">FAQ</span>
                 </Link>
 
-                <Link to="tickets" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md">
+                <Link to="/admin/tickets" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md">
                 <Package className="w-5 h-5 mr-3 group-hover:scale-110 transition-transform" />
                 <span className="font-medium">Tickets</span>
                 </Link>
 
-                <Link to="notifications" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md">
+                <Link to="/admin/notifications" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md">
                 <Package className="w-5 h-5 mr-3 group-hover:scale-110 transition-transform" />
                 <span className="font-medium">Notifications</span>
                 </Link>
+
             </div>
             </nav>
 
@@ -162,17 +152,15 @@ export default function AdminHomePage() {
             {/* Content */}
             <div className="flex-1 overflow-auto bg-gray-50 p-6">
             <Routes>
-                <Route index element={<OverView />} />
-                <Route path="users" element={<SystemUsers />} />
-                <Route path="officer-registration" element={<OfficerRegistration />} />
-                <Route path="inactive-users" element={<InactiveUsers />} />
-                <Route path="communication" element={<Communication />} />
-                <Route path="awareness" element={<Awareness />} />
-                <Route path="aboutus" element={<AboutUsDashboard />} />
-                <Route path="contactus" element={<ContactUsDashboard />} />
-                <Route path="faq" element={<FAQDashboardPage />} />
-                <Route path="tickets" element={<TicketsDashboard />} />
-                <Route path="notifications" element={<AdminNotifications />} />
+                <Route path="/overview" element={<OverView />} />
+                <Route path="/users" element={<SystemUsers />} />
+                <Route path="/officer-registration" element={<OfficerRegistration />} />
+                <Route path="/inactive-users" element={<InactiveUsers />} />
+                <Route path="/aboutus" element={<AboutUsDashboard />} />
+                <Route path="/contactus" element={<ContactUsDashboard />} />
+                <Route path="/faq" element={<FAQDashboardPage />} />
+                <Route path="/tickets" element={<TicketsDashboard />} />
+                <Route path="/notifications" element={<AdminNotifications />} />
             </Routes>
             </div>
         </div>
