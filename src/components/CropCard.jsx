@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import CropImage, { CROP_IMAGE_SIZES } from './CropImage';
 
 export default function CropCard(props) {
     const getStateColor = (state) => {
@@ -19,52 +20,48 @@ export default function CropCard(props) {
 
     return (
         <Link to={`/cropOverView/${props.crops.cropID}`} className="group"> 
-            <div className="bg-white rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden transform group-hover:-translate-y-2 border border-gray-100 m-4 max-w-sm mx-auto">
-                {/* Image Section */}
-                <div className="relative overflow-hidden">
-                    <img
-                        src={props.crops.main_image && props.crops.main_image.length > 0 ? props.crops.main_image[0] : '/placeholder-crop.jpg'}
-                        alt={props.crops.name}
-                        className="w-full h-40 object-cover transition-transform duration-300 group-hover:scale-110"
-                        onError={(e) => {
-                            e.target.src = '/placeholder-crop.jpg';
-                        }}
-                    />
-                    
-                    <div className="absolute inset-0 bg-gradient-to-t from-green-500/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                </div>
+            <div className="bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow duration-200 border border-gray-200 m-3 max-w-sm overflow-hidden">
+                {/* Image */}
+                <CropImage
+                    src={props.crops.main_image}
+                    alt={props.crops.name}
+                    size={CROP_IMAGE_SIZES.CARD}
+                    hoverable={true}
+                />
 
-                {/* Content Section */}
+                {/* Content */}
                 <div className="p-3">
-                    <div className="mb-2">
-                        <h3 className="text-lg font-bold text-gray-800 mb-2 line-clamp-1">{props.crops.name}</h3>
-                        
-                        {/* Quantity */}
-                        <p className="text-sm text-gray-500 mb-1">Quantity: <span className="font-semibold text-gray-800">{props.crops.quantity} units</span></p>
-                        
-                        {/* Price and Expected Period - Horizontal Layout */}
-                        <div className="flex justify-between items-center">
-                            {/* Price */}
-                            {props.crops.price && (
-                                <div>
-                                    <p className="text-sm text-gray-500">Price</p>
-                                    <p className="font-semibold text-gray-800">LKR {props.crops.price.toLocaleString()}</p>
-                                    {/* Control Price - smaller and secondary */}
-                                    <p className="text-xs text-red-500">
-                                        Control Price: {props.crops.ControlPrice ? `LKR ${props.crops.ControlPrice.toLocaleString()}` : 'N/A'}
-                                    </p>
-                                </div>
-                            )}
-
-                            {/* Expected Period */}
-                            {props.crops.expectedPeriod && (
-                                <div className="text-right">
-                                    <p className="text-sm text-gray-500">Period</p>
-                                    <p className="font-semibold text-gray-800">{props.crops.expectedPeriod} days</p>
-                                </div>
+                    {/* Title */}
+                    <h3 className="text-base font-semibold text-gray-900 mb-1 truncate">{props.crops.name}</h3>
+                    
+                    {/* Farmer */}
+                    {(props.crops.farmerName || props.crops.farmer) && (
+                        <p className="text-xs text-green-600 mb-2 truncate">
+                            By: {props.crops.farmerName || props.crops.farmer}
+                        </p>
+                    )}
+                    
+                    {/* Details in one line */}
+                    <div className="flex justify-between text-xs text-gray-600 mb-2">
+                        <span>{props.crops.quantity} Kg</span>
+                        {props.crops.expectedPeriod && (
+                            <span>{props.crops.expectedPeriod} days</span>
+                        )}
+                    </div>
+                    
+                    {/* Price */}
+                    {props.crops.price && (
+                        <div className="border-t pt-2">
+                            <p className="text-lg font-bold text-green-600">
+                                LKR {props.crops.price.toLocaleString()}/kg
+                            </p>
+                            {props.crops.ControlPrice && (
+                                <p className="text-xs text-red-500">
+                                    Control: LKR {props.crops.ControlPrice.toLocaleString()}/kg
+                                </p>
                             )}
                         </div>
-                    </div>
+                    )}
                 </div>
             </div>
         </Link>

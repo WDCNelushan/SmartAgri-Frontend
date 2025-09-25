@@ -1,10 +1,15 @@
-import axios from "axios";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
-import { Calendar, Package, DollarSign, Clock, Truck, FileText, User, Leaf, ShoppingCart, Plus, Minus, Heart, Share2, MapPin, Star } from 'lucide-react';
+import { Calendar, Package, DollarSign, Clock, Truck, FileText, User, Leaf, Plus, Minus, Heart, Share2, MapPin, Star, ShoppingCart } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useCart } from '../../context/CartContext';
 import BuyerLoginModal from '../../components/BuyerLoginModal';
+
+import { getCropById } from '../../utils/azureBackendForCropsApi';
+
+import OrderForm from '../../components/OrderForm';
+
 
 export default function CropOverView() {
     const params = useParams();
@@ -15,27 +20,33 @@ export default function CropOverView() {
     const [isFavorite, setIsFavorite] = useState(false);
     const [currentImage, setCurrentImage] = useState(null);
     const [showBuyerModal, setShowBuyerModal] = useState(false);
+    const [showOrderForm, setShowOrderForm] = useState(false);
     const [modalMessage, setModalMessage] = useState("");
     const navigate = useNavigate();
     const { user, isAuthenticated } = useAuth();
+    const { addToCart } = useCart();
 
     useEffect(() => {
-        axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/crops/${paramsId}`)
-            .then((response) => {
-                console.log(response.data);
-                if (response.data?.crop) {
-                    setCropData(response.data.crop);
-                    setCurrentImage(response.data.crop.main_image?.[0] || null);
+        const fetchCropData = async () => {
+            try {
+                const crop = await getCropById(paramsId);
+                console.log('Fetched crop:', crop);
+                if (crop) {
+                    setCropData(crop);
+                    // main_image is now a single URL string, not an array
+                    setCurrentImage(crop.main_image || null);
                     setStatus("found");
                 } else {
                     setStatus("notfound");
                 }
-            })
-            .catch((error) => {
+            } catch (error) {
                 console.error("Error fetching crop data:", error);
                 setStatus("notfound");
                 toast.error("Failed to fetch crop details");
-            });
+            }
+        };
+
+        fetchCropData();
     }, [paramsId]);
 
     const formatDate = (dateString) => {
@@ -88,25 +99,11 @@ export default function CropOverView() {
             price: cropData.price,
             quantity: purchaseQuantity,
             farmerId: cropData.farmerId,
-            image: cropData.main_image?.[0] || '',
+            image: cropData.main_image || '',
             addedAt: new Date().toISOString()
         };
 
-        // Get existing cart from localStorage
-        const existingCart = JSON.parse(localStorage.getItem('cart') || '[]');
-        
-        // Check if item already exists in cart
-        const existingItemIndex = existingCart.findIndex(item => item.cropId === cropData.cropID);
-        
-        if (existingItemIndex > -1) {
-            // Update quantity if item exists
-            existingCart[existingItemIndex].quantity += purchaseQuantity;
-        } else {
-            // Add new item to cart
-            existingCart.push(cartItem);
-        }
-
-        localStorage.setItem('cart', JSON.stringify(existingCart));
+        addToCart(cartItem);
         toast.success(`${purchaseQuantity} kg of ${cropData.name} added to cart!`);
     };
 
@@ -129,8 +126,7 @@ export default function CropOverView() {
             return;
         }
 
-        // Simple buy now action without modal
-        toast.success(`${purchaseQuantity} kg of ${cropData.name} purchased for LKR ${calculateTotalPrice()}!`);
+        setShowOrderForm(true);
     };
 
     const handleToggleFavorite = () => {
@@ -138,21 +134,31 @@ export default function CropOverView() {
             toast.error("Please login to add to favorites");
             return;
         }
-        
         setIsFavorite(!isFavorite);
         toast.success(isFavorite ? "Removed from favorites" : "Added to favorites");
     };
 
-    const handleShare = () => {
+    const handleShare = async () => {
         if (navigator.share) {
-            navigator.share({
-                title: cropData.name,
-                text: `Check out this ${cropData.name} for LKR ${cropData.price}/kg`,
-                url: window.location.href
-            });
+            try {
+                await navigator.share({
+                    title: cropData.name,
+                    text: `Check out this ${cropData.name} for LKR ${cropData.price}/kg`,
+                    url: window.location.href
+                });
+                toast.success("Shared successfully!");
+            } catch (error) {
+                console.error("Error sharing:", error);
+                toast.error("Failed to share");
+            }
         } else {
-            navigator.clipboard.writeText(window.location.href);
-            toast.success("Link copied to clipboard!");
+            // Fallback if Web Share API is not available
+            try {
+                await navigator.clipboard.writeText(window.location.href);
+                toast.success("Link copied to clipboard!");
+            } catch (error) {
+                toast.error("Failed to copy link");
+            }
         }
     };
 
@@ -234,9 +240,9 @@ export default function CropOverView() {
                                         <img 
                                             src={currentImage} 
                                             alt={cropData.name}
-                                            className="w-full h-96 object-cover"
+                                            className="w-full h-96 object-contain"
                                             onError={(e) => {
-                                                e.target.src = 'https://via.placeholder.com/400x400?text=Crop+Image';
+                                                e.target.src = '/placeholder-crop.svg';
                                             }}
                                         />
                                     ) : (
@@ -254,22 +260,22 @@ export default function CropOverView() {
                                 </div>
                                 
                                 {/* Additional Images Thumbnails */}
-                                {(cropData.main_image?.length > 0 || cropData.additional_images?.length > 0) && (
+                                {(cropData.main_image || (cropData.additional_images && cropData.additional_images.length > 0)) && (
                                     <div className="grid grid-cols-4 gap-2">
                                         {/* Main Image Thumbnail */}
-                                        {cropData.main_image && cropData.main_image.length > 0 && (
+                                        {cropData.main_image && (
                                             <div 
-                                                onClick={() => setCurrentImage(cropData.main_image[0])}
-                                                className={`aspect-square bg-gray-100 rounded border overflow-hidden cursor-pointer hover:opacity-75 transition-opacity duration-200 ${
-                                                    currentImage === cropData.main_image[0] ? 'border-green-500 border-2' : 'border-green-100'
+                                                onClick={() => setCurrentImage(cropData.main_image)}
+                                                className={`aspect-square bg-gray-50 rounded border overflow-hidden cursor-pointer hover:opacity-75 transition-opacity duration-200 ${
+                                                    currentImage === cropData.main_image ? 'border-green-500 border-2' : 'border-green-100'
                                                 }`}
                                             >
                                                 <img 
-                                                    src={cropData.main_image[0]} 
+                                                    src={cropData.main_image} 
                                                     alt={`${cropData.name} main`}
-                                                    className="w-full h-full object-cover"
+                                                    className="w-full h-full object-contain p-1"
                                                     onError={(e) => {
-                                                        e.target.src = 'https://via.placeholder.com/100x100?text=Crop';
+                                                        e.target.src = '/placeholder-crop.svg';
                                                     }}
                                                 />
                                             </div>
@@ -279,16 +285,16 @@ export default function CropOverView() {
                                             <div 
                                                 key={index} 
                                                 onClick={() => setCurrentImage(image)}
-                                                className={`aspect-square bg-gray-100 rounded border overflow-hidden cursor-pointer hover:opacity-75 transition-opacity duration-200 ${
+                                                className={`aspect-square bg-gray-50 rounded border overflow-hidden cursor-pointer hover:opacity-75 transition-opacity duration-200 ${
                                                     currentImage === image ? 'border-green-500 border-2' : 'border-green-100'
                                                 }`}
                                             >
                                                 <img 
                                                     src={image} 
                                                     alt={`${cropData.name} ${index + 1}`}
-                                                    className="w-full h-full object-cover"
+                                                    className="w-full h-full object-contain p-1"
                                                     onError={(e) => {
-                                                        e.target.src = 'https://via.placeholder.com/100x100?text=Crop';
+                                                        e.target.src = '/placeholder-crop.svg';
                                                     }}
                                                 />
                                             </div>
@@ -303,7 +309,17 @@ export default function CropOverView() {
                                 {/* Crop Name */}
                                 <div>
                                     <h2 className="text-3xl font-bold text-gray-800 mb-1">{cropData.name}</h2>
-                                    <p className="text-gray-500">ID: {cropData.cropID}</p>
+                                    <p className="text-gray-500 mb-2">ID: {cropData.cropID}</p>
+                                    
+                                    {/* Farmer Information */}
+                                    {(cropData.farmerName || cropData.farmer) && (
+                                        <div className="flex items-center gap-2 text-green-700 bg-green-50 px-3 py-2 rounded-lg border border-green-200">
+                                            <User className="w-4 h-4" />
+                                            <span className="font-medium">
+                                                Grown by: {cropData.farmerName || cropData.farmer}
+                                            </span>
+                                        </div>
+                                    )}
                                 </div>
 
                                 {/* Price Section */}
@@ -469,6 +485,36 @@ export default function CropOverView() {
                 onClose={() => setShowBuyerModal(false)}
                 message={modalMessage}
             />
+
+            {/* Order Form Modal */}
+            {showOrderForm && (
+                <div className="fixed inset-0 bg-white bg-opacity-95 z-50">
+                    <div className="min-h-screen flex flex-col">
+                        <div className="flex justify-between items-center px-6 py-4 border-b">
+                            <h2 className="text-2xl font-semibold text-green-700">Create Order</h2>
+                            <button 
+                                onClick={() => setShowOrderForm(false)}
+                                className="text-gray-500 hover:text-gray-700 p-2 rounded-full hover:bg-gray-100"
+                            >
+                                ✕
+                            </button>
+                        </div>
+                        <div className="flex-1 overflow-y-auto py-4">
+                            <OrderForm 
+                                cropId={cropData.cropID}
+                                cropName={cropData.name}
+                                stockLevel={cropData.quantity}
+                                price={cropData.price}
+                                farmerId={cropData.farmerId}
+                                onOrderComplete={() => {
+                                    setShowOrderForm(false);
+                                    navigate('/orders');
+                                }}
+                            />
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

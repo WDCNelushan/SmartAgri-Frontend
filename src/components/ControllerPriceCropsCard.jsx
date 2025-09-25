@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import CropImage, { CROP_IMAGE_SIZES } from './CropImage';
 
 export default function CropCard(props) {
     const { controlPrice } = props;
@@ -19,16 +20,12 @@ export default function CropCard(props) {
         <Link to={`/farmer/addCropForm/${controlPrice.ControlPriceID}`} state={{ controlPrice }} className="group"> 
             <div className="bg-white rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden transform group-hover:-translate-y-2 border border-gray-100 m-4 max-w-sm mx-auto">
                 {/* Image Section */}
-                <div className="relative overflow-hidden">
-                    <img
-                        src={controlPrice.ControlPriceCropImage || '/placeholder-crop.jpg'}
-                        alt={controlPrice.ControlPriceCropName}
-                        className="w-full h-40 object-cover transition-transform duration-300 group-hover:scale-110"
-                        onError={(e) => {
-                            e.target.src = '/placeholder-crop.jpg';
-                        }}
-                    />   
-                </div>
+                <CropImage
+                    src={controlPrice.ControlPriceCropImage}
+                    alt={controlPrice.ControlPriceCropName}
+                    size={CROP_IMAGE_SIZES.CONTROLLER}
+                    hoverable={true}
+                />
 
                 {/* Content Section */}
                 <div className="p-4">
@@ -43,7 +40,10 @@ export default function CropCard(props) {
                             
                             <div>
                                 <p className="text-sm text-gray-500">Control Price</p>
-                                <p className="font-semibold text-gray-800 text-lg">LKR. {controlPrice.ControlPrice.toLocaleString()}</p>
+                                <p className="font-semibold text-gray-800 text-lg">
+                                    LKR. {controlPrice.ControlPrice.toLocaleString()}
+                                    <span className="text-sm font-normal text-gray-600 ml-1">per kg</span>
+                                </p>
                             </div>
                         </div>
 
