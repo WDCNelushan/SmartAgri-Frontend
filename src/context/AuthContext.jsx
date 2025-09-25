@@ -1,3 +1,5 @@
+// context/AuthContext.js
+
 import { createContext, useContext, useState, useEffect } from 'react';
 
 const AuthContext = createContext();
@@ -15,7 +17,7 @@ export const AuthProvider = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  // Check if user is authenticated on component mount
+  // Check auth status on mount
   useEffect(() => {
     checkAuthStatus();
     
@@ -54,7 +56,7 @@ export const AuthProvider = ({ children }) => {
       window.removeEventListener('storage', handleStorageChange);
       window.removeEventListener('online', handleOnline);
     };
-  }, []);
+  }, [isAuthenticated]);
 
   // Helper function to check if token is expired
   const isTokenExpired = (token) => {
@@ -99,6 +101,7 @@ export const AuthProvider = ({ children }) => {
         if (isTokenExpired(token)) {
           console.log('Token expired, clearing auth data');
           clearAuthData();
+          setLoading(false);
           return;
         }
 
@@ -107,12 +110,28 @@ export const AuthProvider = ({ children }) => {
         // if (!isValid) {
         //   console.log('Token invalid on server, clearing auth data');
         //   clearAuthData();
+        //   setLoading(false);
         //   return;
         // }
 
-        const parsedUser = JSON.parse(userData);
-        setUser(parsedUser);
-        setIsAuthenticated(true);
+        try {
+          const parsedUser = JSON.parse(userData);
+          
+          // Validate essential fields
+          if (!parsedUser.id || !parsedUser.email || !parsedUser.role) {
+            console.warn('Invalid user structure:', parsedUser);
+            clearAuthData();
+            setLoading(false);
+            return;
+          }
+
+          console.log("Restored user role:", parsedUser.role);
+          setUser(parsedUser);
+          setIsAuthenticated(true);
+        } catch (parseError) {
+          console.error('Failed to parse user data', parseError);
+          clearAuthData();
+        }
       } else {
         // Check if user data might be stored in a different format
         // This is for backward compatibility if the system was storing data differently
@@ -121,12 +140,18 @@ export const AuthProvider = ({ children }) => {
           if (isTokenExpired(token)) {
             console.log('Alt token expired, clearing auth data');
             clearAuthData();
+            setLoading(false);
             return;
           }
 
-          const parsedUser = JSON.parse(altUserData);
-          setUser(parsedUser);
-          setIsAuthenticated(true);
+          try {
+            const parsedUser = JSON.parse(altUserData);
+            setUser(parsedUser);
+            setIsAuthenticated(true);
+          } catch (parseError) {
+            console.error('Failed to parse alt user data', parseError);
+            clearAuthData();
+          }
         } else {
           setUser(null);
           setIsAuthenticated(false);
@@ -144,15 +169,25 @@ export const AuthProvider = ({ children }) => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     localStorage.removeItem('userData');
+    localStorage.removeItem('tokenExpiry');
     setUser(null);
     setIsAuthenticated(false);
   };
 
   const login = (userData, token) => {
     try {
+      if (!userData || !token) {
+        throw new Error('User data and token are required');
+      }
+
+      if (!userData.id || !userData.email || !userData.role) {
+        console.error('Incomplete user data:', userData);
+        throw new Error('Missing required user fields (id, email, role)');
+      }
+
       localStorage.setItem('token', token);
       localStorage.setItem('user', JSON.stringify(userData));
-      
+
       // Store token expiration time for easy access
       try {
         const payload = JSON.parse(atob(token.split('.')[1]));
@@ -164,22 +199,24 @@ export const AuthProvider = ({ children }) => {
       setUser(userData);
       setIsAuthenticated(true);
     } catch (error) {
-      console.error('Error during login:', error);
-      throw error; // Re-throw to handle in login component
+      console.error('Login failed:', error);
+      clearAuthData(); // Clean up partial state
+      throw error;
     }
   };
 
   const logout = (redirect = true) => {
     try {
       clearAuthData();
-      localStorage.removeItem('tokenExpiry');
       
       // Only redirect if requested (useful for automatic logouts)
       if (redirect) {
         window.location.href = '/';
       }
     } catch (error) {
-      console.error('Error during logout:', error);
+      console.error('Logout error:', error);
+      localStorage.clear();
+      window.location.href = '/';
     }
   };
 
@@ -268,7 +305,11 @@ export const AuthProvider = ({ children }) => {
 
   return (
     <AuthContext.Provider value={value}>
-      {children}
+      {!loading ? children : (
+        <div className="min-h-screen bg-green-50 flex items-center justify-center">
+          <p className="text-teal-700 font-medium">Loading authentication...</p>
+        </div>
+      )}
     </AuthContext.Provider>
   );
 };

@@ -1,8 +1,8 @@
 import { Routes, Route } from 'react-router-dom';
-import AboutUsPage from '../pages/AboutUsPage/AboutUsPage';
-import FarmerReviews from '../pages/AboutUsPage/FarmerReviews';
-import AboutUsDashboard from '../pages/AboutUsPage/AboutUsDashboard';
-import DriverReviews from '../pages/AboutUsPage/DriverReviews';
+import AboutUsPage from '../pages/home/AboutUsPage';
+import FarmerReviews from '../pages/Farmer/FarmerReviews';
+import AboutUsDashboard from '../pages/admin/AboutUsDashboard';
+import DriverReviews from '../pages/driver/DriverReviews';
 
 export default function AboutUsRoutes() {
   return (

@@ -39,11 +39,11 @@ export default function Cart({ isOpen, onClose }) {
                                 {cartItems.map((item) => (
                                     <div key={item.cropId} className="flex gap-4 bg-white p-4 rounded-lg border">
                                         {/* Item Image */}
-                                        <div className="w-24 h-24">
+                                        <div className="w-24 h-24 bg-gray-50 rounded-md overflow-hidden">
                                             <img
                                                 src={item.image}
                                                 alt={item.name}
-                                                className="w-full h-full object-cover rounded-md"
+                                                className="w-full h-full object-contain rounded-md"
                                             />
                                         </div>
 
