@@ -7,6 +7,7 @@ import Cart from './Cart';
 import logoImg from '/Logo.png';
 import { getUserProfilePictureUrl, getUserInitials } from '../utils/azureBackendForUsersApi';
 
+
 export default function Header() {
   const { user, isAuthenticated, logout, loading } = useAuth();
   const [showDropdown, setShowDropdown] = useState(false);
