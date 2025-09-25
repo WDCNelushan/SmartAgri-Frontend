@@ -1,5 +1,5 @@
 import{ useEffect, useState } from "react";
-import { Link,useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
 import toast from 'react-hot-toast';
 import { Plus, Edit, Trash2, Video, FileText, Lightbulb, FileBarChart } from "lucide-react";
@@ -11,6 +11,14 @@ export default function AwarenessDashboard() {
   const [tips, setTips] = useState([]);
   const [activeTab, setActiveTab] = useState('videos'); // New state for active tab
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // Check if there's a state parameter to set the active tab
+  useEffect(() => {
+    if (location.state && location.state.activeTab) {
+      setActiveTab(location.state.activeTab);
+    }
+  }, [location.state]);
 
   // fetch data when page loads
   useEffect(() => {

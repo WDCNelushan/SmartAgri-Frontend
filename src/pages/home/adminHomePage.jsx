@@ -3,6 +3,7 @@ import { Link, Routes, Route } from 'react-router-dom';
 import { Package, ShoppingCart, Users, Home, Star } from 'lucide-react';
 import OverView from '../admin/Overview';
 import AdminNotifications from '../admin/Notifications';
+import AwarenessDashboard from '../admin/awarenessDashBoard';
 import { useAuth } from '../../context/AuthContext';
 import { getUserProfilePictureUrl } from '../../utils/azureBackendForUsersApi';
 
@@ -87,6 +88,12 @@ export default function AdminHomePage() {
                 <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
                 </Link>
 
+                <Link to="/admin/AwarenessDashboard" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+                <ShoppingCart className="w-4 h-4 mr-3" />
+                <span className="font-medium">Awareness</span>
+                <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
+                </Link>
+
                 <Link to="/admin/Reports" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
                 <Package className="w-4 h-4 mr-3" />
                 <span className="font-medium">Reports</span>
@@ -118,6 +125,7 @@ export default function AdminHomePage() {
                     <Route path="/OverView" element={<OverView />} />
                     <Route path="/Notifications" element={<AdminNotifications />} />
                     <Route path="/UserManagement" element={<div>User Management Coming Soon</div>} />
+                    <Route path="/awarenessDashBoard" element={<AwarenessDashboard />} />
                     <Route path="/Reports" element={<div>Reports Coming Soon</div>} />
                     <Route path="*" element={
                         <div className="bg-gray-100 p-6 rounded text-center">
