@@ -123,14 +123,6 @@ export default function Header() {
             className='flex items-center space-x-1 text-green-800 hover:text-green-600 font-medium transition-colors duration-200'
           >
             <span>Cart</span>
-            <div className="relative">
-              <ShoppingCart className="w-5 h-5" />
-              {cartItems.length > 0 && (
-                <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs rounded-full w-4 h-4 flex items-center justify-center">
-                  {cartItems.length}
-                </span>
-              )}
-            </div>
           </button>
         </div>
         </div>
