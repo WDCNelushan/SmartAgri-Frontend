@@ -243,25 +243,6 @@ const OrderList = () => {
 
       console.log('Filtered farmer orders:', farmerOrders);
       
-      // Set default status for any orders missing it
-      const ordersWithStatus = farmerOrders.map(order => ({
-        ...order,
-        status: order.status || 'Pending'
-      }));
-
-      console.log(`Found ${ordersWithStatus.length} orders for farmer ${currentFarmerId}:`, ordersWithStatus);
-      console.log('Processed orders:', ordersWithStatus);
-
-      if (!Array.isArray(ordersWithStatus)) {
-        console.error('Orders data is not an array:', ordersWithStatus);
-        toast('Invalid orders data received', {
-          icon: '❌',
-          duration: 4000
-        });
-        setOrders([]);
-        return;
-      }
-
       // Set default status and preserve actual dates from backend
       const ordersWithDefaults = farmerOrders.map(order => ({
         ...order,
@@ -272,18 +253,32 @@ const OrderList = () => {
         createdAt: order.createdAt || order.date // Use actual creation date from backend
       }));
 
+      console.log(`Found ${ordersWithDefaults.length} orders for farmer ${currentFarmerId}:`, ordersWithDefaults);
+      console.log('Processed orders:', ordersWithDefaults);
+
+      if (!Array.isArray(ordersWithDefaults)) {
+        console.error('Orders data is not an array:', ordersWithDefaults);
+        toast('Invalid orders data received', {
+          icon: '❌',
+          duration: 4000
+        });
+        setOrders([]);
+        return;
+      }
+
       setOrders(ordersWithDefaults);
       setFilteredOrders(ordersWithDefaults);
 
-      if (farmerOrders.length === 0) {
+      // Show single toast message based on results
+      if (ordersWithDefaults.length === 0) {
         console.log('No orders found');
         toast('No orders found for your account', {
           icon: 'ℹ️',
           duration: 4000
         });
       } else {
-        console.log(`Found ${farmerOrders.length} orders`);
-        toast(`Found ${farmerOrders.length} orders`, {
+        console.log(`Found ${ordersWithDefaults.length} orders`);
+        toast(`Found ${ordersWithDefaults.length} orders`, {
           icon: '✅',
           duration: 3000
         });
