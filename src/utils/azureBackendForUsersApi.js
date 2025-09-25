@@ -977,3 +977,4 @@ export function getUserProfilePictureUrl(user) {
     // If no profile picture is set, return default
     return defaultProfileUrl;
 }
+
