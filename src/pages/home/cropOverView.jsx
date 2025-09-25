@@ -117,6 +117,7 @@ export default function CropOverView() {
             price: cropData.price,
             quantity: purchaseQuantity,
             farmerId: cropData.farmerId,
+            farmerName: cropData.farmerName || cropData.farmer || 'Unknown Farmer',
             image: cropData.main_image || '',
             addedAt: new Date().toISOString()
         };
