@@ -131,3 +131,15 @@ html {
   outline: 2px solid #10b981;
   outline-offset: 4px;
 }
+
+/* Fixed header support */
+.fixed-header-body {
+  padding-top: 70px;
+}
+
+/* Header backdrop blur support */
+.header-backdrop-blur {
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  background-color: rgba(255, 255, 255, 0.95);
+}

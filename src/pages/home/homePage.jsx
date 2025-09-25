@@ -24,7 +24,7 @@ export default function HomePage() {
     <div className='min-h-screen w-full'>
       <Header/>
 
-      <div className='w-full min-h-[calc(100vh-140px)]'>
+      <div className='w-full min-h-[calc(100vh-70px)] pt-[70px]'>
 
         <Routes>
           <Route path="/crop" element={<Crop />} />
@@ -47,11 +47,11 @@ export default function HomePage() {
                 <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                   <div className="max-w-3xl">
                     <h1 className="text-5xl md:text-6xl font-bold text-white mb-6 leading-tight heading-primary">
-                      Premium Agricultural Solutions for 
+                      <span className="text-green-400 font-extrabold">SmartAgri</span> - Premium Agricultural Solutions for 
                       <span className="text-green-400"> Sri Lanka</span>
                     </h1>
                     <p className="text-xl text-gray-200 mb-8 max-w-2xl">
-                      Empowering farmers with cutting-edge agricultural products, scientific expertise, 
+                      <span className="font-semibold text-green-300">SmartAgri</span> empowers farmers with cutting-edge agricultural products, scientific expertise, 
                       and sustainable farming solutions. From seeds to harvest, we're your trusted partner.
                     </p>
                     <div className="flex flex-col sm:flex-row gap-4">
@@ -102,10 +102,10 @@ export default function HomePage() {
                 <div className="max-w-7xl mx-auto">
                   <div className="text-center mb-16">
                     <h2 className="text-4xl font-bold text-gray-900 mb-4">
-                      Why Leading Farmers Choose SmartAgri
+                      Why Leading Farmers Choose <span className="bg-gradient-to-r from-green-600 to-green-700 bg-clip-text text-transparent font-extrabold">SmartAgri</span>
                     </h2>
                     <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-                      Backed by scientific research and proven results, we deliver the highest quality 
+                      Backed by scientific research and proven results, <span className="font-semibold text-green-700">SmartAgri</span> delivers the highest quality 
                       agricultural solutions to maximize your farm's potential.
                     </p>
                   </div>
@@ -272,18 +272,15 @@ export default function HomePage() {
                 </div>
               </section>
 
-             
-
-             
 
               {/* CTA Section */}
               <section className="py-20 px-4 bg-gradient-to-r from-green-600 to-green-700">
                 <div className="max-w-4xl mx-auto text-center">
                   <h2 className="text-4xl font-bold text-white mb-6">
-                    Ready to Transform Your Farm?
+                    Ready to Transform Your Farm with <span className="text-green-200 font-extrabold">SmartAgri</span>?
                   </h2>
                   <p className="text-xl text-green-100 mb-8 max-w-2xl mx-auto">
-                    Join thousands of successful farmers across Sri Lanka. Get started with premium 
+                    Join thousands of successful farmers across Sri Lanka who trust <span className="font-semibold text-white">SmartAgri</span>. Get started with premium 
                     agricultural solutions backed by science and proven results.
                   </p>
                   <div className="flex flex-col sm:flex-row gap-4 justify-center">
