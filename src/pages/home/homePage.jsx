@@ -56,15 +56,18 @@ export default function HomePage() {
                     </p>
                     <div className="flex flex-col sm:flex-row gap-4">
                       <Link 
-                        to="/home/crop" 
+                        to="/crop" 
                         className="inline-flex items-center justify-center btn-primary text-white px-8 py-4 rounded-lg font-semibold text-lg focus-professional"
                       >
                         Explore Products
                         <ArrowRight className="ml-2 w-5 h-5" />
                       </Link>
-                      <button className="inline-flex items-center justify-center border-2 border-white text-white hover:bg-white hover:text-gray-900 px-8 py-4 rounded-lg font-semibold text-lg transition-all duration-200">
+                      <Link 
+                        to="/about" 
+                        className="inline-flex items-center justify-center border-2 border-white text-white hover:bg-white hover:text-gray-900 px-8 py-4 rounded-lg font-semibold text-lg transition-all duration-200"
+                      >
                         Learn More
-                      </button>
+                      </Link>
                     </div>
                   </div>
                 </div>
@@ -218,7 +221,7 @@ export default function HomePage() {
                         <div className="p-6">
                           <h3 className="text-xl font-bold text-gray-900 mb-3">Seeds & Planting Materials</h3>
                           <p className="text-gray-600 mb-4">Premium hybrid and heirloom varieties optimized for Sri Lankan climate conditions.</p>
-                          <Link to="/home/crop" className="inline-flex items-center text-green-600 font-semibold hover:text-green-700">
+                          <Link to="/crop" className="inline-flex items-center text-green-600 font-semibold hover:text-green-700">
                             Explore Seeds
                             <ArrowRight className="ml-2 w-4 h-4" />
                           </Link>
@@ -238,7 +241,7 @@ export default function HomePage() {
                         <div className="p-6">
                           <h3 className="text-xl font-bold text-gray-900 mb-3">Fertilizers & Nutrients</h3>
                           <p className="text-gray-600 mb-4">Scientifically formulated fertilizers and soil amendments for optimal crop nutrition.</p>
-                          <Link to="/home/crop" className="inline-flex items-center text-green-600 font-semibold hover:text-green-700">
+                          <Link to="/crop" className="inline-flex items-center text-green-600 font-semibold hover:text-green-700">
                             View Fertilizers
                             <ArrowRight className="ml-2 w-4 h-4" />
                           </Link>
@@ -258,7 +261,7 @@ export default function HomePage() {
                         <div className="p-6">
                           <h3 className="text-xl font-bold text-gray-900 mb-3">Crop Protection</h3>
                           <p className="text-gray-600 mb-4">Advanced pest control and disease management solutions for healthy crops.</p>
-                          <Link to="/home/crop" className="inline-flex items-center text-green-600 font-semibold hover:text-green-700">
+                          <Link to="/crop" className="inline-flex items-center text-green-600 font-semibold hover:text-green-700">
                             Shop Protection
                             <ArrowRight className="ml-2 w-4 h-4" />
                           </Link>
@@ -285,15 +288,18 @@ export default function HomePage() {
                   </p>
                   <div className="flex flex-col sm:flex-row gap-4 justify-center">
                     <Link 
-                      to="/home/crop"
+                      to="/crop"
                       className="inline-flex items-center justify-center bg-white text-green-700 hover:bg-gray-100 px-8 py-4 rounded-lg font-semibold text-lg transition-all duration-200 shadow-lg"
                     >
                       Start Shopping
                       <ArrowRight className="ml-2 w-5 h-5" />
                     </Link>
-                    <button className="inline-flex items-center justify-center border-2 border-white text-white hover:bg-white hover:text-green-700 px-8 py-4 rounded-lg font-semibold text-lg transition-all duration-200">
+                    <Link 
+                      to="/contact"
+                      className="inline-flex items-center justify-center border-2 border-white text-white hover:bg-white hover:text-green-700 px-8 py-4 rounded-lg font-semibold text-lg transition-all duration-200"
+                    >
                       Contact Expert
-                    </button>
+                    </Link>
                   </div>
                 </div>
               </section>
