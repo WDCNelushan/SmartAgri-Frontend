@@ -43,7 +43,10 @@ export default function CropCard(props) {
                             
                             <div>
                                 <p className="text-sm text-gray-500">Control Price</p>
-                                <p className="font-semibold text-gray-800 text-lg">LKR. {controlPrice.ControlPrice.toLocaleString()}</p>
+                                <p className="font-semibold text-gray-800 text-lg">
+                                    LKR. {controlPrice.ControlPrice.toLocaleString()}
+                                    <span className="text-sm font-normal text-gray-600 ml-1">per kg</span>
+                                </p>
                             </div>
                         </div>
 
