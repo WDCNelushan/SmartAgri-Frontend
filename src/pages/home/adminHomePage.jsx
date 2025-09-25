@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { Link, Routes, Route } from 'react-router-dom';
 import { Package, ShoppingCart, Users, Home, Star, BookOpen, Lightbulb} from 'lucide-react';
 import OverView from '../admin/Overview';
+import AwarenessDashboard from '../admin/awarenessDashBoard';
 import OfficerRegistration from '../admin/OfficerRegistration';
 import { useAuth } from '../../context/AuthContext';
 import Communication from '../admin/Communication';
 import SystemUsers from '../admin/Users';
-import Awareness from '../admin/Awareness';
 import AboutUsDashboard from '../admin/AboutUsDashboard'; 
 import ContactUsDashboard from '../admin/ContactUsDashboard'; 
 import FAQDashboardPage from '../admin/FAQDashboardPage';
@@ -107,7 +107,7 @@ export default function AdminHomePage() {
                 <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
                 </Link>
 
-                <Link to="/admin/Awareness" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+                <Link to="/admin/awarenessDashBoard" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
                 <Lightbulb className="w-4 h-4 mr-3" />
                 <span className="font-medium">Awareness</span>
                 <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
@@ -117,6 +117,8 @@ export default function AdminHomePage() {
                 <span className="font-medium">Notifications</span>
                 <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
                 </Link>
+
+               
 
                 <Link to="/admin/Reports" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
                 <Package className="w-4 h-4 mr-3" />
@@ -165,9 +167,9 @@ export default function AdminHomePage() {
                     <Route path="/contactDash" element={<ContactUsDashboard />} />
                     <Route path="/faqDash" element={<FAQDashboardPage/>} />
                     <Route path="/ticketDash" element={<TicketsDashboard/>} />
-                    <Route path="/Awareness" element={<Awareness/>} />
                     <Route path="/Notifications" element={<AdminNotifications />} />
                     <Route path="/UserManagement" element={<div>User Management Coming Soon</div>} />
+                    <Route path="/awarenessDashBoard" element={<AwarenessDashboard />} />
                     <Route path="/Reports" element={<div>Reports Coming Soon</div>} />
 
                     <Route path="*" element={

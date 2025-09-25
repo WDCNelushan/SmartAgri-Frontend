@@ -119,7 +119,7 @@ export default function VideoDetail() {
               <video
                 controls
                 autoPlay
-                className="w-full rounded-lg border-2 border-green-300 shadow-md"
+                className="w-full max-h-96 rounded-lg border-2 border-green-300 shadow-md object-contain"
                 src={video.video_url}
                 poster={video.thumbnail_image}
               >
