@@ -1,22 +1,118 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { ShoppingCart, Bell } from 'lucide-react';
 import Cart from './Cart';
 import logoImg from '/Logo.png';
-import { getUserProfilePictureUrl } from '../utils/azureBackendForUsersApi';
+import { getUserProfilePictureUrl, getUserInitials } from '../utils/azureBackendForUsersApi';
 
 export default function Header() {
   const { user, isAuthenticated, logout, loading } = useAuth();
   const [showDropdown, setShowDropdown] = useState(false);
   const [showCart, setShowCart] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [fullUserData, setFullUserData] = useState(null);
   const { cartItems } = useCart();
   const navigate = useNavigate();
   
   // Mock notification count - you can replace this with real data
   const notificationCount = 3;
+
+  // Fetch full user data including profile picture when component mounts
+  useEffect(() => {
+    const fetchFullUserData = async () => {
+      if (user?.id && isAuthenticated) {
+        try {
+          console.log('Fetching full user data for header profile picture...');
+          const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/users/${user.id}`, {
+            headers: {
+              'Authorization': `Bearer ${localStorage.getItem('token')}`,
+              'Content-Type': 'application/json'
+            }
+          });
+
+          if (response.ok) {
+            const data = await response.json();
+            if (data.success && data.user) {
+              console.log('Full user data fetched:', data.user);
+              setFullUserData(data.user);
+            }
+          }
+        } catch (error) {
+          console.error('Error fetching full user data:', error);
+        }
+      }
+    };
+
+    fetchFullUserData();
+  }, [user?.id, isAuthenticated]);
+
+  // Profile Picture Component
+  const ProfilePicture = ({ userData, size = 'w-10 h-10' }) => {
+    const [imageError, setImageError] = useState(false);
+    const [imageLoading, setImageLoading] = useState(true);
+    
+    // Use fullUserData if available, otherwise fallback to user from auth context
+    const userToUse = userData || fullUserData || user;
+    const profilePicUrl = getUserProfilePictureUrl(userToUse);
+    
+    console.log('Profile Picture Component Debug:', {
+      userName: userToUse?.name,
+      userEmail: userToUse?.email,
+      profilePic: userToUse?.profilePic,
+      profilePicUrl: profilePicUrl,
+      imageError: imageError,
+      imageLoading: imageLoading,
+      fullUserDataAvailable: !!fullUserData,
+      userDataSource: userData ? 'props' : fullUserData ? 'fetched' : 'auth'
+    });
+    
+    // Check different possible properties for profile picture
+    const hasProfilePic = userToUse?.profilePic || userToUse?.profilePicture || userToUse?.profile_pic || userToUse?.avatar;
+    
+    // Check if we should try to show the image
+    const shouldTryImage = hasProfilePic && profilePicUrl !== '/images/default-profile.png' && !imageError;
+    
+    if (shouldTryImage) {
+      return (
+        <div className="relative">
+          {imageLoading && (
+            <div className={`${size} rounded-full bg-gray-200 animate-pulse border-2 border-green-200`} />
+          )}
+          <img 
+            src={profilePicUrl}
+            alt={userToUse?.name || 'User'}
+            className={`${size} rounded-full object-cover border-2 border-green-200 hover:border-green-400 transition-colors duration-200 shadow-sm ${imageLoading ? 'absolute inset-0 opacity-0' : 'opacity-100'}`}
+            onError={(e) => {
+              console.error('Profile picture failed to load:', {
+                src: e.target.src,
+                error: e,
+                user: userToUse
+              });
+              setImageError(true);
+              setImageLoading(false);
+            }}
+            onLoad={() => {
+              console.log('Profile picture loaded successfully:', profilePicUrl);
+              setImageError(false);
+              setImageLoading(false);
+            }}
+          />
+        </div>
+      );
+    }
+    
+    // Fallback to initials
+    console.log('Showing initials fallback for user:', userToUse?.name);
+    return (
+      <div className={`${size} rounded-full bg-gradient-to-br from-green-400 to-green-600 border-2 border-green-200 hover:border-green-400 transition-colors duration-200 shadow-sm flex items-center justify-center`}>
+        <span className="text-white font-semibold text-sm">
+          {getUserInitials(userToUse)}
+        </span>
+      </div>
+    );
+  };
 
   const handleLogout = () => {
     logout();
@@ -91,8 +187,16 @@ export default function Header() {
           </div>
         </div>
         <div className="flex items-center space-x-4">
-          <div className="w-16 h-8 bg-gray-200 rounded animate-pulse"></div>
-          <div className="w-20 h-8 bg-gray-200 rounded animate-pulse"></div>
+          {/* Skeleton for notification icon */}
+          <div className="w-8 h-8 bg-gray-200 rounded-full animate-pulse"></div>
+          {/* Skeleton for profile section */}
+          <div className="flex items-center space-x-3">
+            <div className="w-10 h-10 bg-gray-200 rounded-full animate-pulse"></div>
+            <div className="hidden sm:block space-y-1">
+              <div className="w-20 h-4 bg-gray-200 rounded animate-pulse"></div>
+              <div className="w-16 h-3 bg-gray-200 rounded animate-pulse"></div>
+            </div>
+          </div>
         </div>
       </header>
     );
@@ -152,9 +256,15 @@ export default function Header() {
           </Link>
           <button
             onClick={() => setShowCart(true)}
-            className='flex items-center space-x-1 text-green-800 hover:text-green-600 font-medium transition-colors duration-200'
+            className='relative flex items-center space-x-1 text-green-800 hover:text-green-600 font-medium transition-colors duration-200 p-2 hover:bg-green-50 rounded-lg'
           >
-            <span>Cart</span>
+            <ShoppingCart className="w-5 h-5" />
+            <span className="hidden md:inline">Cart</span>
+            {cartItems.length > 0 && (
+              <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
+                {cartItems.length}
+              </span>
+            )}
           </button>
         </div>
         </div>
@@ -233,23 +343,20 @@ export default function Header() {
               {/* User Dropdown */}
               <div className="relative">
               <div 
-                className="flex items-center space-x-2 cursor-pointer p-2 rounded-lg hover:bg-green-50 transition-colors duration-200"
+                className="flex items-center space-x-3 cursor-pointer p-2 rounded-lg hover:bg-green-50 transition-colors duration-200"
                 onClick={() => setShowDropdown(!showDropdown)}
               >
-                <img 
-                  src={getUserProfilePictureUrl(user)}
-                  alt={user.name || 'User'}
-                  className="w-8 h-8 rounded-full object-cover border border-gray-200"
-                  onError={(e) => {
-                    e.target.src = '/images/default-profile.png';
-                  }}
-                />
+                <div className="relative">
+                  <ProfilePicture />
+                  {/* Online status indicator (optional) */}
+                  <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-white rounded-full"></div>
+                </div>
                 <div className="hidden sm:block">
-                  <span className="text-green-800 font-medium text-sm">
-                    {user.name}
+                  <span className="text-green-800 font-medium text-sm truncate max-w-24">
+                    {(fullUserData || user)?.name}
                   </span>
                   <p className="text-green-600 text-xs capitalize">
-                    {user.role}
+                    {(fullUserData || user)?.role}
                   </p>
                 </div>
                 <svg 
@@ -264,7 +371,25 @@ export default function Header() {
 
               {/* Dropdown Menu */}
               {showDropdown && (
-                <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50">
+                <div className="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50">
+                  {/* User info header in dropdown */}
+                  <div className="px-4 py-3 border-b border-gray-200">
+                    <div className="flex items-center space-x-3">
+                      <ProfilePicture size="w-12 h-12" />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-gray-900 truncate">
+                          {(fullUserData || user)?.name}
+                        </p>
+                        <p className="text-xs text-gray-500 truncate">
+                          {(fullUserData || user)?.email}
+                        </p>
+                        <p className="text-xs text-green-600 capitalize">
+                          {(fullUserData || user)?.role}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                  
                   <Link
                     to={getUserDashboardLink()}
                     className="block px-4 py-2 text-sm text-gray-700 hover:bg-green-50 hover:text-green-800 transition-colors duration-200"
