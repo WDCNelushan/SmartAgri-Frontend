@@ -1,0 +1,113 @@
+/* SmartAgri Crop Image Styles */
+
+/* Consistent crop image container styles */
+.crop-image-container {
+  position: relative;
+  background-color: #f9fafb; /* gray-50 */
+  overflow: hidden;
+}
+
+/* Main crop card image styling */
+.crop-card-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform 0.2s ease-in-out;
+}
+
+.crop-card-image:hover {
+  transform: scale(1.05);
+}
+
+/* Crop detail page main image */
+.crop-detail-main-image {
+  width: 100%;
+  height: 24rem; /* h-96 equivalent */
+  object-fit: contain;
+  background-color: #f9fafb;
+}
+
+/* Crop thumbnail images */
+.crop-thumbnail {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 0.25rem;
+  background-color: #f9fafb;
+  transition: opacity 0.2s ease-in-out;
+}
+
+.crop-thumbnail:hover {
+  opacity: 0.75;
+}
+
+/* Ensure consistent aspect ratios */
+.crop-card-container {
+  aspect-ratio: 1 / 1.2; /* Slightly taller than square for crop cards */
+}
+
+.crop-thumbnail-container {
+  aspect-ratio: 1 / 1; /* Perfect square for thumbnails */
+}
+
+/* Loading state for images */
+.crop-image-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #f3f4f6;
+  color: #9ca3af;
+}
+
+/* Image overlay for better text readability */
+.crop-image-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.05), transparent);
+  opacity: 0;
+  transition: opacity 0.2s ease-in-out;
+}
+
+.group:hover .crop-image-overlay {
+  opacity: 1;
+}
+
+/* Fallback styles for broken images */
+.crop-image-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #f3f4f6;
+  color: #9ca3af;
+  font-size: 0.875rem;
+  text-align: center;
+  padding: 1rem;
+}
+
+/* Responsive image grid */
+.crop-images-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+  gap: 0.5rem;
+}
+
+/* Media queries for responsive image sizing */
+@media (max-width: 640px) {
+  .crop-detail-main-image {
+    height: 16rem; /* Smaller on mobile */
+  }
+  
+  .crop-images-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .crop-detail-main-image {
+    height: 12rem; /* Even smaller on very small screens */
+  }
+  
+  .crop-images-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

@@ -64,7 +64,7 @@ export default function LoginPage() {
             redirectPath = '/agriOfficer/OverView';
             break;
           case 'farmer':
-            redirectPath = '/';
+            redirectPath = '/farmer/OverView';
             break;
           case 'buyer':
             redirectPath = '/';
