@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import CropImage, { CROP_IMAGE_SIZES } from './CropImage';
 
 export default function CropCard(props) {
     const getStateColor = (state) => {
@@ -21,16 +22,12 @@ export default function CropCard(props) {
         <Link to={`/cropOverView/${props.crops.cropID}`} className="group"> 
             <div className="bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow duration-200 border border-gray-200 m-3 max-w-sm overflow-hidden">
                 {/* Image */}
-                <div className="h-32 overflow-hidden">
-                    <img
-                        src={props.crops.main_image || '/placeholder-crop.svg'}
-                        alt={props.crops.name}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
-                        onError={(e) => {
-                            e.target.src = '/placeholder-crop.svg';
-                        }}
-                    />
-                </div>
+                <CropImage
+                    src={props.crops.main_image}
+                    alt={props.crops.name}
+                    size={CROP_IMAGE_SIZES.CARD}
+                    hoverable={true}
+                />
 
                 {/* Content */}
                 <div className="p-3">
@@ -46,7 +43,7 @@ export default function CropCard(props) {
                     
                     {/* Details in one line */}
                     <div className="flex justify-between text-xs text-gray-600 mb-2">
-                        <span>{props.crops.quantity} units</span>
+                        <span>{props.crops.quantity} Kg</span>
                         {props.crops.expectedPeriod && (
                             <span>{props.crops.expectedPeriod} days</span>
                         )}
