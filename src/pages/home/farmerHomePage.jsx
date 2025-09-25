@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, Routes, Route } from 'react-router-dom';
+import { Link, Routes, Route, Navigate } from 'react-router-dom';
 import { Package, ShoppingCart, Users, Home, Star, Bell, FileText } from 'lucide-react';
 import ControllerPriceCrops from '../Farmer/ControllerPriceCrops';
 import OverView from '../Farmer/OverView';
@@ -129,6 +129,7 @@ export default function FarmerHomePage() {
                     {isAuthenticated && 
                     
                     <Routes path="/*">
+                        <Route path="/" element={<Navigate to="/farmer/OverView" replace />} />
                         <Route path="/OverView" element={<OverView/>} />
                         <Route path="/ControllerPriceCrops" element={<ControllerPriceCrops />} />
                         <Route path="/CropList" element={<CropList/>} />
