@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Header from "../../components/header.jsx";
 import Footer from "../../components/footer.jsx";
+import TopTabs from "../../components/Awareness/TopTabs.jsx";
 
 const districts = ["Colombo", "Kandy", "Galle", "Jaffna", "Matara"];
 
@@ -63,6 +64,7 @@ export default function WeatherPage() {
   const [weather, setWeather] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const activeTab = "weather"; // for TopTabs
 
   const fetchWeather = async (district) => {
     if (!district) return;
@@ -95,8 +97,12 @@ export default function WeatherPage() {
       <Header />
       
       <main className="flex-1 py-8">
-        <div className="container mx-auto px-4 max-w-4xl min-h-[600px]">
-          <div className="bg-white rounded-xl shadow-lg p-8 min-h-[500px] flex flex-col">
+        <div className="container mx-auto px-4 max-w-7xl">
+          
+          {/* 🔹 Top-level Tabs */}
+          <TopTabs activeTab={activeTab} />
+
+          <div className="bg-white rounded-xl shadow-lg p-8 min-h-[500px] flex flex-col max-w-4xl mx-auto">
             {/* Header */}
             <div className="text-center space-y-2 mb-8">
               <h1 className="text-4xl font-bold text-green-800">

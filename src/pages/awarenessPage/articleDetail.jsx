@@ -73,6 +73,17 @@ export default function ArticleDetail() {
           </>
         }
       >
+        {/* Article Image */}
+        {article.image && (
+          <div className="mb-6">
+            <img
+              src={article.image}
+              alt={article.title}
+              className="w-full max-w-2xl mx-auto rounded-lg shadow-md"
+            />
+          </div>
+        )}
+
         {/* Description */}
         <p className="text-lg text-gray-700 mb-6">
           {article.description || "No summary available."}
