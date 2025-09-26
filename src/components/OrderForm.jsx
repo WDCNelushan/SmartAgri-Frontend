@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
+import { updateCropStock } from '../utils/azureBackendForCropsApi';
 
 const OrderForm = ({ cropId, cropName, stockLevel, price, farmerId, onOrderComplete }) => {
   const { user } = useAuth();
@@ -283,6 +284,18 @@ const OrderForm = ({ cropId, cropName, stockLevel, price, farmerId, onOrderCompl
             fullStructure: JSON.stringify(response.data, null, 2)
         });
 
+        // After successful order creation, update crop stock
+        try {
+            const newStockLevel = stockLevel - formData.quantity;
+            console.log(`Updating crop stock from ${stockLevel} to ${newStockLevel} (ordered: ${formData.quantity})`);
+            await updateCropStock(cropId, newStockLevel);
+            console.log('Crop stock updated successfully');
+        } catch (stockError) {
+            console.error('Error updating crop stock:', stockError);
+            // Don't throw here - order was successful, stock update is secondary
+            toast.error('Order placed but failed to update stock. Please refresh the page.');
+        }
+
         // After successful order creation, create notification
         try {
             console.log('Full order response:', response.data);
@@ -346,10 +359,9 @@ const OrderForm = ({ cropId, cropName, stockLevel, price, farmerId, onOrderCompl
         if (response && response.data) {
             console.log('Order process completed successfully');
             toast.success('Order placed successfully!');
-            onOrderComplete && onOrderComplete();
-
-          toast.success('Order placed successfully!');
-          onOrderComplete && onOrderComplete();
+            // Pass the new stock level back to parent component
+            const newStockLevel = stockLevel - formData.quantity;
+            onOrderComplete && onOrderComplete(newStockLevel);
         }
       } catch (orderError) {
         // Detailed error logging

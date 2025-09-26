@@ -9,11 +9,29 @@ export default function AvailableJobs() {
     const [loading, setLoading] = useState(true);
     const [updatingStatus, setUpdatingStatus] = useState({});
     const [farmerDetails, setFarmerDetails] = useState({});
+    const [notifications, setNotifications] = useState([]);
+    const [unreadCount, setUnreadCount] = useState(0);
+    const [showNotifications, setShowNotifications] = useState(false);
 
     // Fetch orders assigned to this driver
     useEffect(() => {
         fetchDriverOrders();
+        fetchNotifications();
     }, []);
+
+    // Close notification dropdown when clicking outside
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (showNotifications && !event.target.closest('.notification-dropdown')) {
+                setShowNotifications(false);
+            }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, [showNotifications]);
 
     // Function to fetch farmer details by farmerId from crops endpoint
     const fetchFarmerDetails = async (farmerId) => {
@@ -62,6 +80,85 @@ export default function AvailableJobs() {
         } catch (error) {
             console.error('Error fetching farmer details:', error);
             return null;
+        }
+    };
+
+    // Function to fetch driver notifications
+    const fetchNotifications = async () => {
+        try {
+            const token = localStorage.getItem('token');
+            const response = await axios.get(
+                `${import.meta.env.VITE_BACKEND_URL}/api/notifications`,
+                {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                }
+            );
+            
+            // Filter notifications for this driver
+            const driverNotifications = response.data.filter(notification => 
+                notification.userId === user.id
+            );
+            
+            setNotifications(driverNotifications);
+            setUnreadCount(driverNotifications.filter(n => !n.isRead).length);
+        } catch (error) {
+            console.error('Error fetching notifications:', error);
+        }
+    };
+
+    // Function to mark notification as read
+    const markAsRead = async (notificationId) => {
+        try {
+            const token = localStorage.getItem('token');
+            await axios.put(
+                `${import.meta.env.VITE_BACKEND_URL}/api/notifications/${notificationId}/read`,
+                {},
+                {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                }
+            );
+            
+            // Update local state
+            setNotifications(prev => 
+                prev.map(n => n._id === notificationId ? { ...n, isRead: true } : n)
+            );
+            setUnreadCount(prev => Math.max(0, prev - 1));
+        } catch (error) {
+            console.error('Error marking notification as read:', error);
+        }
+    };
+
+    // Function to mark all notifications as read
+    const markAllAsRead = async () => {
+        try {
+            const token = localStorage.getItem('token');
+            const unreadNotifications = notifications.filter(n => !n.isRead);
+            
+            await Promise.all(
+                unreadNotifications.map(notification =>
+                    axios.put(
+                        `${import.meta.env.VITE_BACKEND_URL}/api/notifications/${notification._id}/read`,
+                        {},
+                        {
+                            headers: {
+                                'Authorization': `Bearer ${token}`,
+                                'Content-Type': 'application/json'
+                            }
+                        }
+                    )
+                )
+            );
+            
+            setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
+            setUnreadCount(0);
+        } catch (error) {
+            console.error('Error marking all notifications as read:', error);
         }
     };
 
@@ -274,9 +371,97 @@ export default function AvailableJobs() {
 
     return (
         <div className="bg-white p-6 rounded-lg shadow">
-            <div className="mb-6">
-                <h1 className="text-2xl font-bold text-gray-900 mb-2">Available Jobs</h1>
-                <p className="text-gray-600">Manage your delivery orders and update status</p>
+            <div className="mb-6 flex justify-between items-center">
+                <div>
+                    <h1 className="text-2xl font-bold text-gray-900 mb-2">Available Jobs</h1>
+                    <p className="text-gray-600">Manage your delivery orders and update status</p>
+                </div>
+                
+                {/* Notification Bell */}
+                <div className="relative notification-dropdown">
+                    <button
+                        onClick={() => setShowNotifications(!showNotifications)}
+                        className="relative p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-full transition-colors"
+                    >
+                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                        </svg>
+                        {unreadCount > 0 && (
+                            <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center font-medium">
+                                {unreadCount > 99 ? '99+' : unreadCount}
+                            </span>
+                        )}
+                    </button>
+
+                    {/* Notification Dropdown */}
+                    {showNotifications && (
+                        <div className="absolute right-0 mt-2 w-80 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
+                            <div className="p-4 border-b border-gray-200">
+                                <div className="flex justify-between items-center">
+                                    <h3 className="text-lg font-semibold text-gray-900">Notifications</h3>
+                                    {unreadCount > 0 && (
+                                        <button
+                                            onClick={markAllAsRead}
+                                            className="text-sm text-blue-600 hover:text-blue-800"
+                                        >
+                                            Mark all as read
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+                            <div className="max-h-96 overflow-y-auto">
+                                {notifications.length === 0 ? (
+                                    <div className="p-4 text-center text-gray-500">
+                                        <div className="text-gray-400 mb-2">
+                                            <svg className="mx-auto h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                                            </svg>
+                                        </div>
+                                        <p>No notifications yet</p>
+                                    </div>
+                                ) : (
+                                    notifications.map((notification) => (
+                                        <div
+                                            key={notification._id}
+                                            className={`p-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer ${
+                                                !notification.isRead ? 'bg-blue-50' : ''
+                                            }`}
+                                            onClick={() => !notification.isRead && markAsRead(notification._id)}
+                                        >
+                                            <div className="flex items-start">
+                                                <div className="flex-1">
+                                                    <div className="flex items-center">
+                                                        <p className="text-sm font-medium text-gray-900">
+                                                            {notification.type === 'order_assigned' && '📦 New Order Assigned'}
+                                                            {notification.type === 'order_updated' && '🔄 Order Updated'}
+                                                            {notification.type === 'order_cancelled' && '❌ Order Cancelled'}
+                                                            {notification.type === 'delivery_reminder' && '⏰ Delivery Reminder'}
+                                                            {!['order_assigned', 'order_updated', 'order_cancelled', 'delivery_reminder'].includes(notification.type) && '📢 Notification'}
+                                                        </p>
+                                                        {!notification.isRead && (
+                                                            <span className="ml-2 w-2 h-2 bg-blue-500 rounded-full"></span>
+                                                        )}
+                                                    </div>
+                                                    <p className="text-sm text-gray-600 mt-1">
+                                                        {notification.message}
+                                                    </p>
+                                                    <p className="text-xs text-gray-400 mt-2">
+                                                        {new Date(notification.createdAt).toLocaleDateString('en-US', {
+                                                            month: 'short',
+                                                            day: 'numeric',
+                                                            hour: '2-digit',
+                                                            minute: '2-digit'
+                                                        })}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))
+                                )}
+                            </div>
+                        </div>
+                    )}
+                </div>
             </div>
 
             {orders.length === 0 ? (
