@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import { Edit, Trash2, Eye, Calendar, Package, DollarSign, CheckCircle, Clock, XCircle, Search, Filter, Leaf } from 'lucide-react';
 import { getOwnCrops, deleteCrop } from '../../utils/azureBackendForCropsApi';
+import '../home/cropOverView.css';
 
 export default function CropList() {
     const [crops, setCrops] = useState([]);
@@ -218,7 +219,10 @@ export default function CropList() {
                                                         </span>
                                                     </div>
                                                     <p className="text-sm text-gray-500 mb-3">ID: {crop.cropID}</p>
-                                                    <p className="text-gray-700 text-sm line-clamp-2">{crop.description}</p>
+                                                    <div 
+                                                        className="text-gray-700 text-sm line-clamp-2 rich-text-content"
+                                                        dangerouslySetInnerHTML={{ __html: crop.description || '' }}
+                                                    />
                                                 </div>
 
                                                 {/* Details Grid */}
