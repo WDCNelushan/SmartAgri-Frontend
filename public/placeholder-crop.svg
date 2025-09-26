@@ -1,7 +1,0 @@
-<svg width="400" height="300" xmlns="http://www.w3.org/2000/svg">
-  <rect width="400" height="300" fill="#f3f4f6"/>
-  <circle cx="200" cy="120" r="30" fill="#9ca3af"/>
-  <rect x="170" y="140" width="60" height="40" rx="5" fill="#9ca3af"/>
-  <path d="M180 180 L190 190 L200 170 L210 190 L220 180" stroke="#9ca3af" stroke-width="2" fill="none"/>
-  <text x="200" y="220" text-anchor="middle" fill="#6b7280" font-family="Arial" font-size="14">Crop Image</text>
-</svg>
