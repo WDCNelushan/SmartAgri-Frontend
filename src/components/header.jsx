@@ -167,7 +167,7 @@ export default function Header() {
   // Show loading state while checking authentication
   if (loading) {
     return (
-      <header className="bg-white/95 backdrop-blur-sm w-full h-[70px] fixed top-0 left-0 right-0 z-50 flex items-center shadow-md border-b border-gray-100 px-4 lg:px-8">
+      <header className="bg-white w-full h-[70px] relative flex items-center shadow-sm px-4 lg:px-8">
         <div className="flex items-center">
           <Link to="/" className="flex items-center">
             <img 
@@ -205,7 +205,7 @@ export default function Header() {
 
   return (
     <>
-      <header className="bg-white/95 backdrop-blur-sm w-full h-[70px] fixed top-0 left-0 right-0 z-50 flex items-center shadow-md border-b border-gray-100 px-4 lg:px-8">
+       <header className="bg-white w-full h-[70px] relative flex items-center shadow-sm px-4 lg:px-8">
         {/* Logo Section */}
         <div className="flex items-center">
           <Link to="/" className="flex items-center">
