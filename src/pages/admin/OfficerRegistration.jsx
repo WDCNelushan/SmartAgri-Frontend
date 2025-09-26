@@ -1,7 +1,7 @@
-import { useState } from 'react';
-import axios from 'axios';
+import { useState, useEffect } from 'react';
 import { toast } from 'react-hot-toast';
 import logoImg from '/Logo.png';
+import { createOfficer, validateImageFile, createImagePreview, revokeImagePreview } from '../../utils/azureBackendForOfficersApi.js';
 
 const districts = [
   "Colombo", "Gampaha", "Kalutara", "Kandy", "Matale", "Nuwara Eliya", "Galle",
@@ -20,11 +20,21 @@ export default function OfficerRegistration() {
     password: '',
     confirmPassword: '',
     role: 'admin', // Default
-    profilePic: ''
+    profileImage: null // Changed from profilePic to profileImage for file handling
   });
 
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
+  const [imagePreview, setImagePreview] = useState(null);
+
+  // Clean up image preview on component unmount
+  useEffect(() => {
+    return () => {
+      if (imagePreview) {
+        revokeImagePreview(imagePreview);
+      }
+    };
+  }, [imagePreview]);
 
   const validateForm = () => {
     const newErrors = {};
@@ -82,6 +92,14 @@ export default function OfficerRegistration() {
       }
     }
 
+    // Profile image validation (optional)
+    if (formData.profileImage) {
+      const imageValidation = validateImageFile(formData.profileImage);
+      if (!imageValidation.valid) {
+        newErrors.profileImage = imageValidation.errors[0]; // Show first error
+      }
+    }
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -100,6 +118,53 @@ export default function OfficerRegistration() {
     }));
   };
 
+  const handleImageChange = (e) => {
+    const file = e.target.files[0];
+    
+    if (file) {
+      // Clear previous error
+      if (errors.profileImage) {
+        setErrors(prev => ({ ...prev, profileImage: '' }));
+      }
+
+      // Validate image
+      const validation = validateImageFile(file);
+      if (!validation.valid) {
+        setErrors(prev => ({ ...prev, profileImage: validation.errors[0] }));
+        return;
+      }
+
+      // Clean up previous preview
+      if (imagePreview) {
+        revokeImagePreview(imagePreview);
+      }
+
+      // Set new image and create preview
+      setFormData(prev => ({ ...prev, profileImage: file }));
+      const previewUrl = createImagePreview(file);
+      setImagePreview(previewUrl);
+    } else {
+      // Clear image if no file selected
+      if (imagePreview) {
+        revokeImagePreview(imagePreview);
+      }
+      setFormData(prev => ({ ...prev, profileImage: null }));
+      setImagePreview(null);
+    }
+  };
+
+  const removeImage = () => {
+    if (imagePreview) {
+      revokeImagePreview(imagePreview);
+    }
+    setFormData(prev => ({ ...prev, profileImage: null }));
+    setImagePreview(null);
+    // Clear any image-related errors
+    if (errors.profileImage) {
+      setErrors(prev => ({ ...prev, profileImage: '' }));
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -108,31 +173,31 @@ export default function OfficerRegistration() {
     setLoading(true);
 
     try {
-      const payload = {
+      const officerData = {
         email: formData.email,
         name: formData.name,
         nic: formData.nic,
         phone: formData.phone,
         password: formData.password,
-        role: formData.role,
-        profilePic: formData.profilePic || null
+        role: formData.role
       };
 
       // Only include district if agriOfficer
       if (formData.role === 'agriOfficer' && formData.district) {
-        payload.district = formData.district;
+        officerData.district = formData.district;
       }
 
-      const token = localStorage.getItem('token');
-      const res = await axios.post(`${import.meta.env.VITE_BACKEND_URL}/api/officers`, payload, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
-      });
+      // Call API with officer data and profile image
+      const response = await createOfficer(officerData, formData.profileImage);
 
-      if (res.data.success) {
-        toast.success(`${res.data.officer.role === 'agriOfficer' ? 'Agri Officer' : 'Admin'} registered successfully!`);
+      if (response.success) {
+        toast.success(`${response.officer.role === 'agriOfficer' ? 'Agri Officer' : 'Admin'} registered successfully!`);
+        
+        // Clean up image preview
+        if (imagePreview) {
+          revokeImagePreview(imagePreview);
+        }
+        
         // Reset form
         setFormData({
           email: '',
@@ -142,20 +207,21 @@ export default function OfficerRegistration() {
           district: '',
           password: '',
           confirmPassword: '',
-          role: 'agriOfficer',
-          profilePic: ''
+          role: 'admin',
+          profileImage: null
         });
+        setImagePreview(null);
       } else {
-        toast.error(res.data.message || 'Registration failed');
+        toast.error(response.message || 'Registration failed');
       }
     } catch (error) {
       console.error('Officer registration error:', error);
 
-      if (error.response?.status === 401) {
+      if (error.message?.includes('Unauthorized') || error.message?.includes('401')) {
         toast.error('Unauthorized. Please log in again.');
         window.location.href = '/login';
-      } else if (error.response?.data?.message) {
-        toast.error(error.response.data.message);
+      } else if (error.message) {
+        toast.error(error.message);
       } else {
         toast.error('Could not connect to server. Please check your network.');
       }
@@ -306,20 +372,72 @@ export default function OfficerRegistration() {
           </div>
         )}
 
-        {/* Profile Picture URL */}
+        {/* Profile Picture Upload */}
         <div>
-          <label htmlFor="profilePic" className="block text-sm font-medium text-gray-700 mb-1">
+          <label className="block text-sm font-medium text-gray-700 mb-2">
             Profile Picture
           </label>
+          
+          {/* Image Preview */}
+          {imagePreview ? (
+            <div className="mb-3">
+              <div className="relative inline-block">
+                <img
+                  src={imagePreview}
+                  alt="Profile Preview"
+                  className="w-32 h-32 object-cover rounded-lg border-2 border-gray-200"
+                />
+                <button
+                  type="button"
+                  onClick={removeImage}
+                  className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center hover:bg-red-600 transition-colors"
+                  aria-label="Remove image"
+                >
+                  ×
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="mb-3">
+              <div className="w-32 h-32 bg-gray-100 rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center">
+                <svg className="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                </svg>
+              </div>
+            </div>
+          )}
+          
+          {/* File Input */}
           <input
-            type="url"
-            id="profilePic"
-            name="profilePic"
-            value={formData.profilePic}
-            onChange={handleChange}
-            placeholder="https://example.com/image.jpg"
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-200"
+            type="file"
+            id="profileImage"
+            name="profileImage"
+            accept="image/*"
+            onChange={handleImageChange}
+            className="hidden"
           />
+          
+          <label
+            htmlFor="profileImage"
+            className={`inline-flex items-center px-4 py-2 border rounded-lg cursor-pointer transition-colors ${
+              errors.profileImage 
+                ? 'border-red-500 text-red-700 bg-red-50 hover:bg-red-100' 
+                : 'border-gray-300 text-gray-700 bg-white hover:bg-gray-50'
+            }`}
+          >
+            <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+            Choose Profile Image
+          </label>
+          
+          <p className="text-xs text-gray-500 mt-1">
+            Supported formats: JPEG, PNG, GIF, WebP, BMP. Max size: 5MB
+          </p>
+          
+          {errors.profileImage && (
+            <p className="text-red-500 text-xs mt-1">{errors.profileImage}</p>
+          )}
         </div>
 
         {/* Password */}
