@@ -24,7 +24,7 @@ export default function HomePage() {
     <div className='min-h-screen w-full'>
       <Header/>
 
-      <div className='w-full min-h-[calc(100vh-70px)] pt-[70px]'>
+      <div className='w-full min-h-[calc(100vh-70px)]'>
 
         <Routes>
           <Route path="/crop" element={<Crop />} />
