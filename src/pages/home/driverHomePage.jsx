@@ -6,7 +6,7 @@ import AvailabelJobs from '../driver/availableJobs';
 import DriverNotifications from '../driver/Notifications';
 import { useAuth } from '../../context/AuthContext';
 import DriverReviews from '../driver/DriverReviews';
-import { getUserProfilePictureUrl } from '../../utils/azureBackendForUsersApi';
+import ProfilePicture from '../../components/ProfilePicture';
 
 
 export default function DriverHomePage() {
@@ -34,16 +34,7 @@ export default function DriverHomePage() {
             {/* User Profile */}
             <div className="px-6 py-4 border-b border-green-700 bg-green-700/50">
             <div className="flex items-center space-x-3">
-                <div className="w-8 h-8 rounded-full overflow-hidden bg-green-500 flex items-center justify-center">
-                    <img 
-                        src={getUserProfilePictureUrl(user)} 
-                        alt={user?.name || 'User'} 
-                        className="w-full h-full object-cover"
-                        onError={(e) => {
-                            e.target.src = '/images/default-profile.png';
-                        }}
-                    />
-                </div>
+                <ProfilePicture userData={user} size="w-8 h-8" />
                 <div>
                 <p className="text-white font-medium text-sm">
                     {user?.name || 'Guest Driver'}

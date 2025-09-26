@@ -59,6 +59,7 @@ export default function Cart({ isOpen, onClose }) {
                                 <p className="text-sm">Add some crops to get started!</p>
                             </div>
                         ) : (
+
                             <div className="space-y-6">
                                 {groupedItems.map((farmerGroup) => (
                                     <div key={farmerGroup.farmerId} className="bg-gray-50 rounded-lg p-4 border">
@@ -76,6 +77,7 @@ export default function Cart({ isOpen, onClose }) {
                                                     Rs. {farmerGroup.subtotal}
                                                 </p>
                                             </div>
+
                                         </div>
 
                                         {/* Farmer's Items */}

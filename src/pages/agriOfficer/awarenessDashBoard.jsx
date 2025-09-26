@@ -1,8 +1,9 @@
 import{ useEffect, useState } from "react";
-import { Link,useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
 import toast from 'react-hot-toast';
-import { Plus, Edit, Trash2, Video, FileText, Lightbulb, FileBarChart } from "lucide-react";
+import { Plus, Edit, Trash2, Video, FileText, Lightbulb, FileBarChart, Download } from "lucide-react";
+import jsPDF from 'jspdf';
 
 export default function AwarenessDashboard() {
   // state for each section
@@ -11,6 +12,14 @@ export default function AwarenessDashboard() {
   const [tips, setTips] = useState([]);
   const [activeTab, setActiveTab] = useState('videos'); // New state for active tab
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // Check if there's a state parameter to set the active tab
+  useEffect(() => {
+    if (location.state && location.state.activeTab) {
+      setActiveTab(location.state.activeTab);
+    }
+  }, [location.state]);
 
   // fetch data when page loads
   useEffect(() => {
@@ -92,6 +101,192 @@ export default function AwarenessDashboard() {
       console.warn("Unknown type:", type);
   }
 };
+
+  // Simple report generation function
+  const generateReport = () => {
+    try {
+      toast.loading('Generating comprehensive report...');
+      
+      // Debug: Check data structure
+      console.log('Videos data:', videos);
+      console.log('Articles data:', articles);
+      console.log('Tips data:', tips);
+      
+      // Create simple PDF
+      const pdf = new jsPDF();
+      let currentY = 30;
+      
+      // Title
+      pdf.setFontSize(18);
+      pdf.setFont('helvetica', 'bold');
+      pdf.text('SmartAgri Content Report', 105, 20, { align: 'center' });
+      
+      // Date
+      pdf.setFontSize(10);
+      pdf.setFont('helvetica', 'normal');
+      pdf.text(`Generated: ${new Date().toLocaleDateString()}`, 105, currentY, { align: 'center' });
+      currentY += 20;
+      
+      // Videos Section
+      if (videos.length > 0) {
+        // Section Header
+        pdf.setFontSize(14);
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFillColor(240, 240, 240);
+        pdf.rect(20, currentY - 5, 170, 12, 'F');
+        pdf.text(`Video Content  ${videos.length}`, 25, currentY + 2);
+        currentY += 15;
+        
+        // Table Headers
+        pdf.setFontSize(10);
+        pdf.setFont('helvetica', 'bold');
+        pdf.text('Title', 25, currentY);
+        pdf.text('Category', 120, currentY);
+        pdf.text('Date Created', 160, currentY);
+        currentY += 8;
+        
+        // Content rows
+        pdf.setFont('helvetica', 'normal');
+        videos.forEach((video, index) => {
+          if (currentY > 270) {
+            pdf.addPage();
+            currentY = 30;
+          }
+          
+          const title = (video.title || 'Untitled').substring(0, 30);
+          // Check multiple possible field names for category
+          const category = video.category || video.videoCategory || video.type || 'N/A';
+          // Check multiple possible field names for date
+          const date = video.createdAt || video.dateCreated || video.uploadDate || video.created_at;
+          const formattedDate = date ? new Date(date).toLocaleDateString() : 'N/A';
+          
+          pdf.text(title, 30, currentY);
+          pdf.text(category, 120, currentY);
+          pdf.text(formattedDate, 160, currentY);
+          currentY += 7;
+        });
+        
+        // Project Total (single total)
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFillColor(220, 220, 220);
+        pdf.rect(120, currentY + 2, 70, 10, 'F');
+        pdf.text(`Video Total: ${videos.length}`, 125, currentY + 7);
+        currentY += 25;
+      }
+      
+      // Articles Section
+      if (articles.length > 0) {
+        if (currentY > 200) {
+          pdf.addPage();
+          currentY = 30;
+        }
+        
+        // Section Header
+        pdf.setFontSize(14);
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFillColor(240, 240, 240);
+        pdf.rect(20, currentY - 5, 170, 12, 'F');
+        pdf.text(`Article Content  ${articles.length}`, 25, currentY + 2);
+        currentY += 15;
+        
+        // Table Headers
+        pdf.setFontSize(10);
+        pdf.setFont('helvetica', 'bold');
+        pdf.text('Title', 25, currentY);
+        pdf.text('Author', 120, currentY);
+        pdf.text('Date Created', 160, currentY);
+        currentY += 8;
+        
+        // Content rows
+        pdf.setFont('helvetica', 'normal');
+        articles.forEach((article, index) => {
+          if (currentY > 270) {
+            pdf.addPage();
+            currentY = 30;
+          }
+          
+          const title = (article.title || 'Untitled').substring(0, 30);
+          const author = article.author || article.authorName || 'Unknown';
+          const date = article.createdAt || article.dateCreated || article.publishDate || article.created_at;
+          const formattedDate = date ? new Date(date).toLocaleDateString() : 'N/A';
+          
+          pdf.text(title, 30, currentY);
+          pdf.text(author, 120, currentY);
+          pdf.text(formattedDate, 160, currentY);
+          currentY += 7;
+        });
+        
+        // Project Total (single total)
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFillColor(220, 220, 220);
+        pdf.rect(120, currentY + 2, 70, 10, 'F');
+        pdf.text(`Article Total: ${articles.length}`, 125, currentY + 7);
+        currentY += 25;
+      }
+      
+      // Tips Section
+      if (tips.length > 0) {
+        if (currentY > 200) {
+          pdf.addPage();
+          currentY = 30;
+        }
+        
+        // Section Header
+        pdf.setFontSize(14);
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFillColor(240, 240, 240);
+        pdf.rect(20, currentY - 5, 170, 12, 'F');
+        pdf.text(`Tips Content  ${tips.length}`, 25, currentY + 2);
+        currentY += 15;
+        
+        // Table Headers
+        pdf.setFontSize(10);
+        pdf.setFont('helvetica', 'bold');
+        pdf.text('Title', 25, currentY);
+        pdf.text('Category', 120, currentY);
+        pdf.text('Date Created', 160, currentY);
+        currentY += 8;
+        
+        // Content rows
+        pdf.setFont('helvetica', 'normal');
+        tips.forEach((tip, index) => {
+          if (currentY > 270) {
+            pdf.addPage();
+            currentY = 30;
+          }
+          
+          const title = (tip.title || 'Untitled').substring(0, 30);
+          // Check multiple possible field names for category
+          const category = tip.category || tip.tipCategory || tip.type || 'N/A';
+          // Check multiple possible field names for date
+          const date = tip.createdAt || tip.dateCreated || tip.created_at;
+          const formattedDate = date ? new Date(date).toLocaleDateString() : 'N/A';
+          
+          pdf.text(title, 30, currentY);
+          pdf.text(category, 120, currentY);
+          pdf.text(formattedDate, 160, currentY);
+          currentY += 7;
+        });
+        
+        // Project Total (single total)
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFillColor(220, 220, 220);
+        pdf.rect(120, currentY + 2, 70, 10, 'F');
+        pdf.text(`Tips Total: ${tips.length}`, 125, currentY + 7);
+        currentY += 25;
+      }
+      
+      // Save PDF
+      pdf.save(`smartagri_content_report_${new Date().toISOString().split('T')[0]}.pdf`);
+      
+      toast.dismiss();
+      toast.success('Professional report downloaded successfully!');
+    } catch (err) {
+      console.error('Error generating report:', err);
+      toast.dismiss();
+      toast.error('Failed to generate report');
+    }
+  };
 
 
   return (
@@ -309,85 +504,20 @@ export default function AwarenessDashboard() {
                   </div>
                 </div>
                 
-                {/* Report Options Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {/* Video Reports */}
-                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 hover:bg-blue-100 transition-colors duration-200">
-                    <div className="flex items-center gap-3 mb-4">
-                      <Video className="text-blue-600" size={24} />
-                      <h3 className="text-lg font-semibold text-blue-800">Video Reports</h3>
-                    </div>
-                    <p className="text-blue-600 mb-4 text-sm">Generate detailed reports on video content performance and engagement</p>
-                    <button className="w-full bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center justify-center gap-2 transition-colors duration-200">
-                      <FileBarChart size={16} />
-                      Generate Video Report
-                    </button>
+                {/* Simple Report Section */}
+                <div className="bg-green-50 border border-green-200 rounded-lg p-6 text-center">
+                  <div className="flex items-center justify-center gap-3 mb-4">
+                    <FileBarChart className="text-green-600" size={32} />
+                    <h3 className="text-xl font-semibold text-green-800">Generate Report</h3>
                   </div>
-
-                  {/* Article Reports */}
-                  <div className="bg-purple-50 border border-purple-200 rounded-lg p-6 hover:bg-purple-100 transition-colors duration-200">
-                    <div className="flex items-center gap-3 mb-4">
-                      <FileText className="text-purple-600" size={24} />
-                      <h3 className="text-lg font-semibold text-purple-800">Article Reports</h3>
-                    </div>
-                    <p className="text-purple-600 mb-4 text-sm">Generate comprehensive reports on article readership and impact</p>
-                    <button className="w-full bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg flex items-center justify-center gap-2 transition-colors duration-200">
-                      <FileBarChart size={16} />
-                      Generate Article Report
-                    </button>
-                  </div>
-
-                  {/* Tips Reports */}
-                  <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-6 hover:bg-yellow-100 transition-colors duration-200">
-                    <div className="flex items-center gap-3 mb-4">
-                      <Lightbulb className="text-yellow-600" size={24} />
-                      <h3 className="text-lg font-semibold text-yellow-800">Tips Reports</h3>
-                    </div>
-                    <p className="text-yellow-600 mb-4 text-sm">Generate reports on tips usage and farmer feedback</p>
-                    <button className="w-full bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-2 rounded-lg flex items-center justify-center gap-2 transition-colors duration-200">
-                      <FileBarChart size={16} />
-                      Generate Tips Report
-                    </button>
-                  </div>
-
-                  {/* Overall Summary Report */}
-                  <div className="bg-green-50 border border-green-200 rounded-lg p-6 hover:bg-green-100 transition-colors duration-200">
-                    <div className="flex items-center gap-3 mb-4">
-                      <FileBarChart className="text-green-600" size={24} />
-                      <h3 className="text-lg font-semibold text-green-800">Summary Report</h3>
-                    </div>
-                    <p className="text-green-600 mb-4 text-sm">Generate an overall summary report of all awareness content</p>
-                    <button className="w-full bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg flex items-center justify-center gap-2 transition-colors duration-200">
-                      <FileBarChart size={16} />
-                      Generate Summary Report
-                    </button>
-                  </div>
-
-                  {/* Performance Analytics */}
-                  <div className="bg-indigo-50 border border-indigo-200 rounded-lg p-6 hover:bg-indigo-100 transition-colors duration-200">
-                    <div className="flex items-center gap-3 mb-4">
-                      <FileBarChart className="text-indigo-600" size={24} />
-                      <h3 className="text-lg font-semibold text-indigo-800">Performance Analytics</h3>
-                    </div>
-                    <p className="text-indigo-600 mb-4 text-sm">Detailed analytics on content performance and user engagement</p>
-                    <button className="w-full bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg flex items-center justify-center gap-2 transition-colors duration-200">
-                      <FileBarChart size={16} />
-                      View Analytics
-                    </button>
-                  </div>
-
-                  {/* Export Data */}
-                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-6 hover:bg-gray-100 transition-colors duration-200">
-                    <div className="flex items-center gap-3 mb-4">
-                      <FileBarChart className="text-gray-600" size={24} />
-                      <h3 className="text-lg font-semibold text-gray-800">Export Data</h3>
-                    </div>
-                    <p className="text-gray-600 mb-4 text-sm">Export all awareness content data to CSV or PDF format</p>
-                    <button className="w-full bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg flex items-center justify-center gap-2 transition-colors duration-200">
-                      <FileBarChart size={16} />
-                      Export Data
-                    </button>
-                  </div>
+                  <p className="text-green-600 mb-6">Download a comprehensive PDF report with all content data</p>
+                  <button 
+                    onClick={generateReport}
+                    className="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg flex items-center justify-center gap-2 mx-auto transition-colors duration-200"
+                  >
+                    <Download size={20} />
+                    Download PDF Report
+                  </button>
                 </div>
 
                 {/* Quick Stats */}

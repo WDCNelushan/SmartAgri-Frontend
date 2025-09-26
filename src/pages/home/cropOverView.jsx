@@ -270,7 +270,7 @@ export default function CropOverView() {
                                         <img 
                                             src={currentImage} 
                                             alt={cropData.name}
-                                            className="w-full h-96 object-cover"
+                                            className="w-full h-96 object-contain"
                                             onError={(e) => {
                                                 e.target.src = '/placeholder-crop.svg';
                                             }}
@@ -296,14 +296,14 @@ export default function CropOverView() {
                                         {cropData.main_image && (
                                             <div 
                                                 onClick={() => setCurrentImage(cropData.main_image)}
-                                                className={`aspect-square bg-gray-100 rounded border overflow-hidden cursor-pointer hover:opacity-75 transition-opacity duration-200 ${
+                                                className={`aspect-square bg-gray-50 rounded border overflow-hidden cursor-pointer hover:opacity-75 transition-opacity duration-200 ${
                                                     currentImage === cropData.main_image ? 'border-green-500 border-2' : 'border-green-100'
                                                 }`}
                                             >
                                                 <img 
                                                     src={cropData.main_image} 
                                                     alt={`${cropData.name} main`}
-                                                    className="w-full h-full object-cover"
+                                                    className="w-full h-full object-contain p-1"
                                                     onError={(e) => {
                                                         e.target.src = '/placeholder-crop.svg';
                                                     }}
@@ -315,14 +315,14 @@ export default function CropOverView() {
                                             <div 
                                                 key={index} 
                                                 onClick={() => setCurrentImage(image)}
-                                                className={`aspect-square bg-gray-100 rounded border overflow-hidden cursor-pointer hover:opacity-75 transition-opacity duration-200 ${
+                                                className={`aspect-square bg-gray-50 rounded border overflow-hidden cursor-pointer hover:opacity-75 transition-opacity duration-200 ${
                                                     currentImage === image ? 'border-green-500 border-2' : 'border-green-100'
                                                 }`}
                                             >
                                                 <img 
                                                     src={image} 
                                                     alt={`${cropData.name} ${index + 1}`}
-                                                    className="w-full h-full object-cover"
+                                                    className="w-full h-full object-contain p-1"
                                                     onError={(e) => {
                                                         e.target.src = '/placeholder-crop.svg';
                                                     }}
