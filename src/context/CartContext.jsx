@@ -72,13 +72,48 @@ export function CartProvider({ children }) {
         toast.success('Cart cleared');
     };
 
+    // Group cart items by farmer
+    const getGroupedCartItems = () => {
+        const grouped = {};
+        
+        cartItems.forEach(item => {
+            const farmerId = item.farmerId;
+            if (!grouped[farmerId]) {
+                grouped[farmerId] = {
+                    farmerId: farmerId,
+                    farmerName: item.farmerName || 'Unknown Farmer',
+                    items: [],
+                    subtotal: 0
+                };
+            }
+            grouped[farmerId].items.push(item);
+            grouped[farmerId].subtotal += item.price * item.quantity;
+        });
+        
+        return Object.values(grouped);
+    };
+
+    // Get total number of farmers in cart
+    const getTotalFarmers = () => {
+        const farmerIds = new Set(cartItems.map(item => item.farmerId));
+        return farmerIds.size;
+    };
+
+    // Get total items count
+    const getTotalItems = () => {
+        return cartItems.reduce((total, item) => total + item.quantity, 0);
+    };
+
     const value = {
         cartItems,
         cartTotal,
         addToCart,
         removeFromCart,
         updateQuantity,
-        clearCart
+        clearCart,
+        getGroupedCartItems,
+        getTotalFarmers,
+        getTotalItems
     };
 
     return (

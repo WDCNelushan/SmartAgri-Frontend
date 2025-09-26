@@ -295,6 +295,38 @@ export async function searchCrops(query) {
 }
 
 /**
+ * Update crop stock quantity (decrease after order placement)
+ * @param {string} cropId - The crop ID
+ * @param {number} newQuantity - The new stock quantity
+ * @returns {Promise<Object>} - API response
+ */
+export async function updateCropStock(cropId, newQuantity) {
+    try {
+        const token = localStorage.getItem("token");
+        
+        if (!token) {
+            throw new Error("Authentication token not found");
+        }
+
+        const response = await axios.put(
+            `${API_BASE_URL}/api/crops/${cropId}/stock`,
+            { quantity: newQuantity },
+            {
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json',
+                }
+            }
+        );
+
+        return response.data;
+    } catch (error) {
+        console.error('Error updating crop stock:', error);
+        throw new Error(error.response?.data?.message || 'Failed to update crop stock');
+    }
+}
+
+/**
  * Utility function to validate image files
  * @param {FileList|Array} files - Files to validate
  * @param {number} maxFiles - Maximum number of files allowed
