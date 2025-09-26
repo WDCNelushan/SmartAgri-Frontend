@@ -127,19 +127,43 @@ export default function UploadArticleForm() {
       let res;
       if (isEditMode) {
         // ✅ UPDATE existing article
-        res = await axios.put(`http://localhost:5000/api/articles/${id}`, formData, {
+        const updateFormData = new FormData();
+        
+        // Append form fields
+        Object.keys(formData).forEach(key => {
+          updateFormData.append(key, formData[key]);
+        });
+        
+        // Append image if selected
+        if (selectedImage) {
+          updateFormData.append('image', selectedImage);
+        }
+
+        res = await axios.put(`http://localhost:5000/api/articles/${id}`, updateFormData, {
           headers: {
             "Authorization": `Bearer ${token}`,
-            "Content-Type": "application/json"
+            "Content-Type": "multipart/form-data"
           }
         });
         toast.success(res.data.message || "Article updated successfully!");
       } else {
         // ✅ CREATE new article
-        res = await axios.post("http://localhost:5000/api/articles", formData, {
+        const createFormData = new FormData();
+        
+        // Append form fields
+        Object.keys(formData).forEach(key => {
+          createFormData.append(key, formData[key]);
+        });
+        
+        // Append image if selected
+        if (selectedImage) {
+          createFormData.append('image', selectedImage);
+        }
+
+        res = await axios.post("http://localhost:5000/api/articles", createFormData, {
           headers: {
             "Authorization": `Bearer ${token}`,
-            "Content-Type": "application/json"
+            "Content-Type": "multipart/form-data"
           }
         });
         toast.success(res.data.message || "Article uploaded successfully!");
@@ -161,8 +185,10 @@ export default function UploadArticleForm() {
         setImageError("");
       }
 
-      // ✅ navigate back to dashboard
-      navigate("/agriOfficer/awarenessDashBoard");
+      // ✅ navigate back to dashboard with articles tab active
+      navigate("/agriOfficer/awarenessDashBoard", { 
+        state: { activeTab: 'articles' } 
+      });
 
     } catch (err) {
       console.error(err);

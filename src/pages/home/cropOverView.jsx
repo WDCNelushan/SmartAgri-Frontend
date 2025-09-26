@@ -49,6 +49,13 @@ export default function CropOverView() {
         fetchCropData();
     }, [paramsId]);
 
+    // Ensure purchase quantity doesn't exceed available stock
+    useEffect(() => {
+        if (cropData && purchaseQuantity > cropData.quantity) {
+            setPurchaseQuantity(Math.max(1, Math.min(cropData.quantity, purchaseQuantity)));
+        }
+    }, [cropData?.quantity, purchaseQuantity]);
+
     const formatDate = (dateString) => {
         return new Date(dateString).toLocaleDateString('en-US', {
             year: 'numeric',
@@ -92,6 +99,17 @@ export default function CropOverView() {
             return;
         }
 
+        // Check stock availability
+        if (cropData.quantity === 0) {
+            toast.error("This crop is currently out of stock");
+            return;
+        }
+
+        if (purchaseQuantity > cropData.quantity) {
+            toast.error(`Only ${cropData.quantity} kg available in stock`);
+            return;
+        }
+
         // Add to cart logic
         const cartItem = {
             cropId: cropData.cropID,
@@ -99,6 +117,7 @@ export default function CropOverView() {
             price: cropData.price,
             quantity: purchaseQuantity,
             farmerId: cropData.farmerId,
+            farmerName: cropData.farmerName || cropData.farmer || 'Unknown Farmer',
             image: cropData.main_image || '',
             addedAt: new Date().toISOString()
         };
@@ -123,6 +142,17 @@ export default function CropOverView() {
 
         if (cropData.state !== 'Approv') {
             toast.error("This crop is not approved for purchase yet");
+            return;
+        }
+
+        // Check stock availability
+        if (cropData.quantity === 0) {
+            toast.error("This crop is currently out of stock");
+            return;
+        }
+
+        if (purchaseQuantity > cropData.quantity) {
+            toast.error(`Only ${cropData.quantity} kg available in stock`);
             return;
         }
 
@@ -240,7 +270,7 @@ export default function CropOverView() {
                                         <img 
                                             src={currentImage} 
                                             alt={cropData.name}
-                                            className="w-full h-96 object-cover"
+                                            className="w-full h-96 object-contain"
                                             onError={(e) => {
                                                 e.target.src = '/placeholder-crop.svg';
                                             }}
@@ -266,14 +296,14 @@ export default function CropOverView() {
                                         {cropData.main_image && (
                                             <div 
                                                 onClick={() => setCurrentImage(cropData.main_image)}
-                                                className={`aspect-square bg-gray-100 rounded border overflow-hidden cursor-pointer hover:opacity-75 transition-opacity duration-200 ${
+                                                className={`aspect-square bg-gray-50 rounded border overflow-hidden cursor-pointer hover:opacity-75 transition-opacity duration-200 ${
                                                     currentImage === cropData.main_image ? 'border-green-500 border-2' : 'border-green-100'
                                                 }`}
                                             >
                                                 <img 
                                                     src={cropData.main_image} 
                                                     alt={`${cropData.name} main`}
-                                                    className="w-full h-full object-cover"
+                                                    className="w-full h-full object-contain p-1"
                                                     onError={(e) => {
                                                         e.target.src = '/placeholder-crop.svg';
                                                     }}
@@ -285,14 +315,14 @@ export default function CropOverView() {
                                             <div 
                                                 key={index} 
                                                 onClick={() => setCurrentImage(image)}
-                                                className={`aspect-square bg-gray-100 rounded border overflow-hidden cursor-pointer hover:opacity-75 transition-opacity duration-200 ${
+                                                className={`aspect-square bg-gray-50 rounded border overflow-hidden cursor-pointer hover:opacity-75 transition-opacity duration-200 ${
                                                     currentImage === image ? 'border-green-500 border-2' : 'border-green-100'
                                                 }`}
                                             >
                                                 <img 
                                                     src={image} 
                                                     alt={`${cropData.name} ${index + 1}`}
-                                                    className="w-full h-full object-cover"
+                                                    className="w-full h-full object-contain p-1"
                                                     onError={(e) => {
                                                         e.target.src = '/placeholder-crop.svg';
                                                     }}
@@ -336,17 +366,33 @@ export default function CropOverView() {
                                 </div>
 
                                 {/* Stock Status */}
-                                <div className="flex items-center space-x-4 p-4 bg-gray-50 rounded-lg border border-green-100">
+                                <div className={`flex items-center space-x-4 p-4 rounded-lg border ${
+                                    cropData.quantity > 0 
+                                        ? 'bg-gray-50 border-green-100' 
+                                        : 'bg-red-50 border-red-200'
+                                }`}>
                                     <div className="flex items-center">
-                                        <Package className="w-5 h-5 text-green-600 mr-2" />
-                                        <span className="text-green-800 font-medium">
-                                            {cropData.quantity} kg available
+                                        <Package className={`w-5 h-5 mr-2 ${
+                                            cropData.quantity > 0 ? 'text-green-600' : 'text-red-600'
+                                        }`} />
+                                        <span className={`font-medium ${
+                                            cropData.quantity > 0 ? 'text-green-800' : 'text-red-800'
+                                        }`}>
+                                            {cropData.quantity > 0 
+                                                ? `${cropData.quantity} kg available` 
+                                                : 'Stock not available'
+                                            }
                                         </span>
                                     </div>
+                                    {cropData.quantity <= 5 && cropData.quantity > 0 && (
+                                        <span className="text-orange-600 text-sm font-medium bg-orange-100 px-2 py-1 rounded">
+                                            Low stock!
+                                        </span>
+                                    )}
                                 </div>
 
-                                {/* Quantity Selector and Purchase - Only for approved crops */}
-                                {cropData.state === 'Approv' && (
+                                {/* Quantity Selector and Purchase - Only for approved crops with stock */}
+                                {cropData.state === 'Approv' && cropData.quantity > 0 && (
                                     <div className="border border-green-100 rounded-lg p-4 hover:shadow-lg transition-shadow duration-200">
                                         <div className="flex items-center space-x-4 mb-4">
                                             <label className="text-sm font-medium text-gray-700">Quantity:</label>
@@ -398,6 +444,23 @@ export default function CropOverView() {
                                                 <DollarSign className="w-5 h-5 mr-2" />
                                                 BUY NOW
                                             </button>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Out of Stock Message */}
+                                {cropData.state === 'Approv' && cropData.quantity === 0 && (
+                                    <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+                                        <div className="flex items-center justify-center">
+                                            <Package className="w-5 h-5 text-red-600 mr-2" />
+                                            <span className="text-red-800 font-medium">
+                                                This crop is currently out of stock
+                                            </span>
+                                        </div>
+                                        <div className="text-center mt-2">
+                                            <span className="text-red-600 text-sm">
+                                                Please check back later or contact the farmer for availability
+                                            </span>
                                         </div>
                                     </div>
                                 )}
@@ -505,9 +568,21 @@ export default function CropOverView() {
                                 cropName={cropData.name}
                                 stockLevel={cropData.quantity}
                                 price={cropData.price}
-                                onOrderComplete={() => {
+                                farmerId={cropData.farmerId}
+                                onOrderComplete={(newStockLevel) => {
+                                    // Update the local crop data with new stock level
+                                    if (newStockLevel !== undefined) {
+                                        setCropData(prev => ({
+                                            ...prev,
+                                            quantity: newStockLevel
+                                        }));
+                                        // Reset purchase quantity to 1 if it exceeds new stock
+                                        if (purchaseQuantity > newStockLevel) {
+                                            setPurchaseQuantity(Math.max(1, newStockLevel));
+                                        }
+                                    }
                                     setShowOrderForm(false);
-                                    navigate('/orders');
+                                    navigate('/buyer/OverView');
                                 }}
                             />
                         </div>
