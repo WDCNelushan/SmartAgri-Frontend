@@ -12,7 +12,6 @@ import ContactUsDashboard from '../admin/ContactUsDashboard';
 import FAQDashboardPage from '../admin/FAQDashboardPage';
 import TicketsDashboard from '../admin/TicketsDashboard';
 import AdminNotifications from '../admin/Notifications';
-import InactiveUsers from '../admin/InactiveUsers';
 import ProfilePicture from '../../components/ProfilePicture';
 
 
@@ -71,7 +70,7 @@ export default function AdminHomePage() {
                 
                 <Link to="/admin/SystemUsers" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
                 <Users className="w-4 h-4 mr-3" />
-                <span className="font-medium">System Users</span>
+                <span className="font-medium">Users</span>
                 <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200"></div>
                 </Link>
 
@@ -80,13 +79,7 @@ export default function AdminHomePage() {
                 <span className="font-medium">Officer Registration</span>
                 </Link>
 
-                 <Link to="/admin/inactive-users" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 shadow-sm hover:shadow-md">
-                <Users className="w-5 h-5 mr-3 group-hover:scale-110 transition-transform" />
-                <span className="font-medium">Inactive Users</span>
-                </Link>
-
-
-                <Link to="/Admin/Reviews" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+                <Link to="/admin/Reviews" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
                 <BookOpen className="w-4 h-4 mr-3" />
                 <span className="font-medium">Communication</span>
                 <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
@@ -146,14 +139,12 @@ export default function AdminHomePage() {
 
                     <Route path="/SystemUsers" element={<SystemUsers/>} />
                     <Route path="/officer-registration" element={<OfficerRegistration/>} />
-                    <Route path="/inactive-users" element={<InactiveUsers/>} />
                     <Route path="/Communication" element={<Communication/>} />
                     <Route path="/Reviews" element={<AboutUsDashboard />} />
                     <Route path="/contactDash" element={<ContactUsDashboard />} />
                     <Route path="/faqDash" element={<FAQDashboardPage/>} />
                     <Route path="/ticketDash" element={<TicketsDashboard/>} />
                     <Route path="/Notifications" element={<AdminNotifications />} />
-                    <Route path="/UserManagement" element={<div>User Management Coming Soon</div>} />
                     <Route path="/awarenessDashBoard" element={<AwarenessDashboard />} />
                     <Route path="/Reports" element={<div>Reports Coming Soon</div>} />
 
