@@ -2,6 +2,8 @@ import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { createCropWithImages, validateImageFiles } from '../../utils/azureBackendForCropsApi';
+import RichTextEditor from '../../components/RichTextEditor';
+import './FarmerForms.css';
 
 
 
@@ -35,9 +37,17 @@ export default function AddCropForm() {
         return true;
     };
 
+    // Helper function to check if rich text content is empty
+    const isRichTextEmpty = (htmlContent) => {
+        if (!htmlContent) return true;
+        // Remove HTML tags and check if there's actual text content
+        const textContent = htmlContent.replace(/<[^>]*>/g, '').trim();
+        return textContent.length === 0;
+    };
+
     async function handleSubmit() {
         // Validation
-        if (!name || !quantity || !harvestDate || !price || !description) {
+        if (!name || !quantity || !harvestDate || !price || isRichTextEmpty(description)) {
             toast.error("Please fill in all required fields");
             return;
         }
@@ -117,7 +127,7 @@ export default function AddCropForm() {
 
     return (
         <div className="p-4">
-            <div className="bg-white rounded-lg shadow-lg border max-w-4xl mx-auto">
+                <div className="bg-white rounded-lg shadow-lg border max-w-4xl mx-auto">
                 <div className="bg-green-800 text-white p-4">
                     <h1 className="text-2xl font-bold text-center">Add New Crop</h1>
                     <p className="text-center mt-1">Fill in the details to add a new crop for sale</p>
@@ -297,13 +307,12 @@ export default function AddCropForm() {
                             <label className="block text-sm font-medium mb-1" htmlFor="description">
                                 Crop Description <span className="text-red-500">*</span>
                             </label>
-                            <textarea 
-                                id="description"
+                            <RichTextEditor
+                                value={description}
+                                onChange={setDescription}
                                 placeholder="Enter detailed crop description, quality, farming methods, etc..."
-                                rows="4"
-                                value={description} 
-                                onChange={(e) => setDescription(e.target.value)}
-                                className="w-full p-3 border rounded-lg focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-200"
+                                height="200px"
+                                className="w-full"
                             />
                         </div>
 
