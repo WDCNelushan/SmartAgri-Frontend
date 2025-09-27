@@ -23,7 +23,31 @@ export default function AdminHomePage() {
     return (
         <div className="bg-gray-50 w-full h-screen flex">
         {/* Sidebar */}
-        <div className="w-64 h-screen text-white shadow-lg border-r" style={{backgroundColor: '#0F3F22', borderColor: '#0A2A18'}}>
+        <div 
+            className="w-64 h-screen text-white shadow-lg border-r overflow-y-auto" 
+            style={{
+                backgroundColor: '#0F3F22', 
+                borderColor: '#0A2A18',
+                scrollbarWidth: 'thin',
+                scrollbarColor: '#0C3220 #0F3F22'
+            }}
+        >
+            <style jsx>{`
+                div::-webkit-scrollbar {
+                    width: 6px;
+                }
+                div::-webkit-scrollbar-track {
+                    background: #0F3F22;
+                    border-radius: 3px;
+                }
+                div::-webkit-scrollbar-thumb {
+                    background: #0C3220;
+                    border-radius: 3px;
+                }
+                div::-webkit-scrollbar-thumb:hover {
+                    background: #1A4A2E;
+                }
+            `}</style>
             
             {/* Header */}
             <div className="px-6 py-4 border-b" style={{borderColor: '#0A2A18'}}>
@@ -45,51 +69,50 @@ export default function AdminHomePage() {
                 </div>
             </div>
 
-            {/* Navigation */}
-
-            <nav className="px-4 py-6 flex-1">
+            {/* Navigation Menu */}
+            <nav className="px-4 py-6">
             <div className="space-y-2">
                 <div className="text-gray-400 text-xs font-semibold uppercase tracking-wider px-3 py-2">
                 Main Menu
                 </div>
                 
-                <Link to="/admin/OverView" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-gray-700 rounded-lg transition-all duration-200">
+                <Link to="/admin/OverView" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-[#0C3220] rounded-lg transition-all duration-200">
                 <span className="font-medium">Overview</span>
                 </Link>
 
                 
-                <Link to="/admin/SystemUsers" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-gray-700 rounded-lg transition-all duration-200">
+                <Link to="/admin/SystemUsers" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-[#0C3220] rounded-lg transition-all duration-200">
                 <span className="font-medium">System Users</span>
                 </Link>
 
-                <Link to="/admin/officer-registration" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-gray-700 rounded-lg transition-all duration-200">
+                <Link to="/admin/officer-registration" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-[#0C3220] rounded-lg transition-all duration-200">
                 <span className="font-medium">Officer Registration</span>
                 </Link>
 
-                 <Link to="/admin/inactive-users" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-gray-700 rounded-lg transition-all duration-200">
+                 <Link to="/admin/inactive-users" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-[#0C3220] rounded-lg transition-all duration-200">
                 <span className="font-medium">Inactive Users</span>
                 </Link>
 
 
-                <Link to="/Admin/Reviews" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-gray-700 rounded-lg transition-all duration-200">
+                <Link to="/Admin/Reviews" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-[#0C3220] rounded-lg transition-all duration-200">
                 <span className="font-medium">Communication</span>
                 </Link>
 
-                <Link to="/admin/awarenessDashBoard" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-gray-700 rounded-lg transition-all duration-200">
+                <Link to="/admin/awarenessDashBoard" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-[#0C3220] rounded-lg transition-all duration-200">
                 <span className="font-medium">Awareness</span>
                 </Link>
 
-                <Link to="/admin/Notifications" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-gray-700 rounded-lg transition-all duration-200">
+                <Link to="/admin/Notifications" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-[#0C3220] rounded-lg transition-all duration-200">
                 <span className="font-medium">Notifications</span>
                 </Link>
 
                
 
-                <Link to="/admin/Reports" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-gray-700 rounded-lg transition-all duration-200">
+                <Link to="/admin/Reports" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-[#0C3220] rounded-lg transition-all duration-200">
                 <span className="font-medium">Reports</span>
                 </Link>
 
-                <Link to="/" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-gray-700 rounded-lg transition-all duration-200">
+                <Link to="/" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-[#0C3220] rounded-lg transition-all duration-200">
                 <Home className="w-4 h-4 mr-3" />
                 <span className="font-medium">Go to Home</span>
                 </Link>
@@ -98,7 +121,7 @@ export default function AdminHomePage() {
             </div>
             </nav>
 
-            {/* Footer */}
+            {/* Footer Section */}
             
         </div>
 
