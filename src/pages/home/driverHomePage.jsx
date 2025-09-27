@@ -45,19 +45,19 @@ export default function DriverHomePage() {
                 Main Menu
                 </div>
 
-                <Link to="/Driver/OverView" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-gray-700 rounded-lg transition-all duration-200">
+                <Link to="/Driver/OverView" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-[#0C3220] rounded-lg transition-all duration-200">
                 <span className="font-medium">Overview</span>
                 </Link>
 
-                <Link to="/Driver/AvailableJobs" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-gray-700 rounded-lg transition-all duration-200">
+                <Link to="/Driver/AvailableJobs" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-[#0C3220] rounded-lg transition-all duration-200">
                 <span className="font-medium">Available Jobs</span>
                 </Link>
 
-                <Link to="/Driver/aboutDriver" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-gray-700 rounded-lg transition-all duration-200">
+                <Link to="/Driver/aboutDriver" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-[#0C3220] rounded-lg transition-all duration-200">
                 <span className="font-medium">My Reviews</span>
                 </Link>
 
-                <Link to="/" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-gray-700 rounded-lg transition-all duration-200">
+                <Link to="/" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-[#0C3220] rounded-lg transition-all duration-200">
                 <Home className="w-4 h-4 mr-3" />
                 <span className="font-medium">Go to Home</span>
                 </Link>

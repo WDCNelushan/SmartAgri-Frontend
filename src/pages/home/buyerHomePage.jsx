@@ -42,11 +42,11 @@ export default function BuyerHomePage() {
                 Main Menu
                 </div>
 
-                <Link to="/Buyer/OverView" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-gray-700 rounded-lg transition-all duration-200">
+                <Link to="/Buyer/OverView" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-[#0C3220] rounded-lg transition-all duration-200">
                 <span className="font-medium">Overview</span>
                 </Link>
 
-                 <Link to="/" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-gray-700 rounded-lg transition-all duration-200">
+                 <Link to="/" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-[#0C3220] rounded-lg transition-all duration-200">
                 <Home className="w-4 h-4 mr-3" />
                 <span className="font-medium">Go to Home</span>
                 </Link>

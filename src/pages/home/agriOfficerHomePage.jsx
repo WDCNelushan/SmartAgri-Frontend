@@ -51,27 +51,27 @@ export default function AgriOfficerHomePage() {
                 Main Menu
                 </div>
 
-                <Link to="/AgriOfficer/OverView" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white rounded-lg transition-all duration-200" onMouseEnter={(e) => e.target.style.backgroundColor = '#0C3220'} onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}>
+                <Link to="/AgriOfficer/OverView" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-[#0C3220] rounded-lg transition-all duration-200">
                 <span className="font-medium">Overview</span>
                 </Link>
 
-                <Link to="/AgriOfficer/PendingFarmers" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white rounded-lg transition-all duration-200" onMouseEnter={(e) => e.target.style.backgroundColor = '#0C3220'} onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}>
+                <Link to="/AgriOfficer/PendingFarmers" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-[#0C3220] rounded-lg transition-all duration-200">
                 <span className="font-medium">Pending Farmers</span>
                 </Link>
 
-                <Link to="/AgriOfficer/AwarenessDashboard" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white rounded-lg transition-all duration-200" onMouseEnter={(e) => e.target.style.backgroundColor = '#0C3220'} onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}>
+                <Link to="/AgriOfficer/AwarenessDashboard" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-[#0C3220] rounded-lg transition-all duration-200">
                 <span className="font-medium">Awareness</span>
                 </Link>
 
-                <Link to="/AgriOfficer/Reviews" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white rounded-lg transition-all duration-200" onMouseEnter={(e) => e.target.style.backgroundColor = '#0C3220'} onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}>
+                <Link to="/AgriOfficer/Reviews" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-[#0C3220] rounded-lg transition-all duration-200">
                 <span className="font-medium">Communication</span>
                 </Link>
 
-                <Link to="/AgriOfficer/ControllerPrice" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white rounded-lg transition-all duration-200" onMouseEnter={(e) => e.target.style.backgroundColor = '#0C3220'} onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}>
+                <Link to="/AgriOfficer/ControllerPrice" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-[#0C3220] rounded-lg transition-all duration-200">
                 <span className="font-medium">Controller Price</span>
                 </Link>
 
-                <Link to="/" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white rounded-lg transition-all duration-200" onMouseEnter={(e) => e.target.style.backgroundColor = '#0C3220'} onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}>
+                <Link to="/" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-[#0C3220] rounded-lg transition-all duration-200">
                 <Home className="w-4 h-4 mr-3" />
                 <span className="font-medium">Go to Home</span>
                 </Link>
