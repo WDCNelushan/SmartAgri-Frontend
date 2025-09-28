@@ -49,6 +49,15 @@ export async function registerUser(userData, profilePicture = null, roleSpecific
             });
         }
 
+        // Add vehicle object as JSON string for driver
+        if (userData.role === 'driver' && userData.vehicleType && userData.numberPlate) {
+            const vehicleData = {
+                vehicleType: userData.vehicleType,
+                numberPlate: userData.numberPlate
+            };
+            formData.append('vehicle', JSON.stringify(vehicleData));
+        }
+
         const response = await fetch(`${API_BASE_URL}/api/users`, {
             method: 'POST',
             body: formData
@@ -91,7 +100,9 @@ export async function loginUser(email, password) {
 
         // Store user data and token in localStorage
         if (data.user && data.token) {
-            localStorage.setItem('user', JSON.stringify(data.user));
+            // Normalize user object to always have 'id' field
+            const normalizedUser = { ...data.user, id: data.user.id || data.user._id };
+            localStorage.setItem('user', JSON.stringify(normalizedUser));
             localStorage.setItem('token', data.token);
         }
 

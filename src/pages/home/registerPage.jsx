@@ -55,10 +55,8 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  // Vehicle management
-  const [vehicles, setVehicles] = useState([
-    { vehicleType: '', numberPlate: '', vehiclePictures: [] }
-  ]);
+  // Vehicle management (only one vehicle allowed)
+  const [vehicle, setVehicle] = useState({ vehicleType: '', numberPlate: '', vehiclePictures: [] });
 
   // Real-time validation
   const validateField = (name, value) => {
@@ -171,42 +169,15 @@ export default function RegisterPage() {
     return '';
   };
 
-  // Handle vehicle changes with validation
-  const updateVehicle = (index, field, value) => {
-    const updated = [...vehicles];
-    updated[index][field] = value;
-    setVehicles(updated);
-
+  // Handle single vehicle changes with validation
+  const updateVehicle = (field, value) => {
+    const updated = { ...vehicle, [field]: value };
+    setVehicle(updated);
     // Real-time validation for vehicleType and numberPlate
     if (field === 'vehicleType' || field === 'numberPlate') {
       const error = validateVehicleField(field, value);
-      setErrors(prev => ({ ...prev, [`vehicle-${index}-${field === 'vehicleType' ? 'type' : 'plate'}`]: error }));
+      setErrors(prev => ({ ...prev, [`vehicle-${field === 'vehicleType' ? 'type' : 'plate'}`]: error }));
     }
-  };
-
-  const addVehicle = () => {
-    setVehicles(prev => [...prev, { vehicleType: '', numberPlate: '', vehiclePictures: [] }]);
-    setFiles(prev => ({
-      ...prev,
-      vehicles: [...prev.vehicles, []]
-    }));
-    setPreviews(prev => ({
-      ...prev,
-      vehicles: [...prev.vehicles, []]
-    }));
-  };
-
-  const removeVehicle = (index) => {
-    if (vehicles.length === 1) return; // Keep at least one
-    setVehicles(prev => prev.filter((_, i) => i !== index));
-    setFiles(prev => ({
-      ...prev,
-      vehicles: prev.vehicles.filter((_, i) => i !== index)
-    }));
-    setPreviews(prev => ({
-      ...prev,
-      vehicles: prev.vehicles.filter((_, i) => i !== index)
-    }));
   };
 
   // Handle image uploads
@@ -347,12 +318,9 @@ export default function RegisterPage() {
 
     // Driver-specific validations
     if (formData.role === 'driver') {
-      const invalidVehicle = vehicles.some((v, i) => {
-        if (!v.vehicleType) newErrors[`vehicle-${i}-type`] = 'Vehicle type required';
-        if (!v.numberPlate) newErrors[`vehicle-${i}-plate`] = 'Number plate required';
-        else if (!/^[A-Z]{2,3}-\d{4}$/i.test(v.numberPlate)) newErrors[`vehicle-${i}-plate`] = 'Invalid format (e.g., AB-1234)';
-        return !v.vehicleType || !v.numberPlate;
-      });
+      if (!vehicle.vehicleType) newErrors['vehicle-type'] = 'Vehicle type required';
+      if (!vehicle.numberPlate) newErrors['vehicle-plate'] = 'Number plate required';
+      else if (!/^[A-Z]{2,3}-\d{4}$/i.test(vehicle.numberPlate)) newErrors['vehicle-plate'] = 'Invalid format (e.g., AB-1234)';
     }
 
     // Buyer requires shop name
@@ -370,6 +338,7 @@ export default function RegisterPage() {
     const loadingToast = toast.loading('Creating account...', { style: { background: '#008236', color: '#fff' } });
 
     try {
+      // ✅ Prepare payload
       const userData = {
         email: formData.email,
         name: formData.name,
@@ -382,20 +351,22 @@ export default function RegisterPage() {
       };
 
       if (formData.role === 'buyer') userData.shopName = formData.shopName;
-      if (formData.role === 'driver') userData.licenseNumber = formData.licenseNumber;
+      if (formData.role === 'driver') {
+        userData.licenseNumber = formData.licenseNumber;
+        
+        userData.vehicleType = vehicle.vehicleType;
+        userData.numberPlate = vehicle.numberPlate;
+      }
 
-      // Prepare payload
+      // Prepare role-specific files
       const roleSpecificFiles = {};
       if (formData.role === 'farmer') roleSpecificFiles.farmPictures = files.farmPictures;
       if (formData.role === 'buyer') roleSpecificFiles.shopPictures = files.shopPictures;
-      if (formData.role === 'driver') {
-        roleSpecificFiles.vehicles = vehicles.map((v, i) => ({
-          vehicleType: v.vehicleType,
-          numberPlate: v.numberPlate.toUpperCase(),
-          vehiclePictures: files.vehicles[i] || []
-        }));
+      if (formData.role === 'driver' && files.vehicles[0]?.length > 0) {
+        roleSpecificFiles.vehiclePictures = files.vehicles[0];
       }
 
+      // Call API
       const result = await registerUser(userData, files.profilePicture, roleSpecificFiles);
 
       toast.dismiss(loadingToast);
@@ -504,83 +475,63 @@ export default function RegisterPage() {
                 {errors.licenseNumber && <p className="text-red-500 text-xs mt-1">{errors.licenseNumber}</p>}
               </div>
 
-              {/* Vehicles List */}
-              {vehicles.map((vehicle, vIdx) => (
-                <div key={vIdx} className="border-l-4 border-teal-300 pl-4 pb-4">
-                  <h4 className="font-medium text-gray-800 mb-3">Vehicle {vIdx + 1}</h4>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Vehicle Type *</label>
-                      <select
-                        value={vehicle.vehicleType}
-                        onChange={(e) => updateVehicle(vIdx, 'vehicleType', e.target.value)}
-                        className={`w-full px-4 py-2 border rounded-lg ${errors[`vehicle-${vIdx}-type`] ? 'border-red-300' : 'border-gray-300'}`}
-                      >
-                        <option value="">Select Type</option>
-                        {vehicleTypes.map(t => <option key={t} value={t}>{t}</option>)}
-                      </select>
-                      {errors[`vehicle-${vIdx}-type`] && <p className="text-red-500 text-xs mt-1">{errors[`vehicle-${vIdx}-type`]}</p>}
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Number Plate *</label>
-                      <input
-                        type="text"
-                        value={vehicle.numberPlate}
-                        onChange={(e) => updateVehicle(vIdx, 'numberPlate', e.target.value.toUpperCase())}
-                        placeholder="AB-1234 or ABC-1234"
-                        className={`w-full px-4 py-2 border rounded-lg ${errors[`vehicle-${vIdx}-plate`] ? 'border-red-300' : 'border-gray-300'}`}
-                      />
-                      {errors[`vehicle-${vIdx}-plate`] && <p className="text-red-500 text-xs mt-1">{errors[`vehicle-${vIdx}-plate`]}</p>}
-                    </div>
-                  </div>
-
-                  {/* Vehicle Pictures */}
-                  <div className="mt-3">
-                    <label className="block text-sm font-medium text-gray-700">Vehicle Pictures (one or More)</label>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      multiple
-                      onChange={(e) => handleVehiclePictures(vIdx, e)}
-                      className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:bg-green-50 file:text-green-700 hover:file:bg-green-100"
-                    />
-                    {previews.vehicles[vIdx]?.length > 0 && (
-                      <div className="grid grid-cols-3 gap-2 mt-2">
-                        {previews.vehicles[vIdx].map((preview, pIdx) => (
-                          <div key={pIdx} className="relative">
-                            <img src={preview} alt="Vehicle" className="w-full h-20 object-cover rounded" />
-                            <button
-                              type="button"
-                              onClick={() => removeVehiclePicture(vIdx, pIdx)}
-                              className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600"
-                            >
-                              <X size={12} />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  {vehicles.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => removeVehicle(vIdx)}
-                      className="text-sm text-red-600 hover:text-red-800 mt-2"
+              {/* Single Vehicle */}
+              <div className="border-l-4 border-teal-300 pl-4 pb-4">
+                <h4 className="font-medium text-gray-800 mb-3">Vehicle</h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Vehicle Type *</label>
+                    <select
+                      value={vehicle.vehicleType}
+                      onChange={(e) => updateVehicle('vehicleType', e.target.value)}
+                      className={`w-full px-4 py-2 border rounded-lg ${errors['vehicle-type'] ? 'border-red-300' : 'border-gray-300'}`}
                     >
-                      Remove Vehicle
-                    </button>
+                      <option value="">Select Type</option>
+                      {vehicleTypes.map(t => <option key={t} value={t}>{t}</option>)}
+                    </select>
+                    {errors['vehicle-type'] && <p className="text-red-500 text-xs mt-1">{errors['vehicle-type']}</p>}
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Number Plate *</label>
+                    <input
+                      type="text"
+                      value={vehicle.numberPlate}
+                      onChange={(e) => updateVehicle('numberPlate', e.target.value.toUpperCase())}
+                      placeholder="AB-1234 or ABC-1234"
+                      className={`w-full px-4 py-2 border rounded-lg ${errors['vehicle-plate'] ? 'border-red-300' : 'border-gray-300'}`}
+                    />
+                    {errors['vehicle-plate'] && <p className="text-red-500 text-xs mt-1">{errors['vehicle-plate']}</p>}
+                  </div>
+                </div>
+
+                {/* Vehicle Pictures */}
+                <div className="mt-3">
+                  <label className="block text-sm font-medium text-gray-700">Vehicle Pictures (one or More)</label>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={(e) => handleVehiclePictures(0, e)}
+                    className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:bg-green-50 file:text-green-700 hover:file:bg-green-100"
+                  />
+                  {previews.vehicles[0]?.length > 0 && (
+                    <div className="grid grid-cols-3 gap-2 mt-2">
+                      {previews.vehicles[0].map((preview, pIdx) => (
+                        <div key={pIdx} className="relative">
+                          <img src={preview} alt="Vehicle" className="w-full h-20 object-cover rounded" />
+                          <button
+                            type="button"
+                            onClick={() => removeVehiclePicture(0, pIdx)}
+                            className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600"
+                          >
+                            <X size={12} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
                   )}
                 </div>
-              ))}
-
-              <button
-                type="button"
-                onClick={addVehicle}
-                className="text-sm text-teal-600 hover:text-teal-800"
-              >
-                + Add Another Vehicle
-              </button>
+              </div>
             </>
           )}
 
@@ -678,7 +629,6 @@ export default function RegisterPage() {
               {errors.confirmPassword && <p className="text-red-500 text-xs mt-1">{errors.confirmPassword}</p>}
             </div>
           </div>
-
 
           {/* Submit Button */}
           <button

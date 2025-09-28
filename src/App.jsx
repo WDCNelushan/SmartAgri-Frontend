@@ -15,7 +15,8 @@ import BuyerHomePage from './pages/home/buyerHomePage';
 import AgriOfficerHomePage from './pages/home/agriOfficerHomePage'
 import AdminHomePage from './pages/home/adminHomePage'
 import ProfilePage from './pages/home/profilePage';
-import EditProfilePage from './pages/home/egitProfilePage';
+import EditUserProfile from './pages/home/editUserProfilePage';
+import EditOfficerProfile from './pages/home/editOfficerProfilePage';
 import AboutTargets from "./pages/home/AboutTargets";
 import ContactUsPage from './pages/home/ContactUsPage';
 import FAQView from "./pages/home/FAQView";
@@ -48,13 +49,13 @@ function App() {
               <Route path="/buyer/*" element={<BuyerHomePage />} />
               <Route path="/driver/*" element={<DriverHomePage />} />
               <Route path="/profile" element={<ProfilePage />} />
-              <Route path="/profile/edit" element={<EditProfilePage />} />
               <Route path="/about" element={<AboutUsPage />} />
               <Route path="/Awareness" element={<GovSupport />} />
               <Route path="/agriOfficer/*" element={<AgriOfficerHomePage />} />
               <Route path="/admin/*" element={<AdminHomePage />} />
               <Route path="/profile" element={<ProfilePage />} />
-              <Route path="/profile/edit" element={<EditProfilePage />} />
+              <Route path="/profile/edit" element={<EditUserProfile />} />
+              <Route path="/officer/edit" element={<EditOfficerProfile />} />
               <Route path="/target" element={<AboutTargets />} />
               <Route path="/contact" element={<ContactUsPage />} />
               <Route path="/faq" element={<FAQView />} />

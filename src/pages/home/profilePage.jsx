@@ -7,6 +7,7 @@ import { toast } from 'react-hot-toast';
 import Header from '../../components/header';
 import Footer from '../../components/footer';
 import { getUserProfilePictureUrl } from '../../utils/azureBackendForUsersApi';
+import { Link } from 'react-router-dom';
 
 export default function ProfilePage() {
   const { user: currentUser, logout } = useAuth();
@@ -175,6 +176,16 @@ export default function ProfilePage() {
                 </div>
               )}
 
+              {/* License Number - Only for Driver */}
+              {profileData.role === 'driver' && profileData.driverDetails?.licenseNumber && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">License Number</label>
+                  <div className="border border-gray-300 rounded-lg px-3 py-2 bg-gray-50">
+                    {profileData.driverDetails.licenseNumber}
+                  </div>
+                </div>
+              )}
+
               {/* Status - Only for Farmer */}
               {profileData.role === 'farmer' && profileData.farmerDetails?.status && (
                 <div>
@@ -242,15 +253,22 @@ export default function ProfilePage() {
               <>
                 <h3 className="text-xl font-semibold text-gray-900 mb-4">Vehicle Information</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                  <p><strong>License Number:</strong> {profileData.driverDetails.licenseNumber}</p>
-                  <p><strong>Vehicle Type:</strong> {profileData.driverDetails.vehicles?.[0]?.vehicleType}</p>
-                  <p><strong>Number Plate:</strong> {profileData.driverDetails.vehicles?.[0]?.numberPlate}</p>
+                  <p><strong>Vehicle Type:</strong> {profileData.driverDetails.vehicleType || 'N/A'}</p>
+                  <p><strong>Number Plate:</strong> {profileData.driverDetails.numberPlate || 'N/A'}</p>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Vehicle Pictures</label>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    {(profileData.driverDetails.vehicles?.[0]?.vehiclePictues || []).map((pic, idx) => (
-                      <img key={idx} src={pic} alt={`Vehicle ${idx + 1}`} className="w-full h-24 object-cover rounded-lg shadow-sm" />
+                    {(profileData.driverDetails.vehiclePictures || []).map((pic, idx) => (
+                      <img
+                        key={idx}
+                        src={pic}
+                        alt={`Vehicle ${idx + 1}`}
+                        className="w-full h-24 object-cover rounded-lg shadow-sm"
+                        onError={(e) => {
+                          e.target.src = '/images/placeholder-image.png';
+                        }}
+                      />
                     ))}
                   </div>
                 </div>
@@ -277,13 +295,12 @@ export default function ProfilePage() {
 
           {/* Edit Button */}
           <div className="px-6 py-4 bg-gray-50 border-t border-gray-200 flex flex-wrap gap-3 justify-end">
-            {/* Dynamic Edit Profile Link Based on Role */}
-            <a
-              href={
+            <Link
+              to={
                 ['farmer', 'buyer', 'driver'].includes(profileData.role)
-                  ? '/edit-user-profile'
+                  ? '/profile/edit'
                   : ['agriOfficer', 'admin'].includes(profileData.role)
-                    ? '/edit-officer-profile'
+                    ? '/officer/edit'
                     : '/login' // fallback
               }
               className="inline-flex items-center bg-teal-600 hover:bg-teal-700 text-white text-sm py-2 px-4 rounded-lg transition-colors"
@@ -292,18 +309,19 @@ export default function ProfilePage() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
               </svg>
               Edit Profile
-            </a>
+            </Link>
 
             {/* Change Password Button */}
-            <a
-              href="/change-password"
+            <Link
+              to="/change-password"
               className="inline-flex items-center bg-gray-600 hover:bg-gray-700 text-white text-sm py-2 px-4 rounded-lg transition-colors"
             >
               <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
               </svg>
               Change Password
-            </a>
+            </Link>
+            
           </div>
         </div>
       </main>
