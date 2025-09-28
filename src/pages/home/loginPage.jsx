@@ -49,7 +49,6 @@ export default function LoginPage() {
       const data = res.data;
 
       if (data.success) {
-        toast.success('Login successful!');
         login(data.user, data.token);
 
         // Redirect based on role
