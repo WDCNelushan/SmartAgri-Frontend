@@ -355,7 +355,7 @@ export default function ControllerPriceManager() {
                                     {item.ControlPriceCropName}
                                 </h3>
                                 <p className="text-2xl font-bold text-green-600 mb-3">
-                                    Rs. {item.ControlPrice.toLocaleString()}
+                                    Rs. {item.ControlPrice.toLocaleString()}/kg
                                 </p>
 
                                 {/* Actions */}
@@ -450,7 +450,7 @@ export default function ControllerPriceManager() {
                                         <div>
                                             <label className="text-sm font-medium text-gray-500">Price</label>
                                             <p className="text-2xl font-bold text-green-600">
-                                                Rs. {selectedItem.ControlPrice.toLocaleString()}
+                                                Rs. {selectedItem.ControlPrice.toLocaleString()}/kg
                                             </p>
                                         </div>
                                     </div>
@@ -500,7 +500,7 @@ export default function ControllerPriceManager() {
 
                                         <div>
                                             <label className="block text-sm font-medium text-gray-700 mb-1">
-                                                Price (Rs.) *
+                                                Price (Rs.)/kg *
                                             </label>
                                             <input
                                                 type="number"
