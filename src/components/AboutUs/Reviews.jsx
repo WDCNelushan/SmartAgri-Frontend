@@ -1,8 +1,6 @@
 import axios from "axios";
 import React, { useState, useEffect } from "react";
-
-
-//import { v4 as uuidv4 } from "uuid"; // for dummy _id
+import { toast } from "react-hot-toast";
 
 export default function Reviews() {
   const [currentUser, setCurrentUser] = useState(null);
@@ -116,14 +114,14 @@ export default function Reviews() {
         targetType: "system",
       };
 
-      const token = localStorage.getItem("token"); // or however you store it
+      const token = localStorage.getItem("token");
 
       const res = await axios.post(
         "http://localhost:5000/api/reviews",
         newReview,
         {
           headers: {
-            Authorization: `Bearer ${token}`, // or however you store it
+            Authorization: `Bearer ${token}`,
           },
         }
       );
@@ -143,7 +141,7 @@ export default function Reviews() {
       });
       setErrors({});
       setShowForm(false);
-      alert("✅ Thank you for your review!");
+    toast("✅ Thank you for your review!");
     } catch (error) {
       //  console.error(error);
 
@@ -153,7 +151,7 @@ export default function Reviews() {
         error.response.data &&
         error.response.data.message
       ) {
-        alert(`❌ ${error.response.data.message}`); // Shows "You have already reviewed this target"
+        alert("`❌ ${error.response.data.message}`");
       } else {
         alert("❌ Error submitting review!");
       }
@@ -181,11 +179,12 @@ export default function Reviews() {
         )
       );
 
-      setEditingReview(null); // exit edit mode
-      alert("✅ Review updated successfully!");
+      setEditingReview(null);
+      toast("✅ Review updated successfully!");
     } catch (error) {
       console.error("Edit error:", error);
-      alert(`❌ ${error.response?.data?.message || "Failed to update review"}`);
+      // toast(`❌ ${error.response?.data?.message || "Failed to update review"}`);
+      toast("⚠️ Comment must be between 10 and 500 characters.");
     }
   };
 
@@ -203,10 +202,10 @@ export default function Reviews() {
 
       // Remove from UI
       setReviews((prev) => prev.filter((review) => review._id !== reviewId));
-      alert("✅ Review deleted successfully!");
+      toast("✅ Review deleted successfully!");
     } catch (error) {
       console.error("Delete error:", error);
-      alert(`❌ ${error.response?.data?.message || "Failed to delete review"}`);
+      toast(`❌ ${error.response?.data?.message || "Failed to delete review"}`);
     }
   };
 
@@ -304,30 +303,32 @@ export default function Reviews() {
           connections.
         </p>
 
-        {currentUser && currentUser.role !== "admin" && currentUser.role !== "agriOfficer" && (
-          <>
-          <button
-            onClick={() => setShowForm(!showForm)}
-            className="bg-gradient-to-r from-green-600 to-green-700 text-white px-8 py-3 rounded-full font-semibold hover:from-green-700 hover:to-green-800 transition-all duration-200 transform hover:scale-105 shadow-lg"
-          >
-            {showForm ? "Cancel" : "Share Your Experience"}
-          </button>
+        {currentUser &&
+          currentUser.role !== "admin" &&
+          currentUser.role !== "agriOfficer" && (
+            <>
+              <button
+                onClick={() => setShowForm(!showForm)}
+                className="bg-gradient-to-r from-green-600 to-green-700 text-white px-8 py-3 rounded-full font-semibold hover:from-green-700 hover:to-green-800 transition-all duration-200 transform hover:scale-105 shadow-lg"
+              >
+                {showForm ? "Cancel" : "Share Your Experience"}
+              </button>
 
-          {/*Reviews Farmers & Drivers*/}
-          {currentUser.role === "buyer" && (
-            <button
-            onClick={() => window.location.href = "/target"} // or use navigate if using React Router
-          className="ml-4 bg-gradient-to-r from-green-600 to-green-700 text-white px-8 py-3 rounded-full font-semibold hover:from-green-700 hover:to-green-800 transition-all duration-200 transform hover:scale-105 shadow-lg"
-        >
-          Review Farmers & Drivers
-        </button>
+              {/*Reviews Farmers & Drivers*/}
+              {currentUser.role === "buyer" && (
+                <button
+                  onClick={() => (window.location.href = "/target")} // or use navigate if using React Router
+                  className="ml-4 bg-gradient-to-r from-green-600 to-green-700 text-white px-8 py-3 rounded-full font-semibold hover:from-green-700 hover:to-green-800 transition-all duration-200 transform hover:scale-105 shadow-lg"
+                >
+                  Review Farmers & Drivers
+                </button>
+              )}
+            </>
           )}
-          </>
-        )}
       </div>
 
       {/* Review Form */}
-      {showForm && currentUser &&  (
+      {showForm && currentUser && (
         <div className="bg-white rounded-2xl shadow-xl p-8 mb-16 border border-green-100">
           <div className="flex items-center mb-6">
             <div className="bg-green-100 p-3 rounded-full mr-4">
@@ -563,14 +564,11 @@ export default function Reviews() {
       {/* Display reviews */}
       <div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-
           {reviews.map(
             (review, index) => (
               console.log(`Review #${index} reviewer:`, review.reviewer),
               console.log(`Profile pic value:`, review.reviewer?.profilePic),
               (
-                // ... rest of your JSX
-
                 <div
                   key={index}
                   className="bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden group"
@@ -580,7 +578,10 @@ export default function Reviews() {
                     <div className="flex items-start justify-between mb-6">
                       <div className="flex items-center space-x-4">
                         <img
-                          src={review.reviewer?.profilePic || "/images/default-profile.png"}
+                          src={
+                            review.reviewer?.profilePic ||
+                            "/images/default-profile.png"
+                          }
                           alt={review.reviewer?.name || "User"}
                           className="w-16 h-16 rounded-full object-cover ring-4 ring-green-100"
                           onError={(e) => {
@@ -603,7 +604,6 @@ export default function Reviews() {
                             </span>
                           </div>
                         </div>
-
                       </div>
 
                       <div className="text-right">
@@ -630,7 +630,6 @@ export default function Reviews() {
                                 day: "numeric",
                               })}`}
                         </p>
-                        {/* <span className="text-sm text-gray-500">{review.date}</span> */}
                       </div>
                     </div>
 
@@ -672,39 +671,6 @@ export default function Reviews() {
                               Verified User
                             </span>
                           </div>
-
-                          {/* DEBUG: Check ID types and values */}
-                          {(() => {
-                            const reviewId = review.reviewer?._id;
-                            const currentUserId = currentUser?._id;
-                            const isMatch =
-                              String(reviewId) === String(currentUserId);
-
-                            console.log("---------- DEBUG START ----------");
-                            console.log(
-                              "Review ID:",
-                              reviewId,
-                              "| Type:",
-                              typeof reviewId
-                            );
-                            console.log(
-                              "Current User ID:",
-                              currentUserId,
-                              "| Type:",
-                              typeof currentUserId
-                            );
-                            console.log(
-                              "Are they equal? (stringified):",
-                              isMatch
-                            );
-                            console.log(
-                              "Raw comparison (reviewId === currentUserId):",
-                              reviewId === currentUserId
-                            );
-                            console.log("---------- DEBUG END ----------");
-
-                            return null; // Don't render anything, just log
-                          })()}
 
                           {/* Edit & Delete Buttons (only for own reviews) */}
                           {currentUser &&
