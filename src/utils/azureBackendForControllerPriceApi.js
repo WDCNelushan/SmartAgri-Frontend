@@ -69,14 +69,29 @@ export async function createControllerPriceWithImage(controllerPriceData, cropIm
         }
 
         // Validate required fields
-        if (!controllerPriceData.ControlPriceCropName) {
+        if (!controllerPriceData.ControlPriceCropName || !controllerPriceData.ControlPriceCropName.trim()) {
             throw new Error('Crop name is required');
         }
-        if (!controllerPriceData.ControlPrice) {
-            throw new Error('Price is required');
+        if (!controllerPriceData.ControlPrice || controllerPriceData.ControlPrice <= 0) {
+            throw new Error('Price must be greater than 0');
         }
         if (!cropImage) {
             throw new Error('Image is required for creating controller price');
+        }
+        
+        // Validate image file
+        if (!(cropImage instanceof File)) {
+            throw new Error('Invalid image file');
+        }
+        
+        // Check file type
+        if (!cropImage.type.startsWith('image/')) {
+            throw new Error('File must be an image');
+        }
+        
+        // Check file size (5MB limit)
+        if (cropImage.size > 5 * 1024 * 1024) {
+            throw new Error('Image size must be less than 5MB');
         }
 
         // Debug logging
@@ -93,13 +108,19 @@ export async function createControllerPriceWithImage(controllerPriceData, cropIm
         
         // Add crop image (required according to your backend model)
         console.log('Adding image file:', cropImage.name, cropImage.type, cropImage.size);
-        formData.append('ControlPriceCropImage', cropImage);
+        formData.append('ControlPriceCropImage', cropImage, cropImage.name);
 
         // Log formData contents
         console.log('FormData contents:');
         for (let [key, value] of formData.entries()) {
-            console.log(`${key}:`, value instanceof File ? `File: ${value.name}` : value);
+            console.log(`${key}:`, value instanceof File ? `File: ${value.name}, Size: ${value.size}, Type: ${value.type}` : value);
         }
+        
+        // Additional debugging for the request
+        console.log('Request URL:', `${API_BASE_URL}/api/controlprice/`);
+        console.log('Request method: POST');
+        console.log('Has token:', !!token);
+        console.log('Token prefix:', token ? token.substring(0, 20) + '...' : 'None');
 
         const response = await axios.post(
             `${API_BASE_URL}/api/controlprice/`,
@@ -119,9 +140,19 @@ export async function createControllerPriceWithImage(controllerPriceData, cropIm
             status: error.response?.status,
             statusText: error.response?.statusText,
             data: error.response?.data,
-            config: error.config
+            config: {
+                url: error.config?.url,
+                method: error.config?.method,
+                headers: error.config?.headers
+            }
         });
-        throw new Error(error.response?.data?.message || 'Failed to create controller price with image');
+        
+        // Log the raw error message from backend
+        if (error.response?.data) {
+            console.error('Backend response:', JSON.stringify(error.response.data, null, 2));
+        }
+        
+        throw new Error(error.response?.data?.message || error.response?.data?.error || 'Failed to create controller price with image');
     }
 }
 
