@@ -124,7 +124,7 @@ export default function AwarenessDashboard() {
         
         // Table Headers
         pdf.setFontSize(10);
-        pdf.setFont('helvetica', 'bold');
+        pdf.setFont('helvetica', 'bold');  
         pdf.text('Title', 25, currentY);
         pdf.text('Category', 120, currentY);
         pdf.text('Date Created', 160, currentY);
