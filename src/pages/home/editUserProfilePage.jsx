@@ -40,6 +40,8 @@ const districts = [
 ];
 
 export default function EditUserProfile() {
+  // Availability state for drivers
+  const [availability, setAvailability] = useState('available');
   const { user: currentUser, logout } = useAuth();
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -156,6 +158,10 @@ export default function EditUserProfile() {
   };
 
   useEffect(() => {
+    // Set initial availability from user profile if driver
+    if (currentUser?.role === 'driver' && currentUser.availability) {
+      setAvailability(currentUser.availability);
+    }
     if (!currentUser) {
       toast.error('User not logged in');
       return setTimeout(() => (window.location.href = '/login'), 1500);
@@ -209,6 +215,10 @@ export default function EditUserProfile() {
       numberPlate: user.driverDetails?.numberPlate || '',
       vehiclePictures: user.driverDetails?.vehiclePictures || []
     });
+    // Set availability from driverDetails.isAvailable boolean
+    if (user.role === 'driver' && typeof user.driverDetails?.isAvailable === 'boolean') {
+      setAvailability(user.driverDetails.isAvailable ? 'available' : 'unavailable');
+    }
     if (user.role === 'farmer') {
       setFarmPictures(user.farmerDetails?.farmPictures?.length > 0 
         ? [...user.farmerDetails.farmPictures] : ['']);
@@ -416,7 +426,10 @@ export default function EditUserProfile() {
       const roleSpecificFiles = {};
       if (formData.role === 'farmer') roleSpecificFiles.farmPictures = farmPictureFiles;
       if (formData.role === 'buyer') roleSpecificFiles.shopPictures = shopPictureFiles;
-      if (formData.role === 'driver') roleSpecificFiles.vehiclePictures = vehiclePictureFiles;
+          if (formData.role === 'driver') {
+            userData.isAvailable = availability === 'available';
+            roleSpecificFiles.vehiclePictures = vehiclePictureFiles;
+          }
       const result = await updateUserProfile(userData, profilePictureFile, roleSpecificFiles);
       if (result.success) {
         toast.success('Profile updated successfully!');
@@ -597,44 +610,71 @@ export default function EditUserProfile() {
 
             {formData.role === 'driver' && (
               <div className="space-y-2">
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Vehicle Type <span className="text-red-500">*</span></label>
-                    <select
-                      name="vehicleType"
-                      value={formData.vehicleType || ''}
-                      onChange={e => {
-                        const value = e.target.value;
-                        setFormData(prev => ({ ...prev, vehicleType: value }));
-                        const error = validateVehicleField('vehicleType', value);
-                        setErrors(prev => ({ ...prev, vehicleType: error }));
-                      }}
-                      className={`w-full px-4 py-2 border rounded-lg ${errors.vehicleType ? "border-red-500" : "border-gray-300"}`}
-                    >
-                      <option value="">Select Vehicle Type</option>
-                      {vehicleTypes.map(type => (
-                        <option key={type} value={type}>{type}</option>
-                      ))}
-                    </select>
-                    {errors.vehicleType && <p className="text-red-500 text-xs mt-1">{errors.vehicleType}</p>}
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Number Plate <span className="text-red-500">*</span></label>
-                    <input
-                      type="text"
-                      name="numberPlate"
-                      value={formData.numberPlate || ''}
-                      onChange={e => {
-                        const value = e.target.value;
-                        setFormData(prev => ({ ...prev, numberPlate: value }));
-                        const error = validateVehicleField('numberPlate', value);
-                        setErrors(prev => ({ ...prev, numberPlate: error }));
-                      }}
-                      className={`w-full px-4 py-2 border rounded-lg ${errors.numberPlate ? "border-red-500" : "border-gray-300"}`}
-                      placeholder="AB-1234 or ABC-1234"
-                    />
-                    {errors.numberPlate && <p className="text-red-500 text-xs mt-1">{errors.numberPlate}</p>}
+                <div className="mb-4">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Availability <span className="text-red-500">*</span></label>
+                    <div className="flex gap-6 mb-6">
+                      <label className="flex items-center gap-2">
+                        <input
+                          type="radio"
+                          name="availability"
+                          value="available"
+                          checked={availability === 'available'}
+                          onChange={() => setAvailability('available')}
+                          className="accent-green-600"
+                        />
+                        <span>Available</span>
+                      </label>
+                      <label className="flex items-center gap-2">
+                        <input
+                          type="radio"
+                          name="availability"
+                          value="unavailable"
+                          checked={availability === 'unavailable'}
+                          onChange={() => setAvailability('unavailable')}
+                          className="accent-red-600"
+                        />
+                        <span>Unavailable</span>
+                      </label>
+                    </div>
+                  
+                  <div className="flex flex-col md:flex-row gap-4">
+                    <div className="flex-1">
+                      <label className="block text-sm font-medium text-gray-700 mb-2">Vehicle Type <span className="text-red-500">*</span></label>
+                      <select
+                        name="vehicleType"
+                        value={formData.vehicleType || ''}
+                        onChange={e => {
+                          const value = e.target.value;
+                          setFormData(prev => ({ ...prev, vehicleType: value }));
+                          const error = validateVehicleField('vehicleType', value);
+                          setErrors(prev => ({ ...prev, vehicleType: error }));
+                        }}
+                        className={`w-full px-4 py-2 border rounded-lg ${errors.vehicleType ? "border-red-500" : "border-gray-300"}`}
+                      >
+                        <option value="">Select Vehicle Type</option>
+                        {vehicleTypes.map(type => (
+                          <option key={type} value={type}>{type}</option>
+                        ))}
+                      </select>
+                      {errors.vehicleType && <p className="text-red-500 text-xs mt-1">{errors.vehicleType}</p>}
+                    </div>
+                    <div className="flex-1">
+                      <label className="block text-sm font-medium text-gray-700 mb-2">Number Plate <span className="text-red-500">*</span></label>
+                      <input
+                        type="text"
+                        name="numberPlate"
+                        value={formData.numberPlate || ''}
+                        onChange={e => {
+                          const value = e.target.value;
+                          setFormData(prev => ({ ...prev, numberPlate: value }));
+                          const error = validateVehicleField('numberPlate', value);
+                          setErrors(prev => ({ ...prev, numberPlate: error }));
+                        }}
+                        className={`w-full px-4 py-2 border rounded-lg ${errors.numberPlate ? "border-red-500" : "border-gray-300"}`}
+                        placeholder="AB-1234 or ABC-1234"
+                      />
+                      {errors.numberPlate && <p className="text-red-500 text-xs mt-1">{errors.numberPlate}</p>}
+                    </div>
                   </div>
                 </div>
 

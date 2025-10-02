@@ -129,7 +129,7 @@ export default function InactiveUsers() {
                         onClick={() => handleBlockUser(user._id, user.role, isOfficer)}
                         className="bg-red-600 hover:bg-red-700 text-white py-1 px-3 rounded text-sm transition-colors"
                       >
-                        Deactivate
+                        Block
                       </button>
                     </td>
                   )}

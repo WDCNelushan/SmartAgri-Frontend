@@ -1,11 +1,11 @@
-// pages/LoginPage.jsx
+// pages/home/LoginPage.jsx
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
 import { useAuth } from '../../context/AuthContext';
 import logoImg from '/Logo.png';
-import { FaEye, FaEyeSlash } from 'react-icons/fa'; // Import icons
+import { FaEye, FaEyeSlash } from 'react-icons/fa';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -13,6 +13,25 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
   const { login } = useAuth();
+
+  // Show toast messages after email verification
+  // useEffect(() => {
+  //   const params = new URLSearchParams(window.location.search);
+
+  //   if (params.get('verified') === 'true') {
+  //     const userType = params.get('type');
+  //     toast.success(
+  //       userType === 'officer'
+  //         ? 'Officer email verified! You can now log in.'
+  //         : 'Email verified! You can now log in.',
+  //       { duration: 5000 }
+  //     );
+  //   }
+
+  //   if (params.get('alreadyVerified') === 'true') {
+  //     toast.info('Your email was already verified.', { duration: 4000 });
+  //   }
+  // }, []);
 
   function validateForm() {
     const newErrors = {};
@@ -63,7 +82,7 @@ export default function LoginPage() {
             redirectPath = '/agriOfficer/OverView';
             break;
           case 'farmer':
-            redirectPath = '/farmer/OverView';
+            redirectPath = '/';
             break;
           case 'buyer':
             redirectPath = '/';
@@ -77,12 +96,33 @@ export default function LoginPage() {
 
         window.location.href = redirectPath;
       } else {
-        toast.error(data.message || 'Login failed. Please try again.');
+        let msg = data.message || 'Login failed. Please try again.';
+        if (msg.toLowerCase().includes('invalid')) {
+          msg = 'Invalid email or password.';
+        } else if (msg.toLowerCase().includes('not found')) {
+          msg = 'No account found with this email.';
+        } else if (msg.includes('verified')) {
+          msg = 'Please verify your email before logging in.';
+        }
+        toast.error(msg);
       }
     } catch (error) {
       console.error('Login error:', error);
-      const errorMessage = error.response?.data?.message ||
-                           (error.request ? 'Unable to connect to server.' : 'An unexpected error occurred.');
+      let errorMessage = 'Login failed. Please try again.';
+      if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+        if (errorMessage.toLowerCase().includes('invalid credentials')) {
+          errorMessage = 'Invalid email or password.';
+        } else if (errorMessage.toLowerCase().includes('not found')) {
+          errorMessage = 'No account found with this email.';
+        } else if (errorMessage.toLowerCase().includes('verify')) {
+          errorMessage = 'Please verify your email first.';
+        }
+      } else if (error.request) {
+        errorMessage = 'Unable to connect to server. Please check your internet connection.';
+      } else {
+        errorMessage = 'An unexpected error occurred.';
+      }
       toast.error(errorMessage);
     }
   }
@@ -186,7 +226,7 @@ export default function LoginPage() {
           {/* Sign Up Link */}
           <div className="mt-6 text-center">
             <p className="text-sm text-gray-600">
-              Don't have an account?{" "}
+              Don't have an account?{' '}
               <a
                 href="/register"
                 className="font-medium text-teal-600 hover:text-teal-800 hover:underline"

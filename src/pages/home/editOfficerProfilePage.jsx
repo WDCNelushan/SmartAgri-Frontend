@@ -26,8 +26,11 @@ export default function EditOfficerProfile() {
   });
 
   const [errors, setErrors] = useState({});
+  const [profilePictureFile, setProfilePictureFile] = useState(null);
+  const [profilePicturePreview, setProfilePicturePreview] = useState('');
 
   useEffect(() => {
+    
     if (!currentUser) {
       toast.error('User not logged in');
       return setTimeout(() => (window.location.href = '/login'), 1500);
@@ -45,7 +48,7 @@ export default function EditOfficerProfile() {
   const fetchProfile = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/officers/${currentUser.id}`, {
+      const response = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/users/${currentUser.id}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
 
@@ -77,6 +80,20 @@ export default function EditOfficerProfile() {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
     if (errors[name]) setErrors(prev => ({ ...prev, [name]: '' }));
+  };
+
+  const handleProfilePictureChange = (e) => {
+    const file = e.target.files[0];
+    if (file && file.type.startsWith('image/') && file.size <= 5 * 1024 * 1024) {
+      setProfilePictureFile(file);
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        setProfilePicturePreview(ev.target.result);
+      };
+      reader.readAsDataURL(file);
+    } else {
+      toast.error('Invalid image or file too large (>5MB)');
+    }
   };
 
   const validateForm = () => {
@@ -249,6 +266,29 @@ export default function EditOfficerProfile() {
                   placeholder="https://example.com/image.jpg"
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg"
                 />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-gray-700">Change Profile Picture</label>
+                {/* Show current profile picture if available and no new preview */}
+                {formData.profilePic && !profilePicturePreview && (
+                  <div className="mt-2">
+                    <img src={formData.profilePic} alt="Current Profile" className="w-24 h-24 object-cover rounded-full border" />
+                    <p className="text-xs text-gray-500 mt-1">Current profile picture</p>
+                  </div>
+                )}
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleProfilePictureChange}
+                  className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 mt-2"
+                />
+                {profilePicturePreview && (
+                  <div className="mt-2">
+                    <img src={profilePicturePreview} alt="Profile Preview" className="w-24 h-24 object-cover rounded-full border" />
+                    <p className="text-xs text-gray-500 mt-1">New profile picture preview</p>
+                  </div>
+                )}
               </div>
             </div>
 

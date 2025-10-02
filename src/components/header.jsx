@@ -259,7 +259,7 @@ export default function Header() {
             onClick={() => setShowCart(true)}
             className='relative flex items-center space-x-1 text-green-800 hover:text-green-600 font-medium transition-colors duration-200 p-2 hover:bg-green-50 rounded-lg'
           >
-            <ShoppingCart className="w-5 h-5" />
+            {/* Cart icon removed */}
             <span className="hidden md:inline">Cart</span>
             {cartItems.length > 0 && (
               <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
