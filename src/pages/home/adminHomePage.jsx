@@ -101,7 +101,7 @@ export default function AdminHomePage() {
               <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
             </Link>
 
-            <Link to="/admin/Communication" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+            <Link to="/admin/Reviews" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
               <span className="font-medium">Communication</span>
               <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
             </Link>
@@ -136,7 +136,6 @@ export default function AdminHomePage() {
             <Route path="OverView" element={<OverView />} />
             <Route path="SystemUsers" element={<SystemUsers />} />
             <Route path="officer-registration" element={<OfficerRegistration />} />
-            <Route path="Communication" element={<Communication />} />
             <Route path="Reviews" element={<AboutUsDashboard />} />
             <Route path="contactDash" element={<ContactUsDashboard />} />
             <Route path="faqDash" element={<FAQDashboardPage />} />
