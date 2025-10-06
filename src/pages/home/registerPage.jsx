@@ -335,8 +335,9 @@ export default function RegisterPage() {
     }
 
     setLoading(true);
-    const loadingToast = toast.loading('Creating account...', { style: { background: '#008236', color: '#fff' } });
-
+    let loadingToast = null;
+    let toastTimer = null;
+    let toastShown = false;
     try {
       // ✅ Prepare payload
       const userData = {
@@ -353,7 +354,6 @@ export default function RegisterPage() {
       if (formData.role === 'buyer') userData.shopName = formData.shopName;
       if (formData.role === 'driver') {
         userData.licenseNumber = formData.licenseNumber;
-        
         userData.vehicleType = vehicle.vehicleType;
         userData.numberPlate = vehicle.numberPlate;
       }
@@ -366,21 +366,50 @@ export default function RegisterPage() {
         roleSpecificFiles.vehiclePictures = files.vehicles[0];
       }
 
+      // Delay showing loading toast for 500ms
+      toastTimer = setTimeout(() => {
+        loadingToast = toast.loading('Creating account...', { style: { background: '#008236', color: '#fff' } });
+        toastShown = true;
+      }, 500);
+
       // Call API
-      const result = await registerUser(userData, files.profilePicture, roleSpecificFiles);
+      // Call API
+      try {
+        const result = await registerUser(userData, files.profilePicture, roleSpecificFiles);
 
-      toast.dismiss(loadingToast);
-      if (formData.role === 'farmer') {
-        toast.success('Registration successful! Awaiting Agri Officer approval.');
-      } else {
-        toast.success('Registration successful! You can now log in.');
+        if (toastTimer) clearTimeout(toastTimer);
+        if (toastShown && loadingToast) toast.dismiss(loadingToast);
+
+        // ✅ Show unified message about email verification
+        toast.success("Registration successful! Please check your email to verify your account.");
+
+        // Redirect after delay
+        setTimeout(() => navigate('/login'), 2000);
+
+      } catch (error) {
+        if (toastTimer) clearTimeout(toastTimer);
+        if (toastShown && loadingToast) toast.dismiss(loadingToast);
+
+        // Improved error handling for duplicate values
+        let msg = 'Registration failed.';
+        if (error instanceof Error && error.message) {
+          msg = error.message;
+        }
+        if (error?.response?.data?.message) {
+          msg = error.response.data.message;
+        } else if (error?.message) {
+          if (error.message.includes('email')) {
+            msg = 'This email is already registered.';
+          } else if (error.message.includes('NIC') || error.message.includes('nic')) {
+            msg = 'This NIC number is already registered.';
+          } else if (error.message.includes('phone')) {
+            msg = 'This phone number is already registered.';
+          } else if (error.message.includes('license')) {
+            msg = 'This license number is already registered.';
+          }
+        }
+        toast.error(msg, { duration: 5000 });
       }
-
-      setTimeout(() => navigate('/login'), 1500);
-    } catch (error) {
-      toast.dismiss(loadingToast);
-      const msg = error.response?.data?.message || 'Registration failed.';
-      toast.error(msg, { duration: 5000 });
     } finally {
       setLoading(false);
     }
@@ -397,7 +426,7 @@ export default function RegisterPage() {
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Role Selection */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">I am a *</label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">I am <span className="text-red-500">*</span></label>
             <div className="grid grid-cols-3 gap-4">
               {['farmer', 'buyer', 'driver'].map(role => (
                 <label key={role} className="cursor-pointer">
@@ -422,35 +451,35 @@ export default function RegisterPage() {
           {/* Common Fields */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Full Name *</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Full Name <span className="text-red-500">*</span></label>
               <input type="text" name="name" value={formData.name} onChange={handleInputChange} className={`w-full px-4 py-3 border rounded-lg ${errors.name ? 'border-red-300' : 'border-gray-300'}`} placeholder="Enter full name" />
               {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name}</p>}
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Email Address *</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Email Address <span className="text-red-500">*</span></label>
               <input type="email" name="email" value={formData.email} onChange={handleInputChange} className={`w-full px-4 py-3 border rounded-lg ${errors.email ? 'border-red-300' : 'border-gray-300'}`} placeholder="Enter email" />
               {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email}</p>}
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">NIC Number *</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">NIC Number <span className="text-red-500">*</span></label>
               <input type="text" name="nic" value={formData.nic} onChange={handleInputChange} className={`w-full px-4 py-3 border rounded-lg ${errors.nic ? 'border-red-300' : 'border-gray-300'}`} placeholder="e.g., 981234567V or 200012345678" />
               {errors.nic && <p className="text-red-500 text-xs mt-1">{errors.nic}</p>}
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Phone Number *</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Phone Number <span className="text-red-500">*</span></label>
               <input type="tel" name="phone" value={formData.phone} onChange={handleInputChange} className={`w-full px-4 py-3 border rounded-lg ${errors.phone ? 'border-red-300' : 'border-gray-300'}`} placeholder="07XXXXXXXX" />
               {errors.phone && <p className="text-red-500 text-xs mt-1">{errors.phone}</p>}
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Address *</label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Address <span className="text-red-500">*</span></label>
             <textarea name="address" value={formData.address} onChange={handleInputChange} rows={3} className={`w-full px-4 py-3 border rounded-lg ${errors.address ? 'border-red-300' : 'border-gray-300'}`} placeholder="Enter full address"></textarea>
             {errors.address && <p className="text-red-500 text-xs mt-1">{errors.address}</p>}
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">District *</label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">District <span className="text-red-500">*</span></label>
             <select name="district" value={formData.district} onChange={handleInputChange} className={`w-full px-4 py-3 border rounded-lg ${errors.district ? 'border-red-300' : 'border-gray-300'}`}>
               <option value="">Select district</option>
               {districts.map(d => <option key={d} value={d}>{d}</option>)}
@@ -461,7 +490,7 @@ export default function RegisterPage() {
           {/* Role-specific fields */}
           {formData.role === 'buyer' && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Shop Name *</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Shop Name <span className="text-red-500">*</span></label>
               <input type="text" name="shopName" value={formData.shopName} onChange={handleInputChange} className={`w-full px-4 py-3 border rounded-lg ${errors.shopName ? 'border-red-300' : 'border-gray-300'}`} placeholder="Enter shop name" />
               {errors.shopName && <p className="text-red-500 text-xs mt-1">{errors.shopName}</p>}
             </div>
@@ -470,7 +499,7 @@ export default function RegisterPage() {
           {formData.role === 'driver' && (
             <>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">License Number *</label>
+                <label className="block text-sm font-medium text-gray-700 mb-2">License Number <span className="text-red-500">*</span></label>
                 <input type="text" name="licenseNumber" value={formData.licenseNumber} onChange={handleInputChange} className={`w-full px-4 py-3 border rounded-lg ${errors.licenseNumber ? 'border-red-300' : 'border-gray-300'}`} placeholder="e.g., B1234567" />
                 {errors.licenseNumber && <p className="text-red-500 text-xs mt-1">{errors.licenseNumber}</p>}
               </div>
@@ -480,7 +509,7 @@ export default function RegisterPage() {
                 <h4 className="font-medium text-gray-800 mb-3">Vehicle</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Vehicle Type *</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Vehicle Type <span className="text-red-500">*</span></label>
                     <select
                       value={vehicle.vehicleType}
                       onChange={(e) => updateVehicle('vehicleType', e.target.value)}
@@ -492,7 +521,7 @@ export default function RegisterPage() {
                     {errors['vehicle-type'] && <p className="text-red-500 text-xs mt-1">{errors['vehicle-type']}</p>}
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Number Plate *</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Number Plate <span className="text-red-500">*</span></label>
                     <input
                       type="text"
                       value={vehicle.numberPlate}
@@ -595,7 +624,7 @@ export default function RegisterPage() {
           {/* Password Fields */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Password *</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Password <span className="text-red-500">*</span></label>
               <div className="relative">
                 <input
                   type={showPassword ? 'text' : 'password'}
@@ -612,7 +641,7 @@ export default function RegisterPage() {
               {errors.password && <p className="text-red-500 text-xs mt-1">{errors.password}</p>}
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Confirm Password *</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Confirm Password <span className="text-red-500">*</span></label>
               <div className="relative">
                 <input
                   type={showConfirmPassword ? 'text' : 'password'}

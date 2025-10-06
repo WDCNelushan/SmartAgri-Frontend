@@ -8,6 +8,7 @@ import HomePage from './pages/home/homePage'
 import LoginPage from './pages/home/loginPage'
 import ForgotPasswordPage from './pages/home/forgetPasswordPage'
 import ResetPasswordPage from './pages/home/resetPasswordPage'
+import VerifyEmailPage from './pages/home/verifyEmailPage'
 import RegisterPage from './pages/home/registerPage'
 import FarmerHomePage from './pages/home/farmerHomePage'
 import DriverHomePage from './pages/home/driverHomePage'
@@ -17,6 +18,7 @@ import AdminHomePage from './pages/home/adminHomePage'
 import ProfilePage from './pages/home/profilePage';
 import EditUserProfile from './pages/home/editUserProfilePage';
 import EditOfficerProfile from './pages/home/editOfficerProfilePage';
+import ChangePasswordPage from './pages/home/changePasswordPage';
 import AboutTargets from "./pages/home/AboutTargets";
 import ContactUsPage from './pages/home/ContactUsPage';
 import FAQView from "./pages/home/FAQView";
@@ -43,7 +45,8 @@ function App() {
               <Route path='/*' element={<HomePage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-              <Route path="/reset-password" element={<ResetPasswordPage />} />
+              <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
+              <Route path="/verify-email" element={<VerifyEmailPage />} />
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/farmer/*" element={<FarmerHomePage />} />
               <Route path="/buyer/*" element={<BuyerHomePage />} />
@@ -54,8 +57,9 @@ function App() {
               <Route path="/agriOfficer/*" element={<AgriOfficerHomePage />} />
               <Route path="/admin/*" element={<AdminHomePage />} />
               <Route path="/profile" element={<ProfilePage />} />
-              <Route path="/profile/edit" element={<EditUserProfile />} />
-              <Route path="/officer/edit" element={<EditOfficerProfile />} />
+              <Route path="/profile/edit-user" element={<EditUserProfile />} />
+              <Route path="/profile/edit-officer" element={<EditOfficerProfile />} />
+              <Route path="/change-password" element={<ChangePasswordPage />} />
               <Route path="/target" element={<AboutTargets />} />
               <Route path="/contact" element={<ContactUsPage />} />
               <Route path="/faq" element={<FAQView />} />

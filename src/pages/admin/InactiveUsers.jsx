@@ -1,8 +1,8 @@
+// pages/admin/InactiveUsers.jsx
 
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
-
 
 export default function InactiveUsers() {
   const [users, setUsers] = useState([]);
@@ -11,11 +11,13 @@ export default function InactiveUsers() {
   const [activeTab, setActiveTab] = useState('users');
   const [searchTerm, setSearchTerm] = useState('');
 
+  // For modal
+  const [showModal, setShowModal] = useState(false);
+  const [userToDeactivate, setUserToDeactivate] = useState(null);
 
   useEffect(() => {
     fetchInactiveUsers();
   }, []);
-
 
   const fetchInactiveUsers = async () => {
     try {
@@ -23,46 +25,61 @@ export default function InactiveUsers() {
       const res = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/officers/inactive-users`, {
         headers: { Authorization: `Bearer ${token}` }
       });
+
       if (res.data.success) {
-        setUsers(res.data.users);
-        setOfficers(res.data.officers);
+        setUsers(res.data.users || []);
+        setOfficers(res.data.officers || []);
       } else {
-        toast.error(res.data.message);
+        toast.error(res.data.message || 'Failed to load inactive users');
       }
     } catch (error) {
       if (error.response?.status === 401) {
-        toast.error('Session expired.');
+        toast.error('Session expired. Please log in again.');
         window.location.href = '/login';
       } else {
-        toast.error('Could not load inactive users');
+        toast.error('Could not connect to server');
       }
     } finally {
       setLoading(false);
     }
   };
 
+  const handleDeactivateUser = async () => {
+    if (!userToDeactivate) return;
 
-  const handleBlockUser = async (id, role, isOfficer = false) => {
-    if (!window.confirm(`Deactivate this ${role}?`)) return;
     try {
       const token = localStorage.getItem('token');
+
       await axios.patch(
-        `${import.meta.env.VITE_BACKEND_URL}/api/users/${id}/block`,
+        `${import.meta.env.VITE_BACKEND_URL}/api/users/${userToDeactivate.id}/block`,
         {},
         { headers: { Authorization: `Bearer ${token}` } }
       );
-      toast.success(`${role} deactivated successfully!`);
+
+      toast.success(`${userToDeactivate.role} has been deactivated successfully!`);
+
       // Remove from list
-      if (isOfficer) {
-        setOfficers(prev => prev.filter(o => o._id !== id));
+      if (userToDeactivate.isOfficer) {
+        setOfficers(prev => prev.filter(o => o._id !== userToDeactivate.id));
       } else {
-        setUsers(prev => prev.filter(u => u._id !== id));
+        setUsers(prev => prev.filter(u => u._id !== userToDeactivate.id));
       }
+
+      // Close modal
+      setShowModal(false);
+      setUserToDeactivate(null);
     } catch (error) {
-      toast.error('Deactivation failed');
+      console.error("Deactivation error:", error);
+      toast.error(error.response?.data?.message || 'Failed to deactivate user');
+      setShowModal(false);
+      setUserToDeactivate(null);
     }
   };
 
+  const openDeactivateModal = (id, role, isOfficer = false) => {
+    setUserToDeactivate({ id, role, isOfficer });
+    setShowModal(true);
+  };
 
   // Filter data based on search term
   const filteredUsers = users.filter(u => {
@@ -83,7 +100,7 @@ export default function InactiveUsers() {
     );
   });
 
-  // Reusable table renderer (styled like Users.jsx)
+  // Reusable table renderer
   const renderTable = (data, columns, actions = true, isOfficer = false) => {
     return (
       <div className="overflow-x-auto">
@@ -126,10 +143,10 @@ export default function InactiveUsers() {
                   {actions && (
                     <td className="px-6 py-4">
                       <button
-                        onClick={() => handleBlockUser(user._id, user.role, isOfficer)}
+                        onClick={() => openDeactivateModal(user._id, user.role, isOfficer)}
                         className="bg-red-600 hover:bg-red-700 text-white py-1 px-3 rounded text-sm transition-colors"
                       >
-                        Deactivate
+                        Block
                       </button>
                     </td>
                   )}
@@ -142,7 +159,6 @@ export default function InactiveUsers() {
     );
   };
 
-
   if (loading) return (
     <div className="min-h-screen flex items-center justify-center bg-green-50">
       <p className="text-teal-700 font-medium">Loading inactive users...</p>
@@ -151,7 +167,6 @@ export default function InactiveUsers() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-teal-50 to-green-50">
-
       <main className="max-w-7xl mx-auto px-4 py-2">
         {/* Tabs */}
         <div className="flex border-b mb-6">
@@ -204,6 +219,46 @@ export default function InactiveUsers() {
           }
         </div>
       </main>
+
+      {/* Deactivation Confirmation Modal */}
+      {showModal && (
+        <div 
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+          onClick={() => {
+            setShowModal(false);
+            setUserToDeactivate(null);
+          }}
+        >
+          <div 
+            className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 mx-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-lg font-bold text-gray-900 mb-4">Confirm Deactivation</h3>
+            <p className="text-gray-700 mb-6">
+              Are you sure you want to deactivate this <strong>{userToDeactivate?.role.replace('agriOfficer', 'Agri Officer')}</strong>? This will permanently block their account.
+            </p>
+            <div className="flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => { 
+                  setShowModal(false); 
+                  setUserToDeactivate(null); 
+                }}
+                className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleDeactivateUser}
+                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors"
+              >
+                Deactivate
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

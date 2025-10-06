@@ -1,4 +1,4 @@
-// pages/Admin/BlockedUsers.jsx
+// pages/admin/BlockedUsers.jsx
 
 import { useState, useEffect } from 'react';
 import axios from 'axios';
@@ -10,6 +10,10 @@ export default function BlockedUsers() {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('users');
   const [searchTerm, setSearchTerm] = useState('');
+
+  // For modal
+  const [showModal, setShowModal] = useState(false);
+  const [userToUnblock, setUserToUnblock] = useState(null);
 
   useEffect(() => {
     fetchBlockedUsers();
@@ -30,36 +34,51 @@ export default function BlockedUsers() {
       }
     } catch (error) {
       if (error.response?.status === 401) {
-        toast.error('Session expired.');
+        toast.error('Session expired. Please log in again.');
         window.location.href = '/login';
       } else {
-        toast.error('Could not load blocked users');
+        toast.error('Could not connect to server');
       }
     } finally {
       setLoading(false);
     }
   };
 
-  const handleUnblockUser = async (id, role, isOfficer = false) => {
-    if (!window.confirm(`Are you sure you want to unblock this ${role}?`)) return;
+  const handleUnblockUser = async () => {
+    if (!userToUnblock) return;
 
     try {
       const token = localStorage.getItem('token');
+
       await axios.patch(
-        `${import.meta.env.VITE_BACKEND_URL}/api/users/${id}/unblock`,
+        `${import.meta.env.VITE_BACKEND_URL}/api/users/${userToUnblock.id}/unblock`,
         {},
         { headers: { Authorization: `Bearer ${token}` } }
       );
 
-      toast.success(`${role} unblocked successfully!`);
-      if (isOfficer) {
-        setOfficers(prev => prev.filter(o => o._id !== id));
+      toast.success(`${userToUnblock.role.replace('agriOfficer', 'Agri Officer')} has been unblocked successfully!`);
+
+      // Remove from list
+      if (userToUnblock.isOfficer) {
+        setOfficers(prev => prev.filter(o => o._id !== userToUnblock.id));
       } else {
-        setUsers(prev => prev.filter(u => u._id !== id));
+        setUsers(prev => prev.filter(u => u._id !== userToUnblock.id));
       }
+
+      // Close modal
+      setShowModal(false);
+      setUserToUnblock(null);
     } catch (error) {
-      toast.error('Unblocking failed');
+      console.error("Unblock error:", error);
+      toast.error(error.response?.data?.message || 'Failed to unblock user');
+      setShowModal(false);
+      setUserToUnblock(null);
     }
+  };
+
+  const openUnblockModal = (id, role, isOfficer = false) => {
+    setUserToUnblock({ id, role, isOfficer });
+    setShowModal(true);
   };
 
   const filteredUsers = users.filter(u => {
@@ -118,7 +137,7 @@ export default function BlockedUsers() {
                   {actions && (
                     <td className="px-6 py-4">
                       <button
-                        onClick={() => handleUnblockUser(user._id, user.role, isOfficer)}
+                        onClick={() => openUnblockModal(user._id, user.role, isOfficer)}
                         className="bg-green-600 hover:bg-green-700 text-white py-1 px-3 rounded text-sm transition-colors"
                       >
                         Unblock
@@ -174,12 +193,52 @@ export default function BlockedUsers() {
       {/* Table */}
       <div className="bg-white rounded-xl shadow-lg p-6">
         {activeTab === 'users' &&
-          renderTable(filteredUsers, ['Name', 'Email','Phone', 'Role', 'Last Login'], true, false)
+          renderTable(filteredUsers, ['Name', 'Email', 'Phone', 'Role', 'Last Login'], true, false)
         }
         {activeTab === 'officers' &&
           renderTable(filteredOfficers, ['Name', 'Email', 'Phone', 'Role', 'Last Login'], true, true)
         }
       </div>
+
+      {/* Unblock Confirmation Modal */}
+      {showModal && (
+        <div 
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+          onClick={() => {
+            setShowModal(false);
+            setUserToUnblock(null);
+          }}
+        >
+          <div 
+            className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 mx-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-lg font-bold text-gray-900 mb-4">Confirm Unblock</h3>
+            <p className="text-gray-700 mb-6">
+              Are you sure you want to unblock this <strong>{userToUnblock?.role.replace('agriOfficer', 'Agri Officer')}</strong>? They will regain access to the system.
+            </p>
+            <div className="flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => { 
+                  setShowModal(false); 
+                  setUserToUnblock(null); 
+                }}
+                className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleUnblockUser}
+                className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors"
+              >
+                Unblock
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

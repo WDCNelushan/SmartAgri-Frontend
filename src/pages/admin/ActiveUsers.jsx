@@ -1,4 +1,4 @@
-// pages/Admin/ActiveUsers.jsx
+// pages/admin/ActiveUsers.jsx
 
 import { useState, useEffect } from 'react';
 import axios from 'axios';
@@ -68,7 +68,7 @@ export default function ActiveUsers() {
         { headers: { Authorization: `Bearer ${token}` } }
       );
 
-      toast.success(`${userToBlock.role} has been blocked successfully!`);
+      toast.success(`${userToBlock.role.charAt(0).toUpperCase() + userToBlock.role.slice(1)} has been blocked successfully!`);
 
       setUsers(prev => ({
         ...prev,
@@ -218,27 +218,36 @@ export default function ActiveUsers() {
 
       {/* Modal */}
       {showModal && (
-        <div className="fixed inset-0 backdrop-blur-sm bg-white/30 flex items-center justify-center z-50 p-4">
+        <div 
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+          onClick={() => {
+            setShowModal(false);
+            setUserToBlock(null);
+          }}
+        >
           <div 
             className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 mx-4"
-            onClick={(e) => e.stopPropagation()}
+            onClick={(e) => e.stopPropagation()} // Prevent closing when clicking inside modal
           >
             <h3 className="text-lg font-bold text-gray-900 mb-4">Confirm Block User</h3>
             <p className="text-gray-700 mb-6">
-              Are you sure you want to block <strong>{userToBlock?.role}</strong>? This will deactivate their account permanently.
+              Are you sure you want to block <strong>{userToBlock?.role.replace('agriOfficer', 'Agri Officer')}</strong>? This will deactivate their account permanently.
             </p>
             <div className="flex justify-end gap-3">
               <button
                 type="button"
-                onClick={() => { setShowModal(false); setUserToBlock(null); }}
-                className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
+                onClick={() => { 
+                  setShowModal(false); 
+                  setUserToBlock(null); 
+                }}
+                className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleBlockUser}
-                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg"
+                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors"
               >
                 Block User
               </button>
