@@ -486,17 +486,21 @@ export default function EditUserProfile() {
                 />
               </div>
 
+              {/* NIC Number */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">NIC Number <span className="text-red-500">*</span></label>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  NIC Number <span className="text-red-500">*</span>
+                </label>
                 <input
                   type="text"
                   name="nic"
                   value={formData.nic}
-                  onChange={handleInputChange}
+                  disabled // ← This disables editing
+                  onChange={handleInputChange} // Can remove if not needed
                   placeholder="123456789V or 200012345678"
                   className={`w-full px-4 py-2 border rounded-lg ${
                     errors.nic ? "border-red-500" : "border-gray-300"
-                  }`}
+                  } bg-gray-100 cursor-not-allowed`} // Visual feedback
                 />
                 {errors.nic && <p className="text-red-500 text-xs mt-1">{errors.nic}</p>}
               </div>

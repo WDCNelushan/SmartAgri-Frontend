@@ -1,17 +1,23 @@
-import { useState, useEffect } from 'react';
-import axios from 'axios';
-import { toast } from 'react-hot-toast';
+// pages/admin/SystemUsers.jsx
 
-// Import child components
+import { useState } from 'react';
 import ActiveUsers from './ActiveUsers';
 import InactiveUsers from './InactiveUsers';
 import BlockedUsers from './BlockedUsers';
+import UserReports from './UserReports'; // ← New component
 
 export default function SystemUsers() {
-  const [mainTab, setMainTab] = useState('active'); // Default: Active Users
+  // ✅ Changed default tab to 'reports'
+  const [mainTab, setMainTab] = useState('reports');
 
-  // Navigation tabs
   const mainNavTabs = [
+    {
+      id: 'reports',
+      label: 'User Reports',
+      icon: () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2.337" />
+      </svg>
+    },
     {
       id: 'active',
       label: 'Active Users',
@@ -32,7 +38,7 @@ export default function SystemUsers() {
       icon: () => <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
       </svg>
-    }
+    },
   ];
 
   return (
@@ -73,6 +79,7 @@ export default function SystemUsers() {
         {mainTab === 'active' && <ActiveUsers />}
         {mainTab === 'inactive' && <InactiveUsers />}
         {mainTab === 'blocked' && <BlockedUsers />}
+        {mainTab === 'reports' && <UserReports />}
       </main>
     </div>
   );

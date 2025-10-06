@@ -111,7 +111,7 @@ export default function ProfilePage() {
                 <img
                   src={getUserProfilePictureUrl(profileData)}
                   alt="Profile"
-                  className="w-32 h-32 rounded-full mx-auto object-cover border-4 border-teal-200"
+                  className="w-50 h-50 rounded-full mx-auto object-cover border-4 border-teal-200"
                   onError={(e) => {
                     e.target.src = '/images/default-profile.png';
                   }}
@@ -164,8 +164,8 @@ export default function ProfilePage() {
                   </div>
                 )}
 
-                {/* District - All except Admin */}
-                {profileData.role !== 'admin' && (
+                {/* District - Only for Farmer, Buyer, Driver */}
+                {(profileData.role === 'farmer' || profileData.role === 'buyer' || profileData.role === 'driver') && (
                   <div>
                     <label className="block text-sm font-medium text-gray-700">District</label>
                     <div className="border border-gray-300 rounded-lg px-3 py-2 bg-gray-50">
@@ -278,17 +278,10 @@ export default function ProfilePage() {
                 <div>
                   <h3 className="text-xl font-semibold text-gray-900 mb-4">Officer Information</h3>
                   <p><strong>District Assigned:</strong> {profileData.district}</p>
-                  <p><strong>Status:</strong> Active</p>
                 </div>
               )}
 
-              {/* Admin */}
-              {profileData.role === 'admin' && (
-                <div>
-                  <h3 className="text-xl font-semibold text-gray-900 mb-4">Administrator</h3>
-                  <p>You have full access to manage the system.</p>
-                </div>
-              )}
+              
             </div>
 
             {/* Edit & Change Password Buttons */}

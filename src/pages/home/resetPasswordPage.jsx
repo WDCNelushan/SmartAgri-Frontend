@@ -178,7 +178,7 @@ export default function ResetPasswordPage() {
             onClick={() => navigate('/login')}
             className="text-sm text-teal-600 hover:text-teal-800"
           >
-            ← Back to Login
+             Back to Login
           </button>
         </div>
       </div>

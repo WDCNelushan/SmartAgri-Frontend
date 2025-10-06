@@ -31,7 +31,7 @@ export default function VerifyEmailPage() {
             toast.error(res.data.message);
         }
         } catch (error) {
-        toast.error(error.response?.data?.message || "Failed to verify email");
+        //toast.error(error.response?.data?.message || "Failed to verify email");
         } finally {
         setLoading(false);
         }

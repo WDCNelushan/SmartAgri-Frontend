@@ -184,7 +184,7 @@ export default function OfficerRegistration() {
       });
 
       if (res.data.success) {
-        toast.success(`${res.data.officer.role === 'agriOfficer' ? 'Agri Officer' : 'Admin'} registered successfully!`);
+        toast.success('Registration successful! Please check your email to verify your account.');
 
         // Clean up image preview
         if (imagePreview) {
@@ -253,7 +253,7 @@ export default function OfficerRegistration() {
               name="name"
               value={formData.name}
               onChange={handleChange}
-              placeholder="John Doe"
+              placeholder="Enter full name"
               className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 transition-all ${
                 errors.name ? 'border-red-500 focus:ring-red-200' : 'border-gray-300 focus:ring-teal-200'
               }`}
@@ -271,7 +271,7 @@ export default function OfficerRegistration() {
               name="email"
               value={formData.email}
               onChange={handleChange}
-              placeholder="john@example.com"
+              placeholder="Enter email"
               className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 transition-all ${
                 errors.email ? 'border-red-500 focus:ring-red-200' : 'border-gray-300 focus:ring-teal-200'
               }`}
@@ -292,7 +292,7 @@ export default function OfficerRegistration() {
               name="nic"
               value={formData.nic}
               onChange={handleChange}
-              placeholder="981234567V or 200012345678"
+              placeholder="e.g., 981234567V or 200012345678"
               className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 transition-all ${
                 errors.nic ? 'border-red-500 focus:ring-red-200' : 'border-gray-300 focus:ring-teal-200'
               }`}
@@ -310,7 +310,7 @@ export default function OfficerRegistration() {
               name="phone"
               value={formData.phone}
               onChange={handleChange}
-              placeholder="0701234567"
+              placeholder="07XXXXXXXX"
               className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 transition-all ${
                 errors.phone ? 'border-red-500 focus:ring-red-200' : 'border-gray-300 focus:ring-teal-200'
               }`}
@@ -343,7 +343,7 @@ export default function OfficerRegistration() {
         {formData.role === 'agriOfficer' && (
           <div>
             <label htmlFor="district" className="block text-sm font-medium text-gray-700 mb-1">
-              District <span className="text-red-500">*</span>
+              Select District <span className="text-red-500">*</span>
             </label>
             <select
               id="district"
@@ -407,7 +407,7 @@ export default function OfficerRegistration() {
               name="password"
               value={formData.password}
               onChange={handleChange}
-              placeholder="••••••••"
+              placeholder="Enter password"
               className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 transition-all ${
                 errors.password ? 'border-red-500 focus:ring-red-200' : 'border-gray-300 focus:ring-teal-200'
               } pr-12`}
@@ -436,7 +436,7 @@ export default function OfficerRegistration() {
               name="confirmPassword"
               value={formData.confirmPassword}
               onChange={handleChange}
-              placeholder="••••••••"
+              placeholder="Confirm password"
               className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 transition-all ${
                 errors.confirmPassword ? 'border-red-500 focus:ring-red-200' : 'border-gray-300 focus:ring-teal-200'
               } pr-12`}
