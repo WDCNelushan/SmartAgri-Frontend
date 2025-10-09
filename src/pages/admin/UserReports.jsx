@@ -1,21 +1,45 @@
-// pages/admin/UserSummaryDashboard.jsx
+// pages/admin/UserReports.jsx
 
 import { useEffect, useState } from "react";
 import axios from "axios";
 import toast from 'react-hot-toast';
 import { FileBarChart, Users, Clock, CheckCircle, XCircle, Download } from "lucide-react";
-import jsPDF from 'jspdf';
+import { generateUserManagementReport } from '../../utils/generateUserReports';
+import { Pie , Bar} from 'react-chartjs-2';
+
+// Register Chart.js components
+import {
+  Chart as ChartJS,
+  ArcElement,
+  Tooltip,
+  Legend,
+  CategoryScale,
+  LinearScale,
+  BarElement
+} from 'chart.js';
+
+ChartJS.register(ArcElement, Tooltip, Legend, CategoryScale, LinearScale, BarElement);
+
+// List of all 25 districts in Sri Lanka (sorted alphabetically)
+const allDistricts = [
+  "Ampara", "Anuradhapura", "Badulla", "Batticaloa", "Colombo", 
+  "Galle", "Gampha", "Hambantota", "Jaffna", "Kalutara", 
+  "Kandy", "Kegalle", "Kilinochchi", "Kurunegala", "Mannar", 
+  "Matale", "Matara", "Monaragala", "Mullaitivu", "Nuwara Eliya", 
+  "Polonnaruwa", "Puttalam", "Ratnapura", "Trincomalee", "Vavuniya"
+];
+
 
 export default function UserReports() {
   const [stats, setStats] = useState({
     allUsers: 0,
-    pendingFarmers: 0,
-    activeUsers: 0,
-    inactiveUsers: 0,
-    blockedUsers: 0
+    pendingFarmersByDistrict: {},
+    activeUsersByRole: { farmer: 0, buyer: 0, driver: 0, officer: 0 },
+    inactiveUsersByRole: { farmer: 0, buyer: 0, driver: 0, officer: 0 },
+    blockedUsersByRole: { farmer: 0, buyer: 0, driver: 0, officer: 0 }
   });
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState('summary'); // 'summary' or 'reports'
+  const [activeTab, setActiveTab] = useState('summary');
 
   // Fetch user statistics
   useEffect(() => {
@@ -43,108 +67,24 @@ export default function UserReports() {
   }, []);
 
   // Generate PDF Report
-  const generateReport = () => {
-    try {
-      toast.loading('Generating user report...');
+  const handleGenerateReport = async () => {
+  try {
+    const token = localStorage.getItem('token');
+    
+    // Fetch real data from backend
+    const res = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/officers/full-user-report`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
 
-      const pdf = new jsPDF();
-      let currentY = 30;
-
-      // Title
-      pdf.setFontSize(18);
-      pdf.setFont('helvetica', 'bold');
-      pdf.text('SmartAgri User Statistics Report', 105, 20, { align: 'center' });
-
-      // Date
-      pdf.setFontSize(10);
-      pdf.setFont('helvetica', 'normal');
-      pdf.text(`Generated: ${new Date().toLocaleDateString()}`, 105, currentY, { align: 'center' });
-      currentY += 20;
-
-      // Summary Section
-      pdf.setFontSize(14);
-      pdf.setFont('helvetica', 'bold');
-      pdf.setFillColor(240, 240, 240);
-      pdf.rect(20, currentY - 5, 170, 12, 'F');
-      pdf.text('User Summary Overview', 25, currentY + 2);
-      currentY += 15;
-
-      // Table Headers
-      pdf.setFontSize(10);
-      pdf.setFont('helvetica', 'bold');
-      pdf.text('Category', 30, currentY);
-      pdf.text('Count', 160, currentY);
-      currentY += 8;
-
-      // Data Rows
-      pdf.setFont('helvetica', 'normal');
-      const dataRows = [
-        ['Total Registered Users', stats.allUsers],
-        ['Pending Farmer Approvals', stats.pendingFarmers],
-        ['Active Users', stats.activeUsers],
-        ['Inactive Users', stats.inactiveUsers],
-        ['Blocked Users', stats.blockedUsers]
-      ];
-
-      dataRows.forEach(([category, count]) => {
-        if (currentY > 270) {
-          pdf.addPage();
-          currentY = 30;
-        }
-        pdf.text(category, 30, currentY);
-        pdf.text(count.toString(), 160, currentY);
-        currentY += 7;
-      });
-
-      currentY += 15;
-
-      // Pie Chart Simulation (Text-based)
-      pdf.setFont('helvetica', 'bold');
-      pdf.text('User Status Distribution', 25, currentY);
-      currentY += 10;
-
-      const colors = ['#4CAF50', '#FFC107', '#F44336', '#9E9E9E'];
-      const labels = [
-        { label: 'Active', value: stats.activeUsers, color: '#4CAF50' },
-        { label: 'Inactive', value: stats.inactiveUsers, color: '#FFC107' },
-        { label: 'Blocked', value: stats.blockedUsers, color: '#F44336' },
-        { label: 'Pending', value: stats.pendingFarmers, color: '#9E9E9E' }
-      ];
-
-      labels.forEach(item => {
-        if (item.value > 0) {
-          if (currentY > 270) {
-            pdf.addPage();
-            currentY = 30;
-          }
-          // Color box
-          pdf.setFillColor(item.color);
-          pdf.rect(30, currentY - 5, 8, 8, 'F');
-          // Label and value
-          pdf.setFont('helvetica', 'normal');
-          pdf.setTextColor(0, 0, 0);
-          pdf.text(`${item.label}: ${item.value}`, 45, currentY);
-          currentY += 10;
-        }
-      });
-
-      // Footer Note
-      currentY += 10;
-      pdf.setFont('helvetica', 'italic');
-      pdf.setTextColor(100, 100, 100);
-      pdf.text('This report includes all registered users across roles.', 25, currentY);
-
-      // Save PDF
-      pdf.save(`smartagri_user_report_${new Date().toISOString().split('T')[0]}.pdf`);
-
-      toast.dismiss();
-      toast.success('📊 User report downloaded successfully!');
-    } catch (err) {
-      console.error('Error generating report:', err);
-      toast.dismiss();
-      toast.error('Failed to generate report');
+    if (res.data.success) {
+      // Pass real data to PDF generator
+      generateUserManagementReport(res.data.data);
     }
-  };
+  } catch (error) {
+    toast.error("Failed to load data for report");
+    console.log(error);
+  }
+};
 
   if (loading) {
     return (
@@ -153,6 +93,34 @@ export default function UserReports() {
       </div>
     );
   }
+
+  // Prepare role labels and colors
+  const roleLabels = ['Farmers', 'Buyers', 'Drivers', 'Officers'];
+  const roleKeys = ['farmer', 'buyer', 'driver', 'officer'];
+  const colors = ['#4CAF50', '#2196F3', '#FF9800', '#9C27B0'];
+
+  // Helper to create chart data
+  const getChartData = (dataObj) => ({
+    labels: roleLabels,
+    datasets: [{
+      data: roleKeys.map(role => dataObj[role] || 0),
+      backgroundColor: colors,
+      hoverOffset: 8
+    }]
+  });
+
+  const options = {
+    responsive: true,
+    plugins: {
+      legend: { position: 'bottom' },
+      tooltip: { enabled: true }
+    }
+  };
+
+    // Prepare bar chart data for pending farmers by district
+  const pendingData = allDistricts.map(
+    district => stats.pendingFarmersByDistrict[district] || 0
+  );
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-teal-50 to-white">
@@ -212,7 +180,6 @@ export default function UserReports() {
 
                 {/* Stats Grid */}
                 <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-8">
-                  {/* All Users */}
                   <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 text-center transform hover:scale-105 transition-transform duration-200">
                     <div className="text-3xl font-bold text-blue-600">{stats.allUsers}</div>
                     <div className="flex items-center justify-center gap-2 mt-2 text-blue-700">
@@ -220,41 +187,103 @@ export default function UserReports() {
                       <span className="font-semibold">All Users</span>
                     </div>
                   </div>
-
-                  {/* Pending Farmers */}
                   <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-6 text-center transform hover:scale-105 transition-transform duration-200">
-                    <div className="text-3xl font-bold text-yellow-600">{stats.pendingFarmers}</div>
+                    <div className="text-3xl font-bold text-yellow-600">{Object.values(stats.pendingFarmersByDistrict).reduce((a,b)=>a+b,0)}</div>
                     <div className="flex items-center justify-center gap-2 mt-2 text-yellow-700">
                       <Clock size={18} />
                       <span className="font-semibold">Pending</span>
                     </div>
                   </div>
-
-                  {/* Active Users */}
                   <div className="bg-green-50 border border-green-200 rounded-lg p-6 text-center transform hover:scale-105 transition-transform duration-200">
-                    <div className="text-3xl font-bold text-green-600">{stats.activeUsers}</div>
+                    <div className="text-3xl font-bold text-green-600">{Object.values(stats.activeUsersByRole).reduce((a,b)=>a+b,0)}</div>
                     <div className="flex items-center justify-center gap-2 mt-2 text-green-700">
                       <CheckCircle size={18} />
                       <span className="font-semibold">Active</span>
                     </div>
                   </div>
-
-                  {/* Inactive Users */}
                   <div className="bg-gray-50 border border-gray-200 rounded-lg p-6 text-center transform hover:scale-105 transition-transform duration-200">
-                    <div className="text-3xl font-bold text-gray-600">{stats.inactiveUsers}</div>
+                    <div className="text-3xl font-bold text-gray-600">{Object.values(stats.inactiveUsersByRole).reduce((a,b)=>a+b,0)}</div>
                     <div className="flex items-center justify-center gap-2 mt-2 text-gray-700">
                       <XCircle size={18} />
                       <span className="font-semibold">Inactive</span>
                     </div>
                   </div>
-
-                  {/* Blocked Users */}
                   <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center transform hover:scale-105 transition-transform duration-200">
-                    <div className="text-3xl font-bold text-red-600">{stats.blockedUsers}</div>
+                    <div className="text-3xl font-bold text-red-600">{Object.values(stats.blockedUsersByRole).reduce((a,b)=>a+b,0)}</div>
                     <div className="flex items-center justify-center gap-2 mt-2 text-red-700">
                       <XCircle size={18} />
                       <span className="font-semibold">Blocked</span>
                     </div>
+                  </div>
+                </div>
+
+                {/* Charts Section */}
+                <div id="report-charts" className="bg-white p-6 rounded-xl shadow-inner">
+                  <h3 className="text-xl font-semibold text-gray-800 mb-6 text-center">User Distribution by Role</h3>
+
+                  {/* Pie Charts Grid */}
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-10">
+                    {/* Active Users Pie Chart */}
+                    <div className="bg-green-50 p-4 rounded-lg">
+                      <h4 className="text-lg font-medium text-green-800 mb-4 text-center">🟢 Active Users</h4>
+                      <Pie data={getChartData(stats.activeUsersByRole)} options={options} />
+                    </div>
+
+                    {/* Inactive Users Pie Chart */}
+                    <div className="bg-gray-50 p-4 rounded-lg">
+                      <h4 className="text-lg font-medium text-gray-800 mb-4 text-center">🟡 Inactive Users</h4>
+                      <Pie data={getChartData(stats.inactiveUsersByRole)} options={options} />
+                    </div>
+
+                    {/* Blocked Users Pie Chart */}
+                    <div className="bg-red-50 p-4 rounded-lg">
+                      <h4 className="text-lg font-medium text-red-800 mb-4 text-center">🔴 Blocked Users</h4>
+                      <Pie data={getChartData(stats.blockedUsersByRole)} options={options} />
+                    </div>
+                  </div>
+
+                  {/* Pending Farmers by District - Vertical Bar Chart */}
+                  <div className="bg-yellow-50 p-6 rounded-lg">
+                    <h4 className="text-lg font-medium text-yellow-800 mb-4 text-center">🟨 Pending Farmer Approvals by District</h4>
+                    <Bar
+                      data={{
+                        labels: allDistricts,
+                        datasets: [
+                          {
+                            label: 'Pending Farmers',
+                            data: pendingData,
+                            backgroundColor: '#FFC107',
+                            borderColor: '#F57C00',
+                            borderWidth: 1,
+                          }
+                        ]
+                      }}
+                      options={{
+                        responsive: true,
+                        plugins: {
+                          legend: { position: 'top' },
+                          tooltip: { enabled: true }
+                        },
+                        scales: {
+                          y: {
+                            beginAtZero: true,
+                            title: {
+                              display: true,
+                              text: 'Number of Pending Farmers'
+                            },
+                            ticks: {
+                              precision: 0 // Whole numbers only
+                            }
+                          },
+                          x: {
+                            title: {
+                              display: true,
+                              text: 'District'
+                            }
+                          }
+                        }
+                      }}
+                    />
                   </div>
                 </div>
 
@@ -291,7 +320,7 @@ export default function UserReports() {
                     Download a professional PDF report containing user statistics and distribution.
                   </p>
                   <button 
-                    onClick={generateReport}
+                    onClick={handleGenerateReport}
                     className="bg-teal-600 hover:bg-teal-700 text-white px-6 py-3 rounded-lg flex items-center justify-center gap-2 mx-auto transition-colors duration-200"
                   >
                     <Download size={20} />
@@ -299,29 +328,6 @@ export default function UserReports() {
                   </button>
                 </div>
 
-                {/* Quick Stats */}
-                <div className="mt-8 grid grid-cols-1 md:grid-cols-5 gap-4">
-                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-center">
-                    <div className="text-2xl font-bold text-blue-600">{stats.allUsers}</div>
-                    <div className="text-sm text-blue-600">Total Users</div>
-                  </div>
-                  <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-center">
-                    <div className="text-2xl font-bold text-yellow-600">{stats.pendingFarmers}</div>
-                    <div className="text-sm text-yellow-600">Pending</div>
-                  </div>
-                  <div className="bg-green-50 border border-green-200 rounded-lg p-4 text-center">
-                    <div className="text-2xl font-bold text-green-600">{stats.activeUsers}</div>
-                    <div className="text-sm text-green-600">Active</div>
-                  </div>
-                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 text-center">
-                    <div className="text-2xl font-bold text-gray-600">{stats.inactiveUsers}</div>
-                    <div className="text-sm text-gray-600">Inactive</div>
-                  </div>
-                  <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-center">
-                    <div className="text-2xl font-bold text-red-600">{stats.blockedUsers}</div>
-                    <div className="text-sm text-red-600">Blocked</div>
-                  </div>
-                </div>
               </section>
             )}
           </div>
