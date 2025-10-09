@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import {Mail, Trash2, Search, Plus, Download, FileText, HelpCircle, List, CheckCircle, Clock, Send, User, Star, } from "lucide-react";
+import {Mail, Trash2, Search, Plus, Download, FileText, HelpCircle, List, CheckCircle, Clock, Send, User, Star, Ticket,} from "lucide-react";
 import jsPDF from "jspdf";
 import { toast } from "react-hot-toast";
 
@@ -30,6 +30,7 @@ export default function ContactUsDashboard() {
     { id: "reviews", label: "Reviews", icon: Star },
     { id: "contact", label: "Contact Us", icon: Send },
     { id: "faq", label: "FAQs", icon: FileText },
+    { id: "ticket", label: "Tickets", icon: Ticket },
   ];
 
   // Fetch messages
@@ -581,6 +582,8 @@ export default function ContactUsDashboard() {
                       window.location.href = "/Admin/Reviews";
                     else if (tab.id === "faq")
                       window.location.href = "/Admin/faqDash";
+                    else if (tab.id === "ticket")
+                      window.location.href = "/Admin/ticketDash";
                   }}
                   className={`
               group flex items-center space-x-3 py-3 px-6 rounded-t-lg font-semibold transition-all duration-300 ease-in-out
