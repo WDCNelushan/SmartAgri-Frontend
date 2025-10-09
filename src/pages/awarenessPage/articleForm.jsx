@@ -211,7 +211,7 @@ export default function UploadArticleForm() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-teal-50 to-green-50">
-      <Header/>
+      
 
       {/* Form container */}
       <main className="max-w-4xl mx-auto px-4 py-8">
@@ -380,7 +380,7 @@ export default function UploadArticleForm() {
         </div>
       </main>
 
-      <Footer />
+      
     </div>
   );
 }

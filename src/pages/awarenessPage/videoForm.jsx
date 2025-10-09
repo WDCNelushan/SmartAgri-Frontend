@@ -2,8 +2,6 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';  // Added useParams for update
 import axios from 'axios';
 import toast from 'react-hot-toast';
-import Header from '../../components/header.jsx';
-import Footer from '../../components/footer.jsx';
 
 export default function UploadVideoForm() {
   // All hooks at the top of the function
@@ -266,7 +264,7 @@ export default function UploadVideoForm() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-teal-50 to-green-50">
-      <Header/>
+      
 
       {/* Form container */}
       <main className="max-w-4xl mx-auto px-4 py-8">
@@ -305,10 +303,20 @@ export default function UploadVideoForm() {
                 name="description"
                 value={formData.description}
                 onChange={handleChange}
-                className="w-full border border-gray-300 rounded-lg p-3 h-24 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent resize-none"
-                placeholder="Enter short description"
+                className="w-full border border-gray-300 rounded-lg p-3 h-32 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent resize-y"
+                placeholder="Enter video description...
+
+You can use multiple paragraphs by pressing Enter.
+Line breaks and spacing will be preserved."
+                style={{ 
+                  whiteSpace: 'pre-wrap',
+                  lineHeight: '1.6'
+                }}
                 required
               />
+              <p className="text-sm text-gray-500 mt-1">
+                💡 <strong>Tip:</strong> Press Enter twice to create paragraph breaks. Your formatting will be preserved.
+              </p>
             </div>
 
             {/* Video Upload */}
@@ -477,7 +485,7 @@ export default function UploadVideoForm() {
         </div>
       </main>
 
-      <Footer />
+      
     </div>
   );
 }
