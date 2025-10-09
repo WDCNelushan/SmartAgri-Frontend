@@ -2,6 +2,7 @@ import { useState } from "react";
 import Header from "../../components/header.jsx";
 import Footer from "../../components/footer.jsx";
 import TopTabs from "../../components/Awareness/TopTabs.jsx";
+import SectionHeading from "../../components/Awareness/SectionHeading.jsx";
 
 const districts = ["Colombo", "Kandy", "Galle", "Jaffna", "Matara"];
 
@@ -102,12 +103,12 @@ export default function WeatherPage() {
           {/* 🔹 Top-level Tabs */}
           <TopTabs activeTab={activeTab} />
 
+          {/* 🔹 Section Heading */}
+          <SectionHeading title="Sri Lanka Weather" />
+
           <div className="bg-white rounded-xl shadow-lg p-8 min-h-[500px] flex flex-col max-w-4xl mx-auto">
             {/* Header */}
             <div className="text-center space-y-2 mb-8">
-              <h1 className="text-4xl font-bold text-green-800">
-                Sri Lanka Weather
-              </h1>
               <p className="text-gray-600">
                 Get real-time weather information for major districts
               </p>
@@ -142,8 +143,8 @@ export default function WeatherPage() {
               {/* Loading State */}
               {loading && (
                 <div className="text-center py-16">
-                  <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-green-800"></div>
-                  <p className="mt-2 text-gray-600">Loading weather data...</p>
+                  <div className="inline-block animate-spin rounded-full h-10 w-10 border-b-4 border-[#0A400C]"></div>
+                  <p className="mt-4 text-[#819067] font-semibold">Loading weather data...</p>
                 </div>
               )}
 
@@ -156,23 +157,23 @@ export default function WeatherPage() {
 
               {/* Default State - Before selecting district */}
               {!selectedDistrict && !loading && !error && (
-                <div className="text-center py-16">
-                  <div className="text-6xl mb-4">🌤️</div>
-                  <h3 className="text-xl font-semibold text-gray-700 mb-2">Welcome to Weather Center</h3>
-                  <p className="text-gray-500">Select a district above to view current weather conditions</p>
+                <div className="text-center py-16 bg-gradient-to-br from-green-50 to-blue-50 rounded-xl border-2 border-[#819067] p-8">
+                  <div className="text-7xl mb-6 drop-shadow-lg">🌤️</div>
+                  <h3 className="text-2xl font-bold text-[#0A400C] mb-3">Welcome to Weather Center</h3>
+                  <p className="text-[#819067] text-lg font-medium">Select a district above to view current weather conditions</p>
                 </div>
               )}
 
               {/* Weather Display */}
               {weather && !loading && (
-                <div className="w-full max-w-2xl mx-auto bg-green-50 border border-green-200 rounded-lg p-6">
+                <div className="w-full max-w-2xl mx-auto bg-gradient-to-br from-green-50 via-white to-blue-50 border-2 border-[#819067] rounded-xl shadow-xl p-6">
                   {/* Weather Header */}
-                  <div className="text-center mb-6">
+                  <div className="text-center mb-6 bg-gradient-to-r from-[#0A400C] to-[#819067] rounded-lg p-4 text-white">
                     <div className="flex items-center justify-center space-x-3 mb-2">
-                      <span className="text-4xl">{getWeatherIcon(weather.weather[0].main)}</span>
+                      <span className="text-5xl drop-shadow-lg">{getWeatherIcon(weather.weather[0].main)}</span>
                       <div>
-                        <h2 className="text-2xl font-bold text-green-800">{weather.name}</h2>
-                        <p className="text-lg text-gray-600 capitalize">
+                        <h2 className="text-3xl font-bold text-white drop-shadow-md">{weather.name}</h2>
+                        <p className="text-lg text-green-100 capitalize font-medium">
                           {weather.weather[0].description}
                         </p>
                       </div>
@@ -182,12 +183,14 @@ export default function WeatherPage() {
                   {/* Weather Data Grid */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {/* Temperature */}
-                    <div className="bg-white p-4 rounded-lg shadow border-l-4 border-orange-400">
-                      <div className="flex items-center space-x-3">
-                        <span className="text-2xl">🌡️</span>
+                    <div className="bg-gradient-to-br from-orange-100 to-red-100 p-5 rounded-xl shadow-lg border-2 border-orange-300 hover:shadow-xl transition-all duration-300 transform hover:scale-105">
+                      <div className="flex items-center space-x-4">
+                        <div className="bg-gradient-to-br from-orange-400 to-red-500 p-2 rounded-full">
+                          <span className="text-3xl">🌡️</span>
+                        </div>
                         <div>
-                          <p className="text-sm text-gray-600">Temperature</p>
-                          <p className={`text-2xl font-bold ${getTemperatureColor(weather.main.temp)}`}>
+                          <p className="text-sm font-semibold text-orange-700 mb-1">Temperature</p>
+                          <p className={`text-3xl font-bold ${getTemperatureColor(weather.main.temp)} drop-shadow-sm`}>
                             {weather.main.temp}°C
                           </p>
                         </div>
@@ -195,12 +198,14 @@ export default function WeatherPage() {
                     </div>
 
                     {/* Wind Speed */}
-                    <div className="bg-white p-4 rounded-lg shadow border-l-4 border-blue-400">
-                      <div className="flex items-center space-x-3">
-                        <span className="text-2xl">💨</span>
+                    <div className="bg-gradient-to-br from-blue-100 to-cyan-100 p-5 rounded-xl shadow-lg border-2 border-blue-300 hover:shadow-xl transition-all duration-300 transform hover:scale-105">
+                      <div className="flex items-center space-x-4">
+                        <div className="bg-gradient-to-br from-blue-400 to-cyan-500 p-2 rounded-full">
+                          <span className="text-3xl">💨</span>
+                        </div>
                         <div>
-                          <p className="text-sm text-gray-600">Wind Speed</p>
-                          <p className="text-2xl font-bold text-blue-600">
+                          <p className="text-sm font-semibold text-blue-700 mb-1">Wind Speed</p>
+                          <p className="text-3xl font-bold text-blue-700 drop-shadow-sm">
                             {weather.wind.speed} m/s
                           </p>
                         </div>
@@ -208,12 +213,14 @@ export default function WeatherPage() {
                     </div>
 
                     {/* Humidity */}
-                    <div className="bg-white p-4 rounded-lg shadow border-l-4 border-teal-400">
-                      <div className="flex items-center space-x-3">
-                        <span className="text-2xl">💧</span>
+                    <div className="bg-gradient-to-br from-teal-100 to-cyan-100 p-5 rounded-xl shadow-lg border-2 border-teal-300 hover:shadow-xl transition-all duration-300 transform hover:scale-105">
+                      <div className="flex items-center space-x-4">
+                        <div className="bg-gradient-to-br from-teal-400 to-cyan-500 p-2 rounded-full">
+                          <span className="text-3xl">💧</span>
+                        </div>
                         <div>
-                          <p className="text-sm text-gray-600">Humidity</p>
-                          <p className="text-2xl font-bold text-teal-600">
+                          <p className="text-sm font-semibold text-teal-700 mb-1">Humidity</p>
+                          <p className="text-3xl font-bold text-teal-700 drop-shadow-sm">
                             {weather.main.humidity}%
                           </p>
                         </div>
@@ -221,11 +228,11 @@ export default function WeatherPage() {
                     </div>
 
                     {/* Weather Condition */}
-                    <div className="bg-white p-4 rounded-lg shadow border-l-4 border-green-400">
+                    <div className="bg-gradient-to-br from-green-100 to-emerald-100 p-5 rounded-xl shadow-lg border-2 border-[#819067] hover:shadow-xl transition-all duration-300 transform hover:scale-105">
                       <div className="flex items-center justify-center h-full">
                         <div className="text-center">
-                          <p className="text-sm text-gray-600 mb-1">Condition</p>
-                          <span className="inline-block bg-green-100 text-green-800 px-3 py-1 rounded-full text-lg font-medium capitalize">
+                          <p className="text-sm font-semibold text-[#0A400C] mb-3">Weather Condition</p>
+                          <span className="inline-block bg-gradient-to-r from-[#0A400C] to-[#819067] text-white px-4 py-2 rounded-full text-lg font-bold capitalize shadow-lg">
                             {weather.weather[0].main}
                           </span>
                         </div>

@@ -23,30 +23,45 @@ export default function TipCard({ tip }) {
   };
 
   return (
-    <div className="w-full bg-white rounded-xl shadow-md border border-gray-100 mb-6 p-5 hover:shadow-lg transition-shadow duration-300">
-      {tip.image && (
-        <img
-          src={tip.image}
-          alt={tip.title}
-          className="w-full h-60 object-cover rounded-md mb-4"
-        />
-      )}
-      <h3 className="text-xl font-semibold text-[#0A400C] mb-2">{tip.title}</h3>
-      <p className="text-gray-700 mb-3">{tip.tip_text}</p>
-
-      {/* Like Button */}
-      <div className="flex items-center justify-between text-sm text-[#819067]">
-        <span>Likes: {likes}</span>
-        <button
-          onClick={handleLike}
-          disabled={liked}
-          className={`flex items-center gap-1 px-2 py-1 rounded hover:bg-[#819067] hover:text-white transition ${
-            liked ? "text-red-600 cursor-not-allowed" : "text-[#819067]"
-          }`}
-        >
-          <Heart className="w-4 h-4" />
-          {liked ? "Liked" : "Like"}
-        </button>
+    <div className="w-full bg-white rounded-lg shadow-md border border-gray-100 mb-4 p-4 hover:shadow-lg transition-shadow duration-300">
+      <div className="flex items-center gap-4">
+        {/* Image Section - Left Side */}
+        {tip.image && (
+          <div className="flex-shrink-0">
+            <img
+              src={tip.image}
+              alt={tip.title}
+              className="w-24 h-20 object-cover rounded-md"
+            />
+          </div>
+        )}
+        
+        {/* Content Section - Right Side */}
+        <div className="flex-1 min-w-0">
+          <h3 className="text-lg font-semibold text-[#0A400C] mb-2 truncate">{tip.title}</h3>
+          <p className="text-gray-600 text-sm leading-relaxed mb-3 line-clamp-3">
+            💡 {tip.tip_text}
+          </p>
+          
+          {/* Like Section */}
+          <div className="flex items-center justify-between text-sm text-[#819067]">
+            <span className="text-xs flex items-center gap-1">
+              ❤️ {likes} {likes === 1 ? 'like' : 'likes'}
+            </span>
+            <button
+              onClick={handleLike}
+              disabled={liked}
+              className={`flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium transition-all duration-200 ${
+                liked 
+                  ? "bg-red-100 text-red-600 cursor-not-allowed" 
+                  : "bg-green-50 text-[#819067] hover:bg-[#819067] hover:text-white hover:scale-105"
+              }`}
+            >
+              <Heart className={`w-3 h-3 ${liked ? 'fill-current' : ''}`} />
+              {liked ? "Liked!" : "Like"}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

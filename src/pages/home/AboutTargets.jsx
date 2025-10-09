@@ -3,6 +3,7 @@ import axios from "axios";
 import Footer from "../../components/footer";
 import Header from "../../components/header";
 import { Send } from "lucide-react";
+import { toast } from "react-hot-toast";
 
 export default function AboutTargets() {
   const [currentUser, setCurrentUser] = useState(null);
@@ -14,7 +15,7 @@ export default function AboutTargets() {
   const [selectedTarget, setSelectedTarget] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [editingReview, setEditingReview] = useState(null);
-  const [sortBy, setSortBy] = useState('default');
+  const [sortBy, setSortBy] = useState("default");
 
   const [formData, setFormData] = useState({
     rating: 0,
@@ -57,87 +58,99 @@ export default function AboutTargets() {
 
   const fetchTargets = async (token) => {
     try {
-
-// 👇 SAFETY CHECK: If no token, don't even try
-    if (!token || token === "undefined" || token === "null") {
-        console.error("❌ Invalid or missing authentication token:", token);
-      
-    }else {
-  console.log("✅ Valid token:", token);
-}
-
       let endpoint = "farmers";
       if (activeTab === "drivers") {
         endpoint = "drivers";
       }
-      
-      const res = await axios.get(`http://localhost:5000/api/users/${endpoint}`, {
+
+      const res = await axios.get(
+        `http://localhost:5000/api/users/${endpoint}`,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+
+      if (!res.data?.success) {
+        console.error("❌ Error:", res.data?.message || "Failed to fetch data");
+      } else {
+        console.log("✅ Success:", res.data);
+      }
+
+      let rawUsers = [];
+      if (activeTab === "farmers" && Array.isArray(res.data.farmers)) {
+        rawUsers = res.data.farmers;
+      } else if (activeTab === "drivers" && Array.isArray(res.data.drivers)) {
+        rawUsers = res.data.drivers;
+      } else if (Array.isArray(res.data.users)) {
+        rawUsers = res.data.users;
+      }
+
+      // Filter only APPROVED users
+      const approvedUsers = rawUsers
+        .filter((target) => {
+          if (target.role === "farmer") {
+            return target.farmerDetails?.status === "approved";
+          } else if (target.role === "driver") {
+            return true; //No status for drivers
+          }
+          return false; //unknown roles
+        })
+        .map((user) => ({
+          ...user,
+          _id: String(user._id), // Ensure _id is always a string
+          role: String(user.role).toLowerCase(),
+        }));
+
+      setTargets(approvedUsers);
+      console.log("Targets:", approvedUsers);
+    } catch (err) {
+      console.error(`Failed to fetch ${activeTab}:`, err);
+
+      if (err.response) {
+        console.error("❌ Server responded with:", err.response.data);
+        alert(`🚫 ${err.response.data?.message || "Unknown error"}`);
+      } else {
+        alert("⚠️ Network error. Please try again.");
+      }
+
+      // Optionally redirect to login on auth failure
+      if (err.response?.status === 401 || err.response?.status === 400) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        window.location.href = "/login";
+      }
+    }
+  };
+
+  const fetchAllReviews = async (token) => {
+    try {
+      const res = await axios.get("http://localhost:5000/api/reviews", {
         headers: { Authorization: `Bearer ${token}` },
       });
 
-      if (!res.data?.success) {
-  console.error("❌ Error:", res.data?.message || "Failed to fetch data");
-} else {
-  console.log("✅ Success:", res.data);
-}
-      
-      // Make sure we're getting an array of users
-      const users = Array.isArray(res.data.farmers) ? res.data.farmers : 
-                    Array.isArray(res.data.drivers) ? res.data.drivers : 
-                    Array.isArray(res.data.users) ? res.data.users : [];
-      
-      setTargets(users);
-    }  catch (err) {
-  console.error(`Failed to fetch ${activeTab}:`, err);
+      const normalizedReviews = (res.data.list || []).map((review) => {
+        // Safely extract targetId string
+        let safeTargetId = "";
+        if (review.targetId !== null && typeof review.targetId === "object") {
+          safeTargetId = String(review.targetId._id);
+        } else if (review.targetId) {
+          safeTargetId = String(review.targetId);
+        } else {
+          safeTargetId = ""; 
+        }
 
-  if (err.response) {
-    console.error("❌ Server responded with:", err.response.data);
-    alert(`🚫 ${err.response.data?.message || "Unknown error"}`);
-  } else {
-    alert("⚠️ Network error. Please try again.");
-  }
+        return {
+          ...review,
+          targetId: safeTargetId,
+          targetType: String(review.targetType).toLowerCase(),
+        };
+      });
 
-  // Optionally redirect to login on auth failure
-  if (err.response?.status === 401 || err.response?.status === 400) {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    window.location.href = "/login";
-  }
-}
+      setReviews(normalizedReviews);
+    } catch (err) {
+      console.error("Failed to fetch reviews:", err);
+    }
   };
-
-  // const fetchAllReviews = async (token) => {
-  //   try {
-  //     const res = await axios.get("http://localhost:5000/api/reviews", {
-  //       headers: { Authorization: `Bearer ${token}` },
-  //     });
-  //     setReviews(res.data.list || []);
-  //   } catch (err) {
-  //     console.error("Failed to fetch reviews:", err);
-  //   }
-  // };
-
-  const fetchAllReviews = async (token) => {
-  try {
-    const res = await axios.get("http://localhost:5000/api/reviews", {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-
-    const normalizedReviews = (res.data.list || []).map(review => ({
-      ...review,
-      // Always make targetId a string
-      targetId: typeof review.targetId === 'object'
-        ? String(review.targetId._id)
-        : String(review.targetId),
-      // Always lowercase targetType for consistency
-      targetType: String(review.targetType).toLowerCase(),
-    }));
-
-    setReviews(normalizedReviews);
-  } catch (err) {
-    console.error("Failed to fetch reviews:", err);
-  }
-};
 
   // Filter and sort targets based on active tab, search, and sort option
   const filteredTargets = useMemo(() => {
@@ -155,71 +168,66 @@ export default function AboutTargets() {
     });
 
     // Then apply sorting
-    if (sortBy === 'highest-rating') {
+    if (sortBy === "highest-rating") {
       // Since targets don't have ratings directly, we need to calculate average rating
       // from their reviews
       filtered = filtered.sort((a, b) => {
         // Get reviews for target a
         const reviewsForA = reviews.filter(
-          review => review.targetId === a._id && review.targetType === a.role
+          (review) => review.targetId === a._id && review.targetType === a.role
         );
         // Calculate average rating for target a
-        const avgRatingA = reviewsForA.length > 0 
-          ? reviewsForA.reduce((sum, review) => sum + review.rating, 0) / reviewsForA.length 
-          : 0;
-        
+        const avgRatingA =
+          reviewsForA.length > 0
+            ? reviewsForA.reduce((sum, review) => sum + review.rating, 0) /
+              reviewsForA.length
+            : 0;
+
         // Get reviews for target b
         const reviewsForB = reviews.filter(
-          review => review.targetId === b._id && review.targetType === b.role
+          (review) => review.targetId === b._id && review.targetType === b.role
         );
         // Calculate average rating for target b
-        const avgRatingB = reviewsForB.length > 0 
-          ? reviewsForB.reduce((sum, review) => sum + review.rating, 0) / reviewsForB.length 
-          : 0;
-        
+        const avgRatingB =
+          reviewsForB.length > 0
+            ? reviewsForB.reduce((sum, review) => sum + review.rating, 0) /
+              reviewsForB.length
+            : 0;
+
         // Sort by highest rating first
         return avgRatingB - avgRatingA;
       });
     }
-    
+
     // For default sorting, sort by name
-    if (sortBy === 'default') {
+    if (sortBy === "default") {
       filtered = filtered.sort((a, b) => a.name.localeCompare(b.name));
     }
 
     return filtered;
   }, [targets, searchTerm, activeTab, sortBy, reviews]);
 
-  // Get reviews for selected target
-  // const selectedTargetReviews = useMemo(() => {
-  //   if (!selectedTarget) return [];
-  //   return reviews.filter(
-  //     (review) =>
-  //      String(review.targetId?._id || review.targetId) === String(selectedTarget._id) &&
-  //     String(review.targetType).toLowerCase() === String(selectedTarget.role).toLowerCase()
-  //   );
-  // }, [reviews, selectedTarget]);
   const selectedTargetReviews = useMemo(() => {
-  if (!selectedTarget) return [];
+    if (!selectedTarget) return [];
 
-  return reviews.filter((review) => {
-    // Extract targetId whether it's a string or an object
-    const reviewTargetId = String(
-      typeof review.targetId === 'object' && review.targetId !== null
-        ? review.targetId._id
-        : review.targetId
-    );
+    return reviews.filter((review) => {
+      // Extract targetId whether it's a string or an object
+      const reviewTargetId = String(
+        typeof review.targetId === "object" && review.targetId !== null
+          ? review.targetId._id
+          : review.targetId
+      );
 
-    const selectedTargetId = String(selectedTarget._id);
+      const selectedTargetId = String(selectedTarget._id);
 
-    // Ensure targetType matches (case-insensitive)
-    const targetTypeMatch =
-      String(review.targetType).toLowerCase() ===
-      String(selectedTarget.role).toLowerCase();
+      // Ensure targetType matches (case-insensitive)
+      const targetTypeMatch =
+        String(review.targetType).toLowerCase() ===
+        String(selectedTarget.role).toLowerCase();
 
-    return reviewTargetId === selectedTargetId && targetTypeMatch;
-  });
-}, [reviews, selectedTarget]);
+      return reviewTargetId === selectedTargetId && targetTypeMatch;
+    });
+  }, [reviews, selectedTarget]);
 
   // Calculate statistics for active tab (only farmers and drivers)
   const stats = useMemo(() => {
@@ -336,16 +344,16 @@ export default function AboutTargets() {
       });
       setErrors({});
       setShowForm(false);
-      alert("✅ Review submitted successfully!");
+      toast.success("Review submitted successfully!");
     } catch (error) {
-      alert(`❌ ${error.response?.data?.message || "Failed to submit review"}`);
+      toast(`❌ ${error.response?.data?.message || "Failed to submit review"}`);
     }
   };
 
   const handleUpdateReview = async (updatedReview) => {
     const token = localStorage.getItem("token");
     if (!token) {
-      alert("Authentication expired. Please log in again.");
+      toast("Authentication expired. Please log in again.");
       return;
     }
 
@@ -367,9 +375,9 @@ export default function AboutTargets() {
         )
       );
       setEditingReview(null);
-      alert("✅ Review updated successfully!");
+      toast("✅ Review updated successfully!");
     } catch (error) {
-      alert(`❌ ${error.response?.data?.message || "Failed to update review"}`);
+      toast(`❌ ${error.response?.data?.message || "Failed to update review"}`);
     }
   };
 
@@ -388,9 +396,9 @@ export default function AboutTargets() {
       });
 
       setReviews((prev) => prev.filter((review) => review._id !== reviewId));
-      alert("✅ Review deleted successfully!");
+      toast("✅ Review deleted successfully!");
     } catch (error) {
-      alert(`❌ ${error.response?.data?.message || "Failed to delete review"}`);
+      toast(`❌ ${error.response?.data?.message || "Failed to delete review"}`);
     }
   };
 
@@ -452,28 +460,6 @@ export default function AboutTargets() {
         </section>
 
         <div className="max-w-6xl mx-auto px-4 pb-20">
-          {/* Statistics */}
-          {/* <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-12">
-            <div className="bg-gradient-to-br from-green-50 to-green-100 border border-green-200 rounded-xl p-6 text-center">
-              <div className="text-3xl font-bold text-green-700 mb-2">{stats.averageRating}</div>
-              <div className="text-sm text-gray-600 mb-2">Average Rating</div>
-              <div className="flex justify-center">
-                {renderStars(Math.round(parseFloat(stats.averageRating)))}
-              </div>
-            </div>
-            <div className="bg-gradient-to-br from-blue-50 to-blue-100 border border-blue-200 rounded-xl p-6 text-center">
-              <div className="text-3xl font-bold text-blue-700 mb-2">{stats.totalReviews}</div>
-              <div className="text-sm text-gray-600">Total Reviews</div>
-            </div>
-            <div className="bg-gradient-to-br from-green-50 to-green-100 border border-green-200 rounded-xl p-6 text-center">
-              <div className="text-3xl font-bold text-green-700 mb-2">{stats.farmerReviews}</div>
-              <div className="text-sm text-gray-600">Farmer Reviews</div>
-            </div>
-            <div className="bg-gradient-to-br from-purple-50 to-purple-100 border border-purple-200 rounded-xl p-6 text-center">
-              <div className="text-3xl font-bold text-purple-700 mb-2">{stats.driverReviews}</div>
-              <div className="text-sm text-gray-600">Driver Reviews</div>
-            </div>
-          </div> */}
 
           {/* Tabs */}
           <div className="mb-8">
@@ -539,12 +525,19 @@ export default function AboutTargets() {
                 {filteredTargets.map((target) => {
                   // Calculate average rating for this target
                   const targetReviews = reviews.filter(
-                    review => review.targetId === target._id && review.targetType === target.role
+                    (review) =>
+                      review.targetId === target._id &&
+                      review.targetType === target.role
                   );
-                  const avgRating = targetReviews.length > 0 
-                    ? targetReviews.reduce((sum, review) => sum + review.rating, 0) / targetReviews.length 
-                    : 0;
-                  
+
+                  const avgRating =
+                    targetReviews.length > 0
+                      ? targetReviews.reduce(
+                          (sum, review) => sum + review.rating,
+                          0
+                        ) / targetReviews.length
+                      : 0;
+
                   return (
                     <div
                       key={target._id}
@@ -571,50 +564,54 @@ export default function AboutTargets() {
                                 {target.role.charAt(0).toUpperCase() +
                                   target.role.slice(1)}
                               </span>
-                              {/* {targetReviews.length > 0 && (
-                                <div className="flex items-center">
-                                  <span className="ml-2 text-sm text-gray-600">
-                                    {avgRating.toFixed(1)} ★ ({targetReviews.length})
-                                  </span>
-                                </div>
-                              )} */}
 
                               {targetReviews.length > 0 ? (
-  <div className="flex flex-col mt-1">
-    {/* Line 1: Stars + Rating */}
-    <div className="flex items-center space-x-1">
-      {[1, 2, 3, 4, 5].map((star) => (
-        <span
-          key={star}
-          className={`text-base ${
-            star <= Math.floor(avgRating)
-              ? "text-yellow-400"
-              : "text-gray-300"
-          }`}
-        >
-          ★
-        </span>
-      ))}
-      <span className="text-sm font-bold text-gray-800 ml-1">
-        {avgRating.toFixed(1)}
-      </span>
-    </div>
-    {/* Line 2: Review count */}
-    <span className="text-xs text-gray-500">
-      ({targetReviews.length} {targetReviews.length === 1 ? "review" : "reviews"})
-    </span>
-  </div>
-) : (
-  <div className="flex flex-col mt-1">
-    <div className="flex items-center space-x-1">
-      {[1, 2, 3, 4, 5].map((star) => (
-        <span key={star} className="text-base text-gray-300">★</span>
-      ))}
-      <span className="text-sm text-gray-500 ml-1">No rating yet</span>
-    </div>
-  </div>
-)}
-                                           </div>
+                                <div className="flex flex-col mt-1">
+                                  {/* Line 1: Stars + Rating */}
+                                  <div className="flex items-center space-x-1">
+                                    {[1, 2, 3, 4, 5].map((star) => (
+                                      <span
+                                        key={star}
+                                        className={`text-base ${
+                                          star <= Math.floor(avgRating)
+                                            ? "text-yellow-400"
+                                            : "text-gray-300"
+                                        }`}
+                                      >
+                                        ★
+                                      </span>
+                                    ))}
+                                    <span className="text-sm font-bold text-gray-800 ml-1">
+                                      {avgRating.toFixed(1)}
+                                    </span>
+                                  </div>
+                                  {/* Line 2: Review count */}
+                                  <span className="text-xs text-gray-500">
+                                    ({targetReviews.length}{" "}
+                                    {targetReviews.length === 1
+                                      ? "review"
+                                      : "reviews"}
+                                    )
+                                  </span>
+                                </div>
+                              ) : (
+                                <div className="flex flex-col mt-1">
+                                  <div className="flex items-center space-x-1">
+                                    {[1, 2, 3, 4, 5].map((star) => (
+                                      <span
+                                        key={star}
+                                        className="text-base text-gray-300"
+                                      >
+                                        ★
+                                      </span>
+                                    ))}
+                                    <span className="text-sm text-gray-500 ml-1">
+                                      No rating yet
+                                    </span>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
                             {target.location && (
                               <p className="text-sm text-gray-500 mt-1">
                                 {target.location}
@@ -681,7 +678,6 @@ export default function AboutTargets() {
                         onClick={() => setShowForm(true)}
                         className="w-full py-3 px-4 bg-green-800 hover:bg-green-700 text-white font-medium rounded-md transition-colors flex items-center justify-center space-x-2"
                       >
-                       
                         <Send className="w-5 h-5" />
                         <span>Write a Review for {selectedTarget.name}</span>
                       </button>
@@ -707,11 +703,14 @@ export default function AboutTargets() {
                                   </span>
                                 </div>
                                 <div className="flex flex-col items-end text-xs text-gray-500">
-  <span>{formatDate(review.createdAt)}</span>
-  {new Date(review.updatedAt) > new Date(review.createdAt) && (
-    <span className="text-amber-600 font-medium">(Edited {formatDate(review.updatedAt)})</span>
-  )}
-</div>
+                                  <span>{formatDate(review.createdAt)}</span>
+                                  {new Date(review.updatedAt) >
+                                    new Date(review.createdAt) && (
+                                    <span className="text-amber-600 font-medium">
+                                      (Edited {formatDate(review.updatedAt)})
+                                    </span>
+                                  )}
+                                </div>
                               </div>
                               <p className="text-sm text-gray-700 mb-2 italic">
                                 "{review.comment}"
@@ -719,17 +718,13 @@ export default function AboutTargets() {
                               <p className="text-xs text-gray-600">
                                 - {review.reviewer?.name || "Anonymous User"}
                               </p>
-                              {/* {currentUser &&
-  (review.reviewer?._id === currentUser._id ||
-   review.reviewer === currentUser.id) && ( */}
 
-     {currentUser &&
-                            review.reviewer &&
-                            String(review.reviewer._id) ===
-                              String(currentUser.id) && (
-
-                            //   {currentUser &&
-                            //     review.reviewer?._id === currentUser._id && (
+                              {currentUser &&
+                                review.reviewer &&
+                                String(
+                                  review.reviewer._id || review.reviewer
+                                ) ===
+                                  String(currentUser._id || currentUser.id) && (
                                   <div className="flex items-center space-x-3 mt-2">
                                     <button
                                       onClick={() => setEditingReview(review)}
