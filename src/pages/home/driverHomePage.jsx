@@ -45,21 +45,25 @@ export default function DriverHomePage() {
                 Main Menu
                 </div>
 
-                <Link to="/Driver/OverView" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-[#0C3220] rounded-lg transition-all duration-200">
-                <span className="font-medium">Overview</span>
-                </Link>
-
-                <Link to="/Driver/AvailableJobs" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-[#0C3220] rounded-lg transition-all duration-200">
-                <span className="font-medium">Available Jobs</span>
-                </Link>
-
-                <Link to="/Driver/aboutDriver" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-[#0C3220] rounded-lg transition-all duration-200">
-                <span className="font-medium">My Reviews</span>
-                </Link>
-
-                <Link to="/" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-[#0C3220] rounded-lg transition-all duration-200">
-                <Home className="w-4 h-4 mr-3" />
+                <Link to="/" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
                 <span className="font-medium">Go to Home</span>
+                <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
+                </Link>
+
+                <Link to="/Driver/OverView" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+                <span className="font-medium">Overview</span>
+                <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
+                </Link>
+
+                <Link to="/Driver/AvailableJobs" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+                <span className="font-medium">Available Jobs</span>
+                <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
+                </Link>
+
+                <Link to="/Driver/aboutDriver" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+                <Star className="w-4 h-4 mr-3" />
+                <span className="font-medium">My Reviews</span>
+                <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
                 </Link>
             </div>
             </nav>
