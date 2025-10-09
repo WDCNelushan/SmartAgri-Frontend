@@ -140,7 +140,9 @@ export default function VideoDetail() {
         </div>
 
         {/* Description */}
-        <p>{video.description || "No description available."}</p>
+        <div className="whitespace-pre-wrap leading-relaxed text-gray-700">
+          {video.description || "No description available."}
+        </div>
       </DetailLayout>
 
       <Footer />

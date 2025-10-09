@@ -205,7 +205,7 @@ export default function UploadTipForm() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-teal-50 to-green-50">
-      <Header />
+      
 
       <main className="max-w-4xl mx-auto px-4 py-8">
         <div className="bg-white rounded-xl shadow-lg p-8">
@@ -355,7 +355,7 @@ export default function UploadTipForm() {
         </div>
       </main>
 
-      <Footer />
+      
     </div>
   );
 }
