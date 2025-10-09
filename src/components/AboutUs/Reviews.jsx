@@ -50,6 +50,16 @@ export default function Reviews() {
     }
   }, [currentUser]);
 
+  // Check if current user has already reviewed
+  const hasReviewed = React.useMemo(() => {
+    if (!currentUser || !reviews.length) return false;
+    return reviews.some(
+      (review) =>
+        review.reviewer &&
+        String(review.reviewer._id) === String(currentUser.id)
+    );
+}, [currentUser, reviews]);
+
   // Handle input change
   const handleInputChange = (e) => {
     const { id, value } = e.target;
@@ -63,6 +73,7 @@ export default function Reviews() {
       const newErrors = { ...prev };
 
       if (id === "reviewText") {
+       // const hasSpecialChars = /[^a-zA-Z0-9\s.,!?'"()-]/.test(value); 
         if (!value.trim()) {
           newErrors.reviewText = "Review cannot be empty.";
         } else if (value.trim().length < 10) {
@@ -308,16 +319,21 @@ export default function Reviews() {
           currentUser.role !== "agriOfficer" && (
             <>
               <button
-                onClick={() => setShowForm(!showForm)}
+                onClick={() => {
+                  if (hasReviewed) {
+                    toast("✅ You have already reviewed!");
+                  } else {
+                    setShowForm(true);
+                  }
+                }}
                 className="bg-gradient-to-r from-green-600 to-green-700 text-white px-8 py-3 rounded-full font-semibold hover:from-green-700 hover:to-green-800 transition-all duration-200 transform hover:scale-105 shadow-lg"
               >
-                {showForm ? "Cancel" : "Share Your Experience"}
+                Share Your Experience
               </button>
 
-              {/*Reviews Farmers & Drivers*/}
               {currentUser.role === "buyer" && (
                 <button
-                  onClick={() => (window.location.href = "/target")} // or use navigate if using React Router
+                  onClick={() => (window.location.href = "/target")}
                   className="ml-4 bg-gradient-to-r from-green-600 to-green-700 text-white px-8 py-3 rounded-full font-semibold hover:from-green-700 hover:to-green-800 transition-all duration-200 transform hover:scale-105 shadow-lg"
                 >
                   Review Farmers & Drivers
@@ -328,7 +344,7 @@ export default function Reviews() {
       </div>
 
       {/* Review Form */}
-      {showForm && currentUser && (
+      {showForm && currentUser && !hasReviewed && (
         <div className="bg-white rounded-2xl shadow-xl p-8 mb-16 border border-green-100">
           <div className="flex items-center mb-6">
             <div className="bg-green-100 p-3 rounded-full mr-4">
