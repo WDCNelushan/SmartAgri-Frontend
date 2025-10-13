@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
 import { AuthProvider } from './context/AuthContext'
 import { CartProvider } from './context/CartContext'
+import { NotificationProvider } from './context/NotificationContext'
 import HomePage from './pages/home/homePage'
 import LoginPage from './pages/home/loginPage'
 import ForgotPasswordPage from './pages/home/forgetPasswordPage'
@@ -39,8 +40,9 @@ function App() {
   return (
     <>
       <AuthProvider>
-        <CartProvider>
-          <BrowserRouter>
+        <NotificationProvider>
+          <CartProvider>
+            <BrowserRouter>
             <Routes>
               <Route path='/*' element={<HomePage />} />
               <Route path="/login" element={<LoginPage />} />
@@ -76,10 +78,10 @@ function App() {
              
             </Routes>
 
-          </BrowserRouter>
-          <Toaster position="top-right" />
-        </CartProvider>
-
+            </BrowserRouter>
+            <Toaster position="top-right" />
+          </CartProvider>
+        </NotificationProvider>
       </AuthProvider>
 
     </>
