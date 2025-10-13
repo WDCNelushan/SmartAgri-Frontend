@@ -28,20 +28,6 @@ export default function FAQHero() {
           Find answers to common questions about SmartAgri platform, features, and services
         </p>
         
-        {/* Search Bar */}
-        {/* <div className="max-w-2xl mx-auto mb-8">
-          <div className="relative">
-            <input
-              type="text"
-              placeholder="Search for answers..."
-              className="w-full px-6 py-4 pl-12 text-lg border border-gray-300 rounded-full focus:ring-2 focus:ring-green-500 focus:border-transparent shadow-lg"
-            />
-            <svg className="absolute left-4 top-1/2 transform -translate-y-1/2 w-6 h-6 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clipRule="evenodd" />
-            </svg>
-          </div>
-        </div> */}
-        
         {/* Decorative Elements */}
       <div className="flex justify-center items-center space-x-4 mt-8">
         <div className="w-12 h-0.5 bg-gradient-to-r from-transparent to-green-800"></div>

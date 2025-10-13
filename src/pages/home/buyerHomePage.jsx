@@ -5,6 +5,8 @@ import OverView from '../buyer/Overview';
 import BuyerNotifications from '../buyer/Notifications';
 import { useAuth } from '../../context/AuthContext';
 import ProfilePicture from '../../components/ProfilePicture';
+import AvailableFarmers from '../buyer/AvailableFarmers';
+import AvailableDrivers from '../buyer/AvailableDrivers';
 
 export default function BuyerHomePage() {
     const [userState, setUserState] = useState("buyer"); // Mock user state
@@ -37,23 +39,32 @@ export default function BuyerHomePage() {
 
             {/* Navigation Menu */}
             <nav className="px-4 py-6 flex-1">
-            <div className="space-y-2">
-                <div className="text-gray-400 text-xs font-semibold uppercase tracking-wider px-3 py-2">
-                Main Menu
+                <div className="space-y-2">
+                    <div className="text-gray-400 text-xs font-semibold uppercase tracking-wider px-3 py-2">
+                    Main Menu
+                    </div>
+
+                    <Link to="/" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+                    <span className="font-medium">Go to Home</span>
+                    <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
+                    </Link>
+
+                    <Link to="/Buyer/OverView" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-[#0C3220] rounded-lg transition-all duration-200">
+                    <span className="font-medium">Overview</span>
+                    <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
+                    </Link>
+
+                    <Link to="/Buyer/AvailableFarmers" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+                    <span className="font-medium">Available Farmers</span>
+                    <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
+                    </Link>
+
+                    <Link to="/Buyer/AvailableDrivers" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+                    <span className="font-medium">Available Drivers</span>
+                    <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
+                    </Link>
                 </div>
-
-                <Link to="/Buyer/OverView" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-[#0C3220] rounded-lg transition-all duration-200">
-                <span className="font-medium">Overview</span>
-                </Link>
-
-                 <Link to="/" className="group flex items-center px-3 py-2 text-gray-300 hover:text-white hover:bg-[#0C3220] rounded-lg transition-all duration-200">
-                <Home className="w-4 h-4 mr-3" />
-                <span className="font-medium">Go to Home</span>
-                </Link>
-            </div>
             </nav>
-
-            {/* Footer */}
            
         </div>
 
@@ -64,9 +75,9 @@ export default function BuyerHomePage() {
                 <Routes>
                 <Route path="/OverView" element={<OverView />} />
                 <Route path="/Notifications" element={<BuyerNotifications />} />
-                {/*<Route path="/ProductCatalog" element={<ProductCatalog />} />
-                <Route path="/OrderList" element={<OrderList />} />
-                <Route path="/OrderDetails/:id" element={<OrderDetails />} />
+                <Route path="/AvailableFarmers" element={<AvailableFarmers />} />
+                <Route path="/AvailableDrivers" element={<AvailableDrivers />} />
+                {/*<Route path="/OrderDetails/:id" element={<OrderDetails />} />
                 <Route path="/Reviews" element={<ReviewFarmerForm />} />
                 <Route path="/AwarenessHub" element={<AwarenessHub />} />*/}
                 <Route path="*" element={
