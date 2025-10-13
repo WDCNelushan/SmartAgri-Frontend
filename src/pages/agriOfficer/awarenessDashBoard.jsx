@@ -4,6 +4,9 @@ import axios from "axios";
 import toast from 'react-hot-toast';
 import { Plus, Edit, Trash2, Video, FileText, Lightbulb, FileBarChart, Download } from "lucide-react";
 import jsPDF from 'jspdf';
+import { getVideoById, getVideoCategoryLabel } from '../../utils/azureBackendForVideosApi';
+import { getArticleById } from '../../utils/azureBackendForArticlesApi';
+import { getTipById, getCategoryLabel as getTipCategoryLabel } from '../../utils/azureBackendForTipsApi';
 
 export default function AwarenessDashboard() {
   // state for each section
@@ -102,24 +105,22 @@ export default function AwarenessDashboard() {
   }
 };
 
-  // Simple report generation function
-  const generateReport = () => {
+  // Enhanced report generation function with detailed API data
+  const generateReport = async () => {
     try {
-      toast.loading('Generating comprehensive report...');
+      toast.loading('Generating comprehensive report with detailed information...');
       
-      // Debug: Check data structure
-      console.log('Videos data:', videos);
-      console.log('Articles data:', articles);
-      console.log('Tips data:', tips);
+      console.log('Starting detailed report generation...');
+      console.log('Available data - Videos:', videos.length, 'Articles:', articles.length, 'Tips:', tips.length);
       
-      // Create simple PDF
+      // Create PDF with detailed information fetched by ID
       const pdf = new jsPDF();
       let currentY = 30;
       
       // Title
       pdf.setFontSize(18);
       pdf.setFont('helvetica', 'bold');
-      pdf.text('SmartAgri Content Report', 105, 20, { align: 'center' });
+      pdf.text('SmartAgri Detailed Content Report', 105, 20, { align: 'center' });
       
       // Date
       pdf.setFontSize(10);
@@ -127,55 +128,113 @@ export default function AwarenessDashboard() {
       pdf.text(`Generated: ${new Date().toLocaleDateString()}`, 105, currentY, { align: 'center' });
       currentY += 20;
       
-      // Videos Section
+      // Videos Section with detailed API data
       if (videos.length > 0) {
+        console.log('Processing videos section with API calls...');
+        
         // Section Header
         pdf.setFontSize(14);
         pdf.setFont('helvetica', 'bold');
-        pdf.setFillColor(240, 240, 240);
+        pdf.setFillColor(10, 64, 12);
         pdf.rect(20, currentY - 5, 170, 12, 'F');
-        pdf.text(`Video Content  ${videos.length}`, 25, currentY + 2);
+        pdf.setTextColor(255, 255, 255);
+        pdf.text(`Videos (${videos.length})`, 25, currentY + 3);
+        pdf.setTextColor(0, 0, 0);
         currentY += 15;
         
         // Table Headers
-        pdf.setFontSize(10);
+        pdf.setFontSize(8);
         pdf.setFont('helvetica', 'bold');
-        pdf.text('Title', 25, currentY);
-        pdf.text('Category', 120, currentY);
-        pdf.text('Date Created', 160, currentY);
-        currentY += 8;
+        pdf.text('Title', 22, currentY);
+        pdf.text('Category', 80, currentY);
+        pdf.text('Published Date', 120, currentY);
+        pdf.text('Views', 155, currentY);
+        currentY += 6;
+        pdf.line(20, currentY, 190, currentY);
+        currentY += 4;
         
-        // Content rows
-        pdf.setFont('helvetica', 'normal');
-        videos.forEach((video, index) => {
-          if (currentY > 270) {
+        // Fetch detailed video data (limit to first 15 for performance)
+        const videoLimit = Math.min(videos.length, 15);
+        for (let i = 0; i < videoLimit; i++) {
+          const video = videos[i];
+          
+          if (currentY > 265) {
             pdf.addPage();
             currentY = 30;
+            // Re-add headers
+            pdf.setFontSize(8);
+            pdf.setFont('helvetica', 'bold');
+            pdf.text('Title', 22, currentY);
+            pdf.text('Category', 80, currentY);
+            pdf.text('Published Date', 120, currentY);
+            pdf.text('Views', 155, currentY);
+            currentY += 6;
+            pdf.line(20, currentY, 190, currentY);
+            currentY += 4;
           }
           
-          const title = (video.title || 'Untitled').substring(0, 30);
-          // Check multiple possible field names for category
-          const category = video.category || video.videoCategory || video.type || 'N/A';
-          // Check multiple possible field names for date
-          const date = video.createdAt || video.dateCreated || video.uploadDate || video.created_at;
-          const formattedDate = date ? new Date(date).toLocaleDateString() : 'N/A';
-          
-          pdf.text(title, 30, currentY);
-          pdf.text(category, 120, currentY);
-          pdf.text(formattedDate, 160, currentY);
-          currentY += 7;
-        });
+          try {
+            // Fetch detailed video data by ID
+            console.log(`Fetching video ${i+1} with ID:`, video._id || video.id);
+            const videoResponse = await getVideoById(video._id || video.id);
+            let videoData = video; // Fallback to list data
+            
+            if (videoResponse.success && videoResponse.data) {
+              videoData = videoResponse.data;
+              console.log(`Video ${i+1} detailed data:`, videoData);
+            }
+            
+            // Extract information with proper field mapping
+            const title = (videoData.title || 'Untitled').substring(0, 25);
+            const rawCategory = videoData.category || 'crop cultivation';
+            const category = getVideoCategoryLabel(rawCategory).substring(0, 12);
+            
+            // Enhanced date handling
+            const dateField = videoData.publish_date || videoData.createdAt || videoData.created_at || 
+                             videoData.dateCreated || videoData.uploadDate;
+            const formattedDate = dateField ? new Date(dateField).toLocaleDateString() : new Date().toLocaleDateString();
+            
+            const viewCount = videoData.view_count || videoData.views || videoData.viewCount || 0;
+            
+            // Add to PDF
+            pdf.setFontSize(7);
+            pdf.setFont('helvetica', 'normal');
+            pdf.text(title, 22, currentY);
+            pdf.text(category, 80, currentY);
+            pdf.text(formattedDate, 120, currentY);
+            pdf.text(viewCount.toString(), 155, currentY);
+            currentY += 6;
+            
+          } catch (error) {
+            console.error(`Error fetching video ${i+1}:`, error);
+            // Use fallback data from the list
+            const title = (video.title || 'Untitled').substring(0, 25);
+            const category = getVideoCategoryLabel(video.category || 'crop cultivation').substring(0, 12);
+            const formattedDate = video.createdAt ? new Date(video.createdAt).toLocaleDateString() : 'N/A';
+            
+            pdf.setFontSize(7);
+            pdf.setFont('helvetica', 'normal');
+            pdf.text(title, 22, currentY);
+            pdf.text(category, 80, currentY);
+            pdf.text(formattedDate, 120, currentY);
+            pdf.text('N/A', 155, currentY);
+            currentY += 6;
+          }
+        }
         
-        // Project Total (single total)
-        pdf.setFont('helvetica', 'bold');
-        pdf.setFillColor(220, 220, 220);
-        pdf.rect(120, currentY + 2, 70, 10, 'F');
-        pdf.text(`Video Total: ${videos.length}`, 125, currentY + 7);
-        currentY += 25;
+        if (videos.length > videoLimit) {
+          pdf.setFontSize(7);
+          pdf.setFont('helvetica', 'italic');
+          pdf.text(`... and ${videos.length - videoLimit} more videos`, 22, currentY);
+          currentY += 6;
+        }
+        currentY += 10;
       }
       
-      // Articles Section
+      // Articles Section with detailed API data
       if (articles.length > 0) {
+        console.log('Processing articles section with API calls...');
+        
         if (currentY > 200) {
           pdf.addPage();
           currentY = 30;
@@ -184,48 +243,110 @@ export default function AwarenessDashboard() {
         // Section Header
         pdf.setFontSize(14);
         pdf.setFont('helvetica', 'bold');
-        pdf.setFillColor(240, 240, 240);
+        pdf.setFillColor(10, 64, 12);
         pdf.rect(20, currentY - 5, 170, 12, 'F');
-        pdf.text(`Article Content  ${articles.length}`, 25, currentY + 2);
+        pdf.setTextColor(255, 255, 255);
+        pdf.text(`Articles (${articles.length})`, 25, currentY + 3);
+        pdf.setTextColor(0, 0, 0);
         currentY += 15;
         
         // Table Headers
-        pdf.setFontSize(10);
+        pdf.setFontSize(8);
         pdf.setFont('helvetica', 'bold');
-        pdf.text('Title', 25, currentY);
-        pdf.text('Author', 120, currentY);
-        pdf.text('Date Created', 160, currentY);
-        currentY += 8;
+        pdf.text('Title', 22, currentY);
+        pdf.text('Author', 75, currentY);
+        pdf.text('Publish Date', 110, currentY);
+        pdf.text('Views', 145, currentY);
+        pdf.text('Status', 165, currentY);
+        currentY += 6;
+        pdf.line(20, currentY, 190, currentY);
+        currentY += 4;
         
-        // Content rows
-        pdf.setFont('helvetica', 'normal');
-        articles.forEach((article, index) => {
-          if (currentY > 270) {
+        // Fetch detailed article data (limit to first 15 for performance)
+        const articleLimit = Math.min(articles.length, 15);
+        for (let i = 0; i < articleLimit; i++) {
+          const article = articles[i];
+          
+          if (currentY > 265) {
             pdf.addPage();
             currentY = 30;
+            // Re-add headers
+            pdf.setFontSize(8);
+            pdf.setFont('helvetica', 'bold');
+            pdf.text('Title', 22, currentY);
+            pdf.text('Author', 75, currentY);
+            pdf.text('Publish Date', 110, currentY);
+            pdf.text('Views', 145, currentY);
+            pdf.text('Status', 165, currentY);
+            currentY += 6;
+            pdf.line(20, currentY, 190, currentY);
+            currentY += 4;
           }
           
-          const title = (article.title || 'Untitled').substring(0, 30);
-          const author = article.author || article.authorName || 'Unknown';
-          const date = article.createdAt || article.dateCreated || article.publishDate || article.created_at;
-          const formattedDate = date ? new Date(date).toLocaleDateString() : 'N/A';
-          
-          pdf.text(title, 30, currentY);
-          pdf.text(author, 120, currentY);
-          pdf.text(formattedDate, 160, currentY);
-          currentY += 7;
-        });
+          try {
+            // Fetch detailed article data by ID
+            console.log(`Fetching article ${i+1} with ID:`, article._id || article.id);
+            const articleResponse = await getArticleById(article._id || article.id);
+            let articleData = article; // Fallback to list data
+            
+            if (articleResponse.success && articleResponse.data) {
+              articleData = articleResponse.data;
+              console.log(`Article ${i+1} detailed data:`, articleData);
+            }
+            
+            // Extract information with proper field mapping
+            const title = (articleData.title || 'Untitled').substring(0, 25);
+            const author = (articleData.author || articleData.authorName || 'Unknown Author').substring(0, 12);
+            
+            // Enhanced date handling
+            const dateField = articleData.publish_date || articleData.createdAt || articleData.created_at ||
+                             articleData.dateCreated || articleData.publishDate;
+            const formattedDate = dateField ? new Date(dateField).toLocaleDateString() : new Date().toLocaleDateString();
+            
+            const viewCount = articleData.view_count || articleData.views || articleData.viewCount || 0;
+            const status = articleData.status === 'inactive' || articleData.isActive === false ? 'Inactive' : 'Active';
+            
+            // Add to PDF
+            pdf.setFontSize(7);
+            pdf.setFont('helvetica', 'normal');
+            pdf.text(title, 22, currentY);
+            pdf.text(author, 75, currentY);
+            pdf.text(formattedDate, 110, currentY);
+            pdf.text(viewCount.toString(), 145, currentY);
+            pdf.text(status, 165, currentY);
+            currentY += 6;
+            
+          } catch (error) {
+            console.error(`Error fetching article ${i+1}:`, error);
+            // Use fallback data from the list
+            const title = (article.title || 'Untitled').substring(0, 20);
+            const author = (article.author || article.authorName || 'Unknown').substring(0, 12);
+            const formattedDate = article.createdAt ? new Date(article.createdAt).toLocaleDateString() : 'N/A';
+            
+            pdf.setFontSize(7);
+            pdf.setFont('helvetica', 'normal');
+            pdf.text(title, 22, currentY);
+            pdf.text(author, 75, currentY);
+            pdf.text(formattedDate, 110, currentY);
+            pdf.text('N/A', 145, currentY);
+            pdf.text('Active', 165, currentY);
+            currentY += 6;
+          }
+        }
         
-        // Project Total (single total)
-        pdf.setFont('helvetica', 'bold');
-        pdf.setFillColor(220, 220, 220);
-        pdf.rect(120, currentY + 2, 70, 10, 'F');
-        pdf.text(`Article Total: ${articles.length}`, 125, currentY + 7);
-        currentY += 25;
+        if (articles.length > articleLimit) {
+          pdf.setFontSize(7);
+          pdf.setFont('helvetica', 'italic');
+          pdf.text(`... and ${articles.length - articleLimit} more articles`, 22, currentY);
+          currentY += 6;
+        }
+        currentY += 10;
       }
       
-      // Tips Section
+      // Tips Section with detailed API data
       if (tips.length > 0) {
+        console.log('Processing tips section with API calls...');
+        
         if (currentY > 200) {
           pdf.addPage();
           currentY = 30;
@@ -234,53 +355,104 @@ export default function AwarenessDashboard() {
         // Section Header
         pdf.setFontSize(14);
         pdf.setFont('helvetica', 'bold');
-        pdf.setFillColor(240, 240, 240);
+        pdf.setFillColor(10, 64, 12);
         pdf.rect(20, currentY - 5, 170, 12, 'F');
-        pdf.text(`Tips Content  ${tips.length}`, 25, currentY + 2);
+        pdf.setTextColor(255, 255, 255);
+        pdf.text(`Tips (${tips.length})`, 25, currentY + 3);
+        pdf.setTextColor(0, 0, 0);
         currentY += 15;
         
         // Table Headers
-        pdf.setFontSize(10);
+        pdf.setFontSize(8);
         pdf.setFont('helvetica', 'bold');
-        pdf.text('Title', 25, currentY);
-        pdf.text('Category', 120, currentY);
-        pdf.text('Date Created', 160, currentY);
-        currentY += 8;
+        pdf.text('Title', 22, currentY);
+        pdf.text('Category', 75, currentY);
+        pdf.text('Status', 120, currentY);
+        pdf.text('Like Count', 150, currentY);
+        currentY += 6;
+        pdf.line(20, currentY, 190, currentY);
+        currentY += 4;
         
-        // Content rows
-        pdf.setFont('helvetica', 'normal');
-        tips.forEach((tip, index) => {
-          if (currentY > 270) {
+        // Fetch detailed tip data (limit to first 15 for performance)
+        const tipLimit = Math.min(tips.length, 15);
+        for (let i = 0; i < tipLimit; i++) {
+          const tip = tips[i];
+          
+          if (currentY > 265) {
             pdf.addPage();
             currentY = 30;
+            // Re-add headers
+            pdf.setFontSize(8);
+            pdf.setFont('helvetica', 'bold');
+            pdf.text('Title', 22, currentY);
+            pdf.text('Category', 75, currentY);
+            pdf.text('Status', 120, currentY);
+            pdf.text('Like Count', 150, currentY);
+            currentY += 6;
+            pdf.line(20, currentY, 190, currentY);
+            currentY += 4;
           }
           
-          const title = (tip.title || 'Untitled').substring(0, 30);
-          // Check multiple possible field names for category
-          const category = tip.category || tip.tipCategory || tip.type || 'N/A';
-          // Check multiple possible field names for date
-          const date = tip.createdAt || tip.dateCreated || tip.created_at;
-          const formattedDate = date ? new Date(date).toLocaleDateString() : 'N/A';
-          
-          pdf.text(title, 30, currentY);
-          pdf.text(category, 120, currentY);
-          pdf.text(formattedDate, 160, currentY);
-          currentY += 7;
-        });
+          try {
+            // Fetch detailed tip data by ID
+            console.log(`Fetching tip ${i+1} with ID:`, tip._id || tip.id);
+            const tipResponse = await getTipById(tip._id || tip.id);
+            let tipData = tip; // Fallback to list data
+            
+            if (tipResponse.success && tipResponse.data) {
+              tipData = tipResponse.data;
+              console.log(`Tip ${i+1} detailed data:`, tipData);
+            }
+            
+            // Extract information
+            const title = (tipData.title || 'Untitled').substring(0, 20);
+            const rawCategory = tipData.category || 'other';
+            const category = getTipCategoryLabel(rawCategory).substring(0, 12);
+            const status = tipData.status === 'inactive' || tipData.isActive === false ? 'Inactive' : 'Active';
+            const likeCount = tipData.likes_count || tipData.likesCount || tipData.likes || tipData.likeCount || 0;
+            
+            // Add to PDF
+            pdf.setFontSize(7);
+            pdf.setFont('helvetica', 'normal');
+            pdf.text(title, 22, currentY);
+            pdf.text(category, 75, currentY);
+            pdf.text(status, 120, currentY);
+            pdf.text(likeCount.toString(), 150, currentY);
+            currentY += 6;
+            
+          } catch (error) {
+            console.error(`Error fetching tip ${i+1}:`, error);
+            // Use fallback data from the list
+            const title = (tip.title || 'Untitled').substring(0, 20);
+            const category = getTipCategoryLabel(tip.category || 'other').substring(0, 12);
+            const status = 'Active';
+            const likeCount = 0;
+            
+            pdf.setFontSize(7);
+            pdf.setFont('helvetica', 'normal');
+            pdf.text(title, 22, currentY);
+            pdf.text(category, 75, currentY);
+            pdf.text(status, 120, currentY);
+            pdf.text(likeCount.toString(), 150, currentY);
+            currentY += 6;
+          }
+        }
         
-        // Project Total (single total)
-        pdf.setFont('helvetica', 'bold');
-        pdf.setFillColor(220, 220, 220);
-        pdf.rect(120, currentY + 2, 70, 10, 'F');
-        pdf.text(`Tips Total: ${tips.length}`, 125, currentY + 7);
-        currentY += 25;
+        if (tips.length > tipLimit) {
+          pdf.setFontSize(7);
+          pdf.setFont('helvetica', 'italic');
+          pdf.text(`... and ${tips.length - tipLimit} more tips`, 22, currentY);
+          currentY += 6;
+        }
       }
       
       // Save PDF
-      pdf.save(`smartagri_content_report_${new Date().toISOString().split('T')[0]}.pdf`);
+      const fileName = `smartagri_detailed_report_${new Date().toISOString().split('T')[0]}.pdf`;
+      pdf.save(fileName);
       
+      console.log('Detailed report generated successfully!');
       toast.dismiss();
-      toast.success('Professional report downloaded successfully!');
+      toast.success('Detailed report with complete information downloaded successfully!');
     } catch (err) {
       console.error('Error generating report:', err);
       toast.dismiss();

@@ -181,10 +181,8 @@ export default function Header() {
           <div className='h-full items-center justify-evenly w-[600px] hidden lg:flex'>
             <Link to="/" className='text-green-800 hover:text-green-600 font-medium transition-colors duration-200'>Home</Link>
             <Link to="/crop" className='text-green-800 hover:text-green-600 font-medium transition-colors duration-200'>Products</Link>
-            <Link to="/awareness" className='text-green-800 hover:text-green-600 font-medium transition-colors duration-200'>Awareness</Link>
             <Link to="/about" className='text-green-800 hover:text-green-600 font-medium transition-colors duration-200'>About Us</Link>
             <Link to="/contact" className='text-green-800 hover:text-green-600 font-medium transition-colors duration-200'>Contact Us</Link>
-            <Link to="/cart" className='text-green-800 hover:text-green-600 font-medium transition-colors duration-200'>Cart</Link>
           </div>
         </div>
         <div className="flex items-center space-x-4">
@@ -237,12 +235,15 @@ export default function Header() {
           >
             Products
           </Link>
-          <Link 
-            to="/awareness" 
-            className='text-green-800 hover:text-green-600 font-medium transition-colors duration-200'
-          >
-            Awareness
-          </Link>
+          {/* Only show Awareness for authenticated users */}
+          {isAuthenticated && (
+            <Link 
+              to="/awareness" 
+              className='text-green-800 hover:text-green-600 font-medium transition-colors duration-200'
+            >
+              Awareness
+            </Link>
+          )}
           <Link 
             to="/about" 
             className='text-green-800 hover:text-green-600 font-medium transition-colors duration-200'
@@ -255,23 +256,28 @@ export default function Header() {
           >
             Contact Us
           </Link>
-          <button
-            onClick={() => setShowCart(true)}
-            className='relative flex items-center space-x-1 text-green-800 hover:text-green-600 font-medium transition-colors duration-200 p-2 hover:bg-green-50 rounded-lg'
-          >
-            <ShoppingCart className="w-5 h-5" />
-            <span className="hidden md:inline">Cart</span>
-            {cartItems.length > 0 && (
-              <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
-                {cartItems.length}
-              </span>
-            )}
-          </button>
+          {/* Only show cart for authenticated buyers */}
+          {isAuthenticated && user?.role === 'buyer' && (
+            <button
+              onClick={() => setShowCart(true)}
+              className='relative flex items-center space-x-1 text-green-800 hover:text-green-600 font-medium transition-colors duration-200 p-2 hover:bg-green-50 rounded-lg'
+            >
+              <ShoppingCart className="w-5 h-5" />
+              <span className="hidden md:inline">Cart</span>
+              {cartItems.length > 0 && (
+                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
+                  {cartItems.length}
+                </span>
+              )}
+            </button>
+          )}
         </div>
         </div>
 
-        {/* Cart Modal */}
-        <Cart isOpen={showCart} onClose={() => setShowCart(false)} />
+        {/* Cart Modal - Only render for buyers */}
+        {isAuthenticated && user?.role === 'buyer' && (
+          <Cart isOpen={showCart} onClose={() => setShowCart(false)} />
+        )}
 
         {/* Notifications Dropdown */}
         {showNotifications && (

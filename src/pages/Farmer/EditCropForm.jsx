@@ -2,6 +2,8 @@ import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { updateCropWithImages, getCropById, validateImageFiles } from '../../utils/azureBackendForCropsApi';
+import RichTextEditor from '../../components/RichTextEditor';
+import './FarmerForms.css';
 
 
 
@@ -159,7 +161,7 @@ export default function EditCropForm() {
 
     return (
         <div className="p-4">
-            <div className="bg-white rounded-lg shadow-lg border max-w-4xl mx-auto">
+                <div className="bg-white rounded-lg shadow-lg border max-w-4xl mx-auto">
                 <div className="bg-green-800 text-white p-4">
                     <h1 className="text-2xl font-bold text-center">Edit Crop</h1>
                     <p className="text-center mt-1">Update your crop details</p>
@@ -377,13 +379,12 @@ export default function EditCropForm() {
                             <label className="block text-sm font-medium mb-1" htmlFor="description">
                                 Crop Description <span className="text-red-500">*</span>
                             </label>
-                            <textarea 
-                                id="description"
+                            <RichTextEditor
+                                value={description}
+                                onChange={setDescription}
                                 placeholder="Enter detailed crop description, quality, farming methods, etc..."
-                                rows="4"
-                                value={description} 
-                                onChange={(e) => setDescription(e.target.value)}
-                                className="w-full p-3 border rounded-lg focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-200"
+                                height="200px"
+                                className="w-full"
                             />
                         </div>
 
