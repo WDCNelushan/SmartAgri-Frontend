@@ -8,6 +8,7 @@ import ProfilePicture from '../../components/ProfilePicture';
 import AvailableFarmers from '../buyer/AvailableFarmers';
 import AvailableDrivers from '../buyer/AvailableDrivers';
 
+
 export default function BuyerHomePage() {
     const [userState, setUserState] = useState("buyer"); // Mock user state
     const { user, isAuthenticated } = useAuth(); // Get actual logged user
@@ -56,6 +57,11 @@ export default function BuyerHomePage() {
 
                     <Link to="/Buyer/AvailableFarmers" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
                     <span className="font-medium">Available Farmers</span>
+                    <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
+                    </Link>
+
+                    <Link to="/Buyer/Notifications" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+                    <span className="font-medium">Notifications</span>
                     <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
                     </Link>
 
