@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
-import { Edit, Trash2, Eye, Calendar, Package, DollarSign, CheckCircle, Clock, XCircle, Search, Filter, Leaf } from 'lucide-react';
+import { Edit, Trash2, Eye, Calendar, Package, DollarSign, Clock, Search, Leaf } from 'lucide-react';
 import { getOwnCrops, deleteCrop } from '../../utils/azureBackendForCropsApi';
 import '../home/cropOverView.css';
 
@@ -9,7 +9,6 @@ export default function CropList() {
     const [crops, setCrops] = useState([]);
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState("");
-    const [filterState, setFilterState] = useState("all");
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -51,36 +50,10 @@ export default function CropList() {
         navigate(`/cropOverView/${crop.cropID}`, { state: { crop } });
     };
 
-    const getStateIcon = (state) => {
-        switch(state) {
-            case 'Approv': return <CheckCircle className="w-5 h-5 text-green-600" />;
-            case 'reject': return <XCircle className="w-5 h-5 text-red-600" />;
-            default: return <Clock className="w-5 h-5 text-yellow-600" />;
-        }
-    };
-
-    const getStateColor = (state) => {
-        switch(state) {
-            case 'Approv': return 'bg-green-100 text-green-800 border-green-200';
-            case 'reject': return 'bg-red-100 text-red-800 border-red-200';
-            default: return 'bg-yellow-100 text-yellow-800 border-yellow-200';
-        }
-    };
-
-    const getStateText = (state) => {
-        switch(state) {
-            case 'Approv': return 'Approved';
-            case 'reject': return 'Rejected';
-            case 'NotApprov': return 'Pending';
-            default: return state;
-        }
-    };
-
     const filteredCrops = crops.filter(crop => {
         const matchesSearch = crop.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                              crop.cropID.toLowerCase().includes(searchQuery.toLowerCase());
-        const matchesFilter = filterState === "all" || crop.state === filterState;
-        return matchesSearch && matchesFilter;
+        return matchesSearch;
     });
 
     if (loading) {
@@ -110,15 +83,6 @@ export default function CropList() {
                         <div className="text-right">
                             <p className="text-2xl font-bold">{filteredCrops.length}</p>
                             <p className="text-green-100 text-sm">Total Crops</p>
-                            <button
-                                onClick={() => {
-                                    console.log('Current crops data:', crops);
-                                    fetchCrops();
-                                }}
-                                className="mt-2 px-3 py-1 bg-green-600 hover:bg-green-500 text-white text-xs rounded"
-                            >
-                                Debug Refresh
-                            </button>
                         </div>
                     </div>
                 </div>
@@ -139,21 +103,6 @@ export default function CropList() {
                                 className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-2 focus:ring-green-500 focus:border-green-500"
                             />
                         </div>
-
-                        {/* Filter */}
-                        <div className="flex items-center gap-2">
-                            <Filter className="w-4 h-4 text-gray-500" />
-                            <select
-                                value={filterState}
-                                onChange={(e) => setFilterState(e.target.value)}
-                                className="border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500"
-                            >
-                                <option value="all">All Status</option>
-                                <option value="NotApprov">Pending</option>
-                                <option value="Approv">Approved</option>
-                                <option value="reject">Rejected</option>
-                            </select>
-                        </div>
                     </div>
                 </div>
 
@@ -164,11 +113,11 @@ export default function CropList() {
                             <Leaf className="w-16 h-16 text-gray-400 mx-auto mb-4" />
                             <h3 className="text-lg font-medium text-gray-900 mb-2">No crops found</h3>
                             <p className="text-gray-500 mb-4">
-                                {searchQuery || filterState !== "all" 
-                                    ? "Try adjusting your search or filter criteria."
+                                {searchQuery 
+                                    ? "Try adjusting your search criteria."
                                     : "You haven't added any crops yet."}
                             </p>
-                            {!searchQuery && filterState === "all" && (
+                            {!searchQuery && (
                                 <button
                                     onClick={() => navigate('/farmer/ControllerPriceCrops')}
                                     className="bg-green-800 text-white px-6 py-2 rounded-lg hover:bg-green-700 transition-colors duration-200"
@@ -205,10 +154,6 @@ export default function CropList() {
                                                 <div className="flex-1">
                                                     <div className="flex items-center gap-3 mb-2">
                                                         <h3 className="text-xl font-bold text-gray-900">{crop.name}</h3>
-                                                        <span className={`px-3 py-1 rounded-full text-xs font-medium border ${getStateColor(crop.state)}`}>
-                                                            {getStateIcon(crop.state)}
-                                                            <span className="ml-1">{getStateText(crop.state)}</span>
-                                                        </span>
                                                     </div>
                                                     <p className="text-sm text-gray-500 mb-3">ID: {crop.cropID}</p>
                                                 </div>
