@@ -1,141 +1,197 @@
 import { useState, useEffect } from 'react';
-import { Bell, CheckCircle, AlertCircle, Info, Clock, Leaf, Users, FileText } from 'lucide-react';
+import { Bell, CheckCircle, AlertCircle, Info, Clock, Loader2, Trash2, X } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import { 
+  getNotifications, 
+  markNotificationAsRead, 
+  deleteNotification, 
+  getNotificationStats,
+  formatNotificationTime,
+  getNotificationIcon,
+  getNotificationColor
+} from '../../utils/notificationApi';
+import { toast } from 'react-hot-toast';
 
 export default function AgriOfficerNotifications() {
+  const { user } = useAuth();
   const [notifications, setNotifications] = useState([]);
   const [filter, setFilter] = useState('all'); // all, unread, read
+  const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState({ total: 0, unread: 0, read: 0 });
 
-  // Mock notifications data for agricultural officers - replace with real API call
+  // Fetch notifications from backend
   useEffect(() => {
-    const mockNotifications = [
-      {
-        id: 1,
-        title: 'Crop Inspection Request',
-        message: 'Farmer John Doe has requested inspection for organic tomato certification.',
-        type: 'inspection',
-        status: 'unread',
-        timestamp: new Date(Date.now() - 15 * 60 * 1000), // 15 minutes ago
-        icon: 'info'
-      },
-      {
-        id: 2,
-        title: 'Price Update Required',
-        message: 'Controller prices for wheat need to be updated based on market trends.',
-        type: 'price',
-        status: 'unread',
-        timestamp: new Date(Date.now() - 1 * 60 * 60 * 1000), // 1 hour ago
-        icon: 'warning'
-      },
-      {
-        id: 3,
-        title: 'New Farmer Registration',
-        message: '3 new farmers have registered in your district and require verification.',
-        type: 'registration',
-        status: 'unread',
-        timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000), // 2 hours ago
-        icon: 'info'
-      },
-      {
-        id: 4,
-        title: 'Weather Advisory Issued',
-        message: 'Heavy rainfall expected. Advise farmers to protect sensitive crops.',
-        type: 'weather',
-        status: 'read',
-        timestamp: new Date(Date.now() - 4 * 60 * 60 * 1000), // 4 hours ago
-        icon: 'warning'
-      },
-      {
-        id: 5,
-        title: 'Training Session Scheduled',
-        message: 'Agricultural awareness training session scheduled for next Tuesday.',
-        type: 'training',
-        status: 'read',
-        timestamp: new Date(Date.now() - 8 * 60 * 60 * 1000), // 8 hours ago
-        icon: 'info'
-      },
-      {
-        id: 6,
-        title: 'Report Submission',
-        message: 'Monthly agricultural report has been successfully submitted to headquarters.',
-        type: 'report',
-        status: 'read',
-        timestamp: new Date(Date.now() - 24 * 60 * 60 * 1000), // 1 day ago
-        icon: 'success'
-      }
-    ];
-    setNotifications(mockNotifications);
-  }, []);
+    if (user?.id) {
+      fetchNotifications();
+      fetchStats();
+    }
+  }, [user]);
 
-  const filteredNotifications = notifications.filter(notification => {
-    if (filter === 'unread') return notification.status === 'unread';
-    if (filter === 'read') return notification.status === 'read';
-    return true;
+  const fetchNotifications = async () => {
+    try {
+      setLoading(true);
+      console.log('AgriOfficer Notifications: Starting fetch...');
+      
+      // Use same parameters as the working header component
+      const response = await getNotifications({ 
+        page: 1, 
+        limit: 50, 
+        sortBy: 'createdAt', 
+        sortOrder: 'desc' 
+      });
+      console.log('AgriOfficer Notifications: Raw API response:', response);
+      
+      // Handle the API response structure (same as header component)
+      let notificationsArray = [];
+      if (response.success && response.data) {
+        notificationsArray = Array.isArray(response.data) ? response.data : [];
+      } else if (Array.isArray(response)) {
+        notificationsArray = response;
+      }
+      
+      console.log('AgriOfficer Notifications: Processed notifications:', notificationsArray);
+      setNotifications(notificationsArray);
+    } catch (error) {
+      console.error('AgriOfficer Notifications: Error fetching notifications:', error);
+      toast.error(`Failed to load notifications: ${error.message || 'Unknown error'}`);
+      // Set empty array on error to prevent filter issues
+      setNotifications([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchStats = async () => {
+    try {
+      console.log('AgriOfficer Notifications: Fetching stats...');
+      const statsResponse = await getNotificationStats();
+      console.log('AgriOfficer Notifications: Stats response:', statsResponse);
+      
+      // Handle the API response structure (same as header component)
+      if (statsResponse.success && statsResponse.data) {
+        setStats(statsResponse.data);
+      } else {
+        setStats({ total: 0, unread: 0, read: 0 });
+      }
+    } catch (error) {
+      console.error('AgriOfficer Notifications: Error fetching notification stats:', error);
+      // Set default stats on error
+      setStats({ total: 0, unread: 0, read: 0 });
+    }
+  };
+
+  const filteredNotifications = Array.isArray(notifications) 
+    ? notifications.filter(notification => {
+        if (filter === 'unread') return !notification.isRead;
+        if (filter === 'read') return notification.isRead;
+        return true;
+      })
+    : [];
+
+  console.log('AgriOfficer Notifications: Current state:', {
+    notifications,
+    filteredNotifications,
+    stats,
+    filter,
+    loading,
+    user
   });
 
-  const markAsRead = (id) => {
-    setNotifications(notifications.map(notification =>
-      notification.id === id ? { ...notification, status: 'read' } : notification
-    ));
-  };
-
-  const markAllAsRead = () => {
-    setNotifications(notifications.map(notification => ({ ...notification, status: 'read' })));
-  };
-
-  const getIcon = (iconType) => {
-    switch (iconType) {
-      case 'success':
-        return <CheckCircle className="w-5 h-5 text-green-500" />;
-      case 'warning':
-        return <AlertCircle className="w-5 h-5 text-yellow-500" />;
-      case 'info':
-        return <Info className="w-5 h-5 text-blue-500" />;
-      default:
-        return <Bell className="w-5 h-5 text-gray-500" />;
+  const handleMarkAsRead = async (notificationId) => {
+    try {
+      await markNotificationAsRead(notificationId);
+      // Update local state optimistically
+      setNotifications(prev => 
+        prev.map(notification =>
+          notification._id === notificationId 
+            ? { ...notification, isRead: true }
+            : notification
+        )
+      );
+      // Update stats
+      setStats(prev => ({
+        ...prev,
+        unread: Math.max(0, prev.unread - 1),
+        read: prev.read + 1
+      }));
+      toast.success('Notification marked as read');
+    } catch (error) {
+      console.error('Error marking notification as read:', error);
+      toast.error('Failed to mark notification as read');
     }
   };
 
-  const getTypeColor = (type) => {
-    switch (type) {
-      case 'inspection':
-        return 'bg-blue-100 text-blue-800';
-      case 'price':
-        return 'bg-orange-100 text-orange-800';
-      case 'registration':
-        return 'bg-green-100 text-green-800';
-      case 'weather':
-        return 'bg-yellow-100 text-yellow-800';
-      case 'training':
-        return 'bg-purple-100 text-purple-800';
-      case 'report':
-        return 'bg-gray-100 text-gray-800';
-      default:
-        return 'bg-gray-100 text-gray-800';
+  const handleMarkAllAsRead = async () => {
+    try {
+      const unreadNotifications = notifications.filter(n => !n.isRead);
+      
+      // Mark all unread notifications as read
+      await Promise.all(
+        unreadNotifications.map(notification => 
+          markNotificationAsRead(notification._id)
+        )
+      );
+
+      // Update local state
+      setNotifications(prev => 
+        prev.map(notification => ({ ...notification, isRead: true }))
+      );
+      
+      // Update stats
+      setStats(prev => ({
+        ...prev,
+        unread: 0,
+        read: prev.total
+      }));
+      
+      toast.success('All notifications marked as read');
+    } catch (error) {
+      console.error('Error marking all notifications as read:', error);
+      toast.error('Failed to mark all notifications as read');
     }
   };
 
-  const formatTime = (timestamp) => {
-    const now = new Date();
-    const diff = now - timestamp;
-    const minutes = Math.floor(diff / 60000);
-    const hours = Math.floor(diff / 3600000);
-    const days = Math.floor(diff / 86400000);
-
-    if (days > 0) return `${days} day${days > 1 ? 's' : ''} ago`;
-    if (hours > 0) return `${hours} hour${hours > 1 ? 's' : ''} ago`;
-    if (minutes > 0) return `${minutes} minute${minutes > 1 ? 's' : ''} ago`;
-    return 'Just now';
+  const handleDeleteNotification = async (notificationId) => {
+    try {
+      await deleteNotification(notificationId);
+      const notification = notifications.find(n => n._id === notificationId);
+      
+      // Update local state
+      setNotifications(prev => prev.filter(n => n._id !== notificationId));
+      
+      // Update stats
+      setStats(prev => ({
+        total: prev.total - 1,
+        unread: notification && !notification.isRead ? prev.unread - 1 : prev.unread,
+        read: notification && notification.isRead ? prev.read - 1 : prev.read
+      }));
+      
+      toast.success('Notification deleted');
+    } catch (error) {
+      console.error('Error deleting notification:', error);
+      toast.error('Failed to delete notification');
+    }
   };
 
-  const unreadCount = notifications.filter(n => n.status === 'unread').length;
+  const unreadCount = stats.unread;
 
+  if (loading) {
+    return (
+      <div className="bg-white rounded-lg shadow-sm border border-gray-200 flex items-center justify-center h-96">
+        <div className="flex items-center space-x-3">
+          <Loader2 className="w-6 h-6 animate-spin text-green-600" />
+          <span className="text-gray-600">Loading notifications...</span>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="bg-white rounded-lg shadow-sm border border-gray-200">
       {/* Header */}
       <div className="px-6 py-4 border-b border-gray-200">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3">
-            <Leaf className="w-6 h-6 text-green-600" />
+            <Bell className="w-6 h-6 text-green-600" />
             <div>
               <h1 className="text-2xl font-bold text-gray-900">Agricultural Officer Notifications</h1>
               <p className="text-sm text-gray-500">
@@ -145,7 +201,7 @@ export default function AgriOfficerNotifications() {
           </div>
           {unreadCount > 0 && (
             <button
-              onClick={markAllAsRead}
+              onClick={handleMarkAllAsRead}
               className="px-4 py-2 text-sm font-medium text-green-600 hover:text-green-700 hover:bg-green-50 rounded-lg transition-colors duration-200"
             >
               Mark all as read
@@ -158,9 +214,9 @@ export default function AgriOfficerNotifications() {
       <div className="px-6 py-4 border-b border-gray-200">
         <div className="flex space-x-1">
           {[
-            { key: 'all', label: 'All', count: notifications.length },
-            { key: 'unread', label: 'Unread', count: unreadCount },
-            { key: 'read', label: 'Read', count: notifications.length - unreadCount }
+            { key: 'all', label: 'All', count: stats.total },
+            { key: 'unread', label: 'Unread', count: stats.unread },
+            { key: 'read', label: 'Read', count: stats.read }
           ].map((tab) => (
             <button
               key={tab.key}
@@ -181,7 +237,7 @@ export default function AgriOfficerNotifications() {
       <div className="divide-y divide-gray-100">
         {filteredNotifications.length === 0 ? (
           <div className="px-6 py-12 text-center">
-            <FileText className="w-12 h-12 text-gray-300 mx-auto mb-4" />
+            <Bell className="w-12 h-12 text-gray-300 mx-auto mb-4" />
             <h3 className="text-lg font-medium text-gray-900 mb-2">No notifications</h3>
             <p className="text-gray-500">
               {filter === 'unread' ? 'No unread notifications' : 'No notifications found'}
@@ -190,28 +246,28 @@ export default function AgriOfficerNotifications() {
         ) : (
           filteredNotifications.map((notification) => (
             <div
-              key={notification.id}
+              key={notification._id}
               className={`px-6 py-4 hover:bg-gray-50 transition-colors duration-200 ${
-                notification.status === 'unread' ? 'bg-green-50' : ''
+                !notification.isRead ? 'bg-green-50' : ''
               }`}
             >
               <div className="flex items-start space-x-4">
                 <div className="flex-shrink-0 mt-1">
-                  {getIcon(notification.icon)}
+                  {getNotificationIcon(notification.type)}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
                       <div className="flex items-center space-x-3 mb-1">
                         <h3 className={`text-sm font-medium ${
-                          notification.status === 'unread' ? 'text-gray-900' : 'text-gray-700'
+                          !notification.isRead ? 'text-gray-900' : 'text-gray-700'
                         }`}>
                           {notification.title}
                         </h3>
-                        <span className={`px-2 py-1 text-xs font-medium rounded-full ${getTypeColor(notification.type)}`}>
+                        <span className={`px-2 py-1 text-xs font-medium rounded-full ${getNotificationColor(notification.type)}`}>
                           {notification.type}
                         </span>
-                        {notification.status === 'unread' && (
+                        {!notification.isRead && (
                           <div className="w-2 h-2 bg-green-500 rounded-full"></div>
                         )}
                       </div>
@@ -221,16 +277,25 @@ export default function AgriOfficerNotifications() {
                       <div className="flex items-center space-x-4">
                         <div className="flex items-center space-x-1 text-xs text-gray-500">
                           <Clock className="w-3 h-3" />
-                          <span>{formatTime(notification.timestamp)}</span>
+                          <span>{formatNotificationTime(notification.createdAt)}</span>
                         </div>
-                        {notification.status === 'unread' && (
+                        <div className="flex items-center space-x-2">
+                          {!notification.isRead && (
+                            <button
+                              onClick={() => handleMarkAsRead(notification._id)}
+                              className="text-xs text-green-600 hover:text-green-700 font-medium"
+                            >
+                              Mark as read
+                            </button>
+                          )}
                           <button
-                            onClick={() => markAsRead(notification.id)}
-                            className="text-xs text-green-600 hover:text-green-700 font-medium"
+                            onClick={() => handleDeleteNotification(notification._id)}
+                            className="text-xs text-red-600 hover:text-red-700 font-medium flex items-center space-x-1"
                           >
-                            Mark as read
+                            <Trash2 className="w-3 h-3" />
+                            <span>Delete</span>
                           </button>
-                        )}
+                        </div>
                       </div>
                     </div>
                   </div>

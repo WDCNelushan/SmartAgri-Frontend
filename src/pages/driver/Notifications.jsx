@@ -1,133 +1,191 @@
 import { useState, useEffect } from 'react';
-import { Bell, CheckCircle, AlertCircle, Info, Clock, Truck, MapPin, DollarSign } from 'lucide-react';
+import { Bell, CheckCircle, AlertCircle, Info, Clock, Loader2, Trash2, X, Truck } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import { 
+  getNotifications, 
+  markNotificationAsRead, 
+  deleteNotification, 
+  getNotificationStats,
+  formatNotificationTime,
+  getNotificationIcon,
+  getNotificationColor
+} from '../../utils/notificationApi';
+import { toast } from 'react-hot-toast';
 
 export default function DriverNotifications() {
+  const { user } = useAuth();
   const [notifications, setNotifications] = useState([]);
   const [filter, setFilter] = useState('all'); // all, unread, read
+  const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState({ total: 0, unread: 0, read: 0 });
 
-  // Mock notifications data for drivers - replace with real API call
+  // Fetch notifications from backend
   useEffect(() => {
-    const mockNotifications = [
-      {
-        id: 1,
-        title: 'New Delivery Request',
-        message: 'New delivery job available: 50kg tomatoes from Farm A to Market B. Distance: 15km.',
-        type: 'job',
-        status: 'unread',
-        timestamp: new Date(Date.now() - 5 * 60 * 1000), // 5 minutes ago
-        icon: 'info'
-      },
-      {
-        id: 2,
-        title: 'Route Optimization',
-        message: 'Updated route for delivery #12345 saves 20 minutes. Check new directions.',
-        type: 'route',
-        status: 'unread',
-        timestamp: new Date(Date.now() - 20 * 60 * 1000), // 20 minutes ago
-        icon: 'info'
-      },
-      {
-        id: 3,
-        title: 'Payment Processed',
-        message: 'Payment of $45.00 for delivery #12340 has been processed to your account.',
-        type: 'payment',
-        status: 'unread',
-        timestamp: new Date(Date.now() - 1 * 60 * 60 * 1000), // 1 hour ago
-        icon: 'success'
-      },
-      {
-        id: 4,
-        title: 'Weather Alert',
-        message: 'Heavy rain expected on your delivery route. Drive safely and allow extra time.',
-        type: 'weather',
-        status: 'read',
-        timestamp: new Date(Date.now() - 3 * 60 * 60 * 1000), // 3 hours ago
-        icon: 'warning'
-      },
-      {
-        id: 5,
-        title: 'Delivery Completed',
-        message: 'Delivery #12339 marked as completed. Customer rating: 5 stars.',
-        type: 'delivery',
-        status: 'read',
-        timestamp: new Date(Date.now() - 6 * 60 * 60 * 1000), // 6 hours ago
-        icon: 'success'
-      },
-      {
-        id: 6,
-        title: 'Vehicle Maintenance',
-        message: 'Reminder: Your vehicle is due for maintenance check in 3 days.',
-        type: 'maintenance',
-        status: 'read',
-        timestamp: new Date(Date.now() - 24 * 60 * 60 * 1000), // 1 day ago
-        icon: 'warning'
+    if (user?.id) {
+      fetchNotifications();
+      fetchStats();
+    }
+  }, [user]);
+
+  const fetchNotifications = async () => {
+    try {
+      setLoading(true);
+      console.log('Driver Notifications: Starting fetch...');
+      
+      // Use same parameters as the working header component
+      const response = await getNotifications({ 
+        page: 1, 
+        limit: 50, 
+        sortBy: 'createdAt', 
+        sortOrder: 'desc' 
+      });
+      console.log('Driver Notifications: Raw API response:', response);
+      
+      // Handle the API response structure (same as header component)
+      let notificationsArray = [];
+      if (response.success && response.data) {
+        notificationsArray = Array.isArray(response.data) ? response.data : [];
+      } else if (Array.isArray(response)) {
+        notificationsArray = response;
       }
-    ];
-    setNotifications(mockNotifications);
-  }, []);
-
-  const filteredNotifications = notifications.filter(notification => {
-    if (filter === 'unread') return notification.status === 'unread';
-    if (filter === 'read') return notification.status === 'read';
-    return true;
-  });
-
-  const markAsRead = (id) => {
-    setNotifications(notifications.map(notification =>
-      notification.id === id ? { ...notification, status: 'read' } : notification
-    ));
-  };
-
-  const markAllAsRead = () => {
-    setNotifications(notifications.map(notification => ({ ...notification, status: 'read' })));
-  };
-
-  const getIcon = (iconType) => {
-    switch (iconType) {
-      case 'success':
-        return <CheckCircle className="w-5 h-5 text-green-500" />;
-      case 'warning':
-        return <AlertCircle className="w-5 h-5 text-yellow-500" />;
-      case 'info':
-        return <Info className="w-5 h-5 text-blue-500" />;
-      default:
-        return <Bell className="w-5 h-5 text-gray-500" />;
+      
+      console.log('Driver Notifications: Processed notifications:', notificationsArray);
+      setNotifications(notificationsArray);
+    } catch (error) {
+      console.error('Driver Notifications: Error fetching notifications:', error);
+      toast.error(`Failed to load notifications: ${error.message || 'Unknown error'}`);
+      // Set empty array on error to prevent filter issues
+      setNotifications([]);
+    } finally {
+      setLoading(false);
     }
   };
 
-  const getTypeColor = (type) => {
-    switch (type) {
-      case 'job':
-        return 'bg-blue-100 text-blue-800';
-      case 'route':
-        return 'bg-purple-100 text-purple-800';
-      case 'payment':
-        return 'bg-green-100 text-green-800';
-      case 'weather':
-        return 'bg-yellow-100 text-yellow-800';
-      case 'delivery':
-        return 'bg-indigo-100 text-indigo-800';
-      case 'maintenance':
-        return 'bg-red-100 text-red-800';
-      default:
-        return 'bg-gray-100 text-gray-800';
+  const fetchStats = async () => {
+    try {
+      console.log('Driver Notifications: Fetching stats...');
+      const statsResponse = await getNotificationStats();
+      console.log('Driver Notifications: Stats response:', statsResponse);
+      
+      // Handle the API response structure (same as header component)
+      if (statsResponse.success && statsResponse.data) {
+        setStats(statsResponse.data);
+      } else {
+        setStats({ total: 0, unread: 0, read: 0 });
+      }
+    } catch (error) {
+      console.error('Driver Notifications: Error fetching notification stats:', error);
+      // Set default stats on error
+      setStats({ total: 0, unread: 0, read: 0 });
     }
   };
 
-  const formatTime = (timestamp) => {
-    const now = new Date();
-    const diff = now - timestamp;
-    const minutes = Math.floor(diff / 60000);
-    const hours = Math.floor(diff / 3600000);
-    const days = Math.floor(diff / 86400000);
+  const filteredNotifications = (() => {
+    console.log('Driver Notifications: Filtering notifications, array check:', Array.isArray(notifications));
+    
+    if (!Array.isArray(notifications)) {
+      console.log('Driver Notifications: Notifications is not an array:', notifications);
+      return [];
+    }
 
-    if (days > 0) return `${days} day${days > 1 ? 's' : ''} ago`;
-    if (hours > 0) return `${hours} hour${hours > 1 ? 's' : ''} ago`;
-    if (minutes > 0) return `${minutes} minute${minutes > 1 ? 's' : ''} ago`;
-    return 'Just now';
+    const filtered = notifications.filter(notification => {
+      if (filter === 'unread') return !notification.isRead;
+      if (filter === 'read') return notification.isRead;
+      return true;
+    });
+    
+    console.log('Driver Notifications: Filtered notifications:', filtered);
+    return filtered;
+  })();
+
+  const handleMarkAsRead = async (notificationId) => {
+    try {
+      await markNotificationAsRead(notificationId);
+      // Update local state optimistically
+      setNotifications(prev => 
+        prev.map(notification =>
+          notification._id === notificationId 
+            ? { ...notification, isRead: true }
+            : notification
+        )
+      );
+      // Update stats
+      setStats(prev => ({
+        ...prev,
+        unread: Math.max(0, prev.unread - 1),
+        read: prev.read + 1
+      }));
+      toast.success('Notification marked as read');
+    } catch (error) {
+      console.error('Error marking notification as read:', error);
+      toast.error('Failed to mark notification as read');
+    }
   };
 
-  const unreadCount = notifications.filter(n => n.status === 'unread').length;
+  const handleMarkAllAsRead = async () => {
+    try {
+      const unreadNotifications = notifications.filter(n => !n.isRead);
+      
+      // Mark all unread notifications as read
+      await Promise.all(
+        unreadNotifications.map(notification => 
+          markNotificationAsRead(notification._id)
+        )
+      );
+
+      // Update local state
+      setNotifications(prev => 
+        prev.map(notification => ({ ...notification, isRead: true }))
+      );
+      
+      // Update stats
+      setStats(prev => ({
+        ...prev,
+        unread: 0,
+        read: prev.total
+      }));
+      
+      toast.success('All notifications marked as read');
+    } catch (error) {
+      console.error('Error marking all notifications as read:', error);
+      toast.error('Failed to mark all notifications as read');
+    }
+  };
+
+  const handleDeleteNotification = async (notificationId) => {
+    try {
+      await deleteNotification(notificationId);
+      const notification = notifications.find(n => n._id === notificationId);
+      
+      // Update local state
+      setNotifications(prev => prev.filter(n => n._id !== notificationId));
+      
+      // Update stats
+      setStats(prev => ({
+        total: prev.total - 1,
+        unread: notification && !notification.isRead ? prev.unread - 1 : prev.unread,
+        read: notification && notification.isRead ? prev.read - 1 : prev.read
+      }));
+      
+      toast.success('Notification deleted');
+    } catch (error) {
+      console.error('Error deleting notification:', error);
+      toast.error('Failed to delete notification');
+    }
+  };
+
+  const unreadCount = stats.unread;
+
+  if (loading) {
+    return (
+      <div className="bg-white rounded-lg shadow-sm border border-gray-200 flex items-center justify-center h-96">
+        <div className="flex items-center space-x-3">
+          <Loader2 className="w-6 h-6 animate-spin text-orange-600" />
+          <span className="text-gray-600">Loading notifications...</span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white rounded-lg shadow-sm border border-gray-200">
@@ -135,7 +193,7 @@ export default function DriverNotifications() {
       <div className="px-6 py-4 border-b border-gray-200">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3">
-            <Truck className="w-6 h-6 text-blue-600" />
+            <Truck className="w-6 h-6 text-orange-600" />
             <div>
               <h1 className="text-2xl font-bold text-gray-900">Driver Notifications</h1>
               <p className="text-sm text-gray-500">
@@ -145,8 +203,8 @@ export default function DriverNotifications() {
           </div>
           {unreadCount > 0 && (
             <button
-              onClick={markAllAsRead}
-              className="px-4 py-2 text-sm font-medium text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-colors duration-200"
+              onClick={handleMarkAllAsRead}
+              className="px-4 py-2 text-sm font-medium text-orange-600 hover:text-orange-700 hover:bg-orange-50 rounded-lg transition-colors duration-200"
             >
               Mark all as read
             </button>
@@ -158,16 +216,16 @@ export default function DriverNotifications() {
       <div className="px-6 py-4 border-b border-gray-200">
         <div className="flex space-x-1">
           {[
-            { key: 'all', label: 'All', count: notifications.length },
-            { key: 'unread', label: 'Unread', count: unreadCount },
-            { key: 'read', label: 'Read', count: notifications.length - unreadCount }
+            { key: 'all', label: 'All', count: stats.total },
+            { key: 'unread', label: 'Unread', count: stats.unread },
+            { key: 'read', label: 'Read', count: stats.read }
           ].map((tab) => (
             <button
               key={tab.key}
               onClick={() => setFilter(tab.key)}
               className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors duration-200 ${
                 filter === tab.key
-                  ? 'bg-blue-100 text-blue-700'
+                  ? 'bg-orange-100 text-orange-700'
                   : 'text-gray-500 hover:text-gray-700 hover:bg-gray-100'
               }`}
             >
@@ -181,7 +239,7 @@ export default function DriverNotifications() {
       <div className="divide-y divide-gray-100">
         {filteredNotifications.length === 0 ? (
           <div className="px-6 py-12 text-center">
-            <MapPin className="w-12 h-12 text-gray-300 mx-auto mb-4" />
+            <Truck className="w-12 h-12 text-gray-300 mx-auto mb-4" />
             <h3 className="text-lg font-medium text-gray-900 mb-2">No notifications</h3>
             <p className="text-gray-500">
               {filter === 'unread' ? 'No unread notifications' : 'No notifications found'}
@@ -190,29 +248,29 @@ export default function DriverNotifications() {
         ) : (
           filteredNotifications.map((notification) => (
             <div
-              key={notification.id}
+              key={notification._id}
               className={`px-6 py-4 hover:bg-gray-50 transition-colors duration-200 ${
-                notification.status === 'unread' ? 'bg-blue-50' : ''
+                !notification.isRead ? 'bg-orange-50' : ''
               }`}
             >
               <div className="flex items-start space-x-4">
                 <div className="flex-shrink-0 mt-1">
-                  {getIcon(notification.icon)}
+                  {getNotificationIcon(notification.type)}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
                       <div className="flex items-center space-x-3 mb-1">
                         <h3 className={`text-sm font-medium ${
-                          notification.status === 'unread' ? 'text-gray-900' : 'text-gray-700'
+                          !notification.isRead ? 'text-gray-900' : 'text-gray-700'
                         }`}>
                           {notification.title}
                         </h3>
-                        <span className={`px-2 py-1 text-xs font-medium rounded-full ${getTypeColor(notification.type)}`}>
+                        <span className={`px-2 py-1 text-xs font-medium rounded-full ${getNotificationColor(notification.type)}`}>
                           {notification.type}
                         </span>
-                        {notification.status === 'unread' && (
-                          <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                        {!notification.isRead && (
+                          <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
                         )}
                       </div>
                       <p className="text-sm text-gray-600 mb-2">
@@ -221,16 +279,25 @@ export default function DriverNotifications() {
                       <div className="flex items-center space-x-4">
                         <div className="flex items-center space-x-1 text-xs text-gray-500">
                           <Clock className="w-3 h-3" />
-                          <span>{formatTime(notification.timestamp)}</span>
+                          <span>{formatNotificationTime(notification.createdAt)}</span>
                         </div>
-                        {notification.status === 'unread' && (
+                        <div className="flex items-center space-x-2">
+                          {!notification.isRead && (
+                            <button
+                              onClick={() => handleMarkAsRead(notification._id)}
+                              className="text-xs text-orange-600 hover:text-orange-700 font-medium"
+                            >
+                              Mark as read
+                            </button>
+                          )}
                           <button
-                            onClick={() => markAsRead(notification.id)}
-                            className="text-xs text-blue-600 hover:text-blue-700 font-medium"
+                            onClick={() => handleDeleteNotification(notification._id)}
+                            className="text-xs text-red-600 hover:text-red-700 font-medium flex items-center space-x-1"
                           >
-                            Mark as read
+                            <Trash2 className="w-3 h-3" />
+                            <span>Delete</span>
                           </button>
-                        )}
+                        </div>
                       </div>
                     </div>
                   </div>
