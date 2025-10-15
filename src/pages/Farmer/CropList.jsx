@@ -196,14 +196,6 @@ export default function CropList() {
                                                     console.log('Image loaded successfully:', crop.main_image); // Debug log
                                                 }}
                                             />
-                                            {/* Debug info */}
-                                            <div className="text-xs text-gray-500 mt-1 truncate bg-gray-100 p-1 rounded">
-                                                {crop.main_image ? (
-                                                    <span className="text-green-600">✓ Image URL: {crop.main_image.substring(0, 50)}...</span>
-                                                ) : (
-                                                    <span className="text-red-600">✗ No image</span>
-                                                )}
-                                            </div>
                                         </div>
 
                                         {/* Content */}
@@ -219,10 +211,6 @@ export default function CropList() {
                                                         </span>
                                                     </div>
                                                     <p className="text-sm text-gray-500 mb-3">ID: {crop.cropID}</p>
-                                                    <div 
-                                                        className="text-gray-700 text-sm line-clamp-2 rich-text-content"
-                                                        dangerouslySetInnerHTML={{ __html: crop.description || '' }}
-                                                    />
                                                 </div>
 
                                                 {/* Details Grid */}
