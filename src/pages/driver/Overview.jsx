@@ -58,7 +58,6 @@ const DriverOverview = () => {
   });
   const [reportData, setReportData] = useState(null);
   const [reportLoading, setReportLoading] = useState(false);
-  const [showReportSection, setShowReportSection] = useState(false);
   
   const { user } = useAuth();
 
@@ -96,6 +95,14 @@ const DriverOverview = () => {
     console.log('Driver Overview component mounted');
     fetchDriverDeliveries();
   }, []);
+
+  // Generate initial report when deliveries are loaded
+  useEffect(() => {
+    if (deliveries.length > 0 && !reportData) {
+      console.log('Auto-generating initial report with deliveries:', deliveries.length);
+      generateReport(reportType, reportDate);
+    }
+  }, [deliveries]);
 
   const fetchDriverDeliveries = async () => {
     try {
@@ -608,137 +615,65 @@ const DriverOverview = () => {
         </div>
       </div>
 
-      {/* Quick Stats Cards */}
-      <div className="mt-6 grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-gradient-to-br from-yellow-50 to-white p-4 rounded-lg border-l-4 border-yellow-500">
-          <div className="flex items-center">
-            <Clock className="w-8 h-8 text-yellow-600" />
-            <div className="ml-3">
-              <p className="text-sm font-medium text-gray-600">Pending</p>
-              <p className="text-2xl font-bold text-gray-900">
-                {deliveries.filter(d => d.deliveryStatus === 'pending' || d.deliveryStatus === 'pending_pickup').length}
-              </p>
-            </div>
-          </div>
-        </div>
-        
-        <div className="bg-gradient-to-br from-blue-50 to-white p-4 rounded-lg border-l-4 border-blue-500">
-          <div className="flex items-center">
-            <Truck className="w-8 h-8 text-blue-600" />
-            <div className="ml-3">
-              <p className="text-sm font-medium text-gray-600">In Transit</p>
-              <p className="text-2xl font-bold text-gray-900">
-                {deliveries.filter(d => d.deliveryStatus === 'in_transit').length}
-              </p>
-            </div>
-          </div>
+      {/* Performance Analytics Section - Always Visible */}
+      <div className="bg-white rounded-lg shadow-md p-6 mt-6">
+        <div className="flex justify-between items-center mb-6">
+          <h3 className="text-xl font-semibold flex items-center">
+            <TrendingUp className="w-6 h-6 mr-2 text-blue-600" />
+            Performance Analytics
+          </h3>
         </div>
 
-        <div className="bg-gradient-to-br from-green-50 to-white p-4 rounded-lg border-l-4 border-green-500">
-          <div className="flex items-center">
-            <CheckCircle className="w-8 h-8 text-green-600" />
-            <div className="ml-3">
-              <p className="text-sm font-medium text-gray-600">Delivered</p>
-              <p className="text-2xl font-bold text-gray-900">
-                {deliveries.filter(d => d.deliveryStatus === 'delivered').length}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-gradient-to-br from-purple-50 to-white p-4 rounded-lg border-l-4 border-purple-500">
-          <div className="flex items-center">
-            <DollarSign className="w-8 h-8 text-purple-600" />
-            <div className="ml-3">
-              <p className="text-sm font-medium text-gray-600">Total Earnings</p>
-              <p className="text-2xl font-bold text-gray-900">
-                Rs. {(deliveries.filter(d => d.deliveryStatus === 'delivered').length * 500).toFixed(2)}
-              </p>
-              <p className="text-xs text-gray-500">Rs. 500 per delivery</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Report Generation Section */}
-      {showReportSection && (
-        <div className="bg-white rounded-lg shadow-md p-6 mt-6">
-          <div className="flex justify-between items-center mb-6">
-            <h3 className="text-xl font-semibold flex items-center">
-              <TrendingUp className="w-6 h-6 mr-2 text-blue-600" />
-              Driver Performance Reports
-            </h3>
-            <button
-              onClick={() => setShowReportSection(false)}
-              className="text-gray-400 hover:text-gray-600"
+        {/* Report Controls */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Report Type</label>
+            <select
+              value={reportType}
+              onChange={(e) => {
+                setReportType(e.target.value);
+                generateReport(e.target.value, reportDate);
+              }}
+              className="w-full p-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
             >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
+              <option value="monthly">Monthly Report</option>
+              <option value="yearly">Yearly Report</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              {reportType === 'monthly' ? 'Select Month' : 'Select Year'}
+            </label>
+            <input
+              type={reportType === 'monthly' ? 'month' : 'number'}
+              value={reportType === 'monthly' 
+                ? reportDate.toISOString().slice(0, 7)
+                : reportDate.getFullYear()
+              }
+              onChange={(e) => {
+                const newDate = reportType === 'monthly' 
+                  ? new Date(e.target.value + '-01')
+                  : new Date(parseInt(e.target.value), 0, 1);
+                setReportDate(newDate);
+                generateReport(reportType, newDate);
+              }}
+              min={reportType === 'yearly' ? '2020' : undefined}
+              max={reportType === 'yearly' ? new Date().getFullYear().toString() : undefined}
+              className="w-full p-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+            />
+          </div>
+          <div className="flex items-end">
+            <button
+              onClick={exportDriverReportToPDF}
+              disabled={!reportData}
+              className="w-full bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 disabled:bg-gray-300 flex items-center justify-center"
+              title="Download Driver Performance Report"
+            >
+              <Download className="w-4 h-4 mr-2" />
+              Export PDF
             </button>
           </div>
-
-          {/* Report Controls */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Report Type</label>
-              <select
-                value={reportType}
-                onChange={(e) => setReportType(e.target.value)}
-                className="w-full p-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
-              >
-                <option value="monthly">Monthly Report</option>
-                <option value="yearly">Yearly Report</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                {reportType === 'monthly' ? 'Select Month' : 'Select Year'}
-              </label>
-              <input
-                type={reportType === 'monthly' ? 'month' : 'number'}
-                value={reportType === 'monthly' 
-                  ? reportDate.toISOString().slice(0, 7)
-                  : reportDate.getFullYear()
-                }
-                onChange={(e) => {
-                  if (reportType === 'monthly') {
-                    setReportDate(new Date(e.target.value + '-01'));
-                  } else {
-                    setReportDate(new Date(parseInt(e.target.value), 0, 1));
-                  }
-                }}
-                min={reportType === 'yearly' ? '2020' : undefined}
-                max={reportType === 'yearly' ? new Date().getFullYear().toString() : undefined}
-                className="w-full p-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
-              />
-            </div>
-            <div className="flex items-end">
-              <button
-                onClick={() => generateReport(reportType, reportDate)}
-                disabled={reportLoading}
-                className="w-full bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 disabled:bg-blue-300 flex items-center justify-center"
-              >
-                {reportLoading ? (
-                  <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-                ) : (
-                  <BarChart3 className="w-4 h-4 mr-2" />
-                )}
-                Generate Report
-              </button>
-            </div>
-            <div className="flex items-end">
-              <button
-                onClick={exportDriverReportToPDF}
-                disabled={!reportData}
-                className="w-full bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 disabled:bg-gray-300 flex items-center justify-center"
-                title="Download Driver Performance Report"
-              >
-                <Download className="w-4 h-4 mr-2" />
-                Export PDF
-              </button>
-            </div>
-          </div>
+        </div>
 
           {/* Loading State */}
           {reportLoading && (
@@ -1005,28 +940,13 @@ const DriverOverview = () => {
           {!reportData && !reportLoading && (
             <div className="text-center py-12">
               <BarChart3 className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-              <h4 className="text-lg font-medium text-gray-900 mb-2">No Report Generated</h4>
-              <p className="text-gray-600">Select a report type and period, then click "Generate Report" to view your delivery performance analytics.</p>
+              <h4 className="text-lg font-medium text-gray-900 mb-2">Loading Performance Data</h4>
+              <p className="text-gray-600">Performance analytics will appear here once data is loaded.</p>
             </div>
           )}
         </div>
-      )}
-
-      {/* Quick Actions for Report Generation */}
-      <div className="bg-white rounded-lg shadow-md p-4 mt-6">
-        <div className="flex justify-between items-center">
-          <h3 className="text-lg font-semibold">Performance Analytics</h3>
-          <button
-            onClick={() => setShowReportSection(!showReportSection)}
-            className="flex items-center bg-blue-100 hover:bg-blue-200 text-blue-700 px-4 py-2 rounded-lg transition-colors"
-          >
-            <BarChart3 className="w-4 h-4 mr-2" />
-            {showReportSection ? 'Hide Reports' : 'Generate Reports'}
-          </button>
-        </div>
       </div>
-    </div>
-  );
-};
+    );
+  };
 
-export default DriverOverview;
+  export default DriverOverview;
