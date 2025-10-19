@@ -2,8 +2,6 @@ import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import toast from 'react-hot-toast';
-import Header from '../../components/header.jsx';
-import Footer from '../../components/footer.jsx';
 
 export default function UploadArticleForm() {
   const [formData, setFormData] = useState({

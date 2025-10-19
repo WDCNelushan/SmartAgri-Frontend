@@ -1,22 +1,25 @@
 import { useState } from "react";
 import axios from "axios";
 import { Heart } from "lucide-react";
+import toast from "react-hot-toast";
 
 export default function TipCard({ tip }) {
   const [likes, setLikes] = useState(tip.likes_count || 0);
-  const [liked, setLiked] = useState(false);
+  const [liked, setLiked] = useState(tip.isLiked);
 
   const handleLike = async () => {
-    if (liked) return; // Prevent multiple likes
     try {
       const token = localStorage.getItem("token");
-      await axios.patch(
+      const response = await axios.patch(
         `http://localhost:5000/api/tips/${tip._id}/like`,
         {},
         { headers: { Authorization: `Bearer ${token}` } }
       );
-      setLikes(likes + 1);
-      setLiked(true);
+
+      const tipResponse = response.data;
+      setLikes(tipResponse.totalLikes);
+      setLiked(tipResponse.isLiked);
+      toast.success(tipResponse.message);
     } catch (err) {
       console.error("Error liking tip", err);
     }
@@ -50,15 +53,14 @@ export default function TipCard({ tip }) {
             </span>
             <button
               onClick={handleLike}
-              disabled={liked}
-              className={`flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium transition-all duration-200 ${
+              className={`flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium transition-all duration-200 cursor-pointer ${
                 liked 
-                  ? "bg-red-100 text-red-600 cursor-not-allowed" 
+                  ? "bg-red-100 text-red-600" 
                   : "bg-green-50 text-[#819067] hover:bg-[#819067] hover:text-white hover:scale-105"
               }`}
             >
               <Heart className={`w-3 h-3 ${liked ? 'fill-current' : ''}`} />
-              {liked ? "Liked!" : "Like"}
+              {liked ? "Like" : "Like"}
             </button>
           </div>
         </div>
