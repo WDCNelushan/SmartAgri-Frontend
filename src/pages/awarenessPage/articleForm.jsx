@@ -193,7 +193,7 @@ export default function UploadArticleForm() {
       if (err.response && err.response.status === 401) {
         toast.error("Authentication failed. Please log in again.");
       } else if (err.response && err.response.data && err.response.data.message) {
-        toast.error("Error: " + err.response.data.message);
+        toast.error(err.response.data.message);
       } else {
         const action = isEditMode ? "updating" : "uploading";
         toast.error(`Error ${action} article. Please try again.`);
