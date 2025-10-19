@@ -1,439 +1,481 @@
 import React, { useState, useEffect } from 'react';
 import { Edit, Trash2, Search, Plus, Download, FileText, HelpCircle, List, Star, Send, Ticket } from 'lucide-react';
 import jsPDF from 'jspdf';
-
+import { toast } from 'react-hot-toast';
 
 export default function FAQDashboard() {
-  // State management
   const [faqs, setFaqs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingFaq, setEditingFaq] = useState(null);
   const [deletingFaq, setDeletingFaq] = useState(null);
-  const [formData, setFormData] = useState({
-    question: '',
-    answer: '',
-  });
-
-  // Tab state
+  const [formData, setFormData] = useState({ question: '', answer: '' });
+  const [formErrors, setFormErrors] = useState({});
   const [activeTab, setActiveTab] = useState('manage');
+  const [userRole, setUserRole] = useState(null);
+
+  // Load user role
+  useEffect(() => {
+    const user = JSON.parse(localStorage.getItem('user'));
+    if (user && (user.role === 'admin' )) {
+      setUserRole(user.role);
+    } else {
+      toast.error('Access denied. Admins only.');
+      window.location.href = '/login';
+    }
+  }, []);
 
   const tabs = [
     { id: 'manage', label: 'Manage FAQs', icon: List, count: faqs.length },
     { id: 'reports', label: 'Reports', icon: FileText, count: null }
   ];
 
-  // 👇 MAIN NAV TABS (added above everything else)
-    const mainNavTabs = [
-      { id: 'reviews', label: 'Reviews', icon: Star },
-      { id: 'contact', label: 'Contact Us', icon: Send },
-      { id: 'faq', label: 'FAQs', icon: FileText },
-      { id: 'ticket', label: 'Tickets', icon: Ticket  }
-    ];
+  const mainNavTabs = [
+    { id: 'reviews', label: 'Reviews', icon: Star },
+    { id: 'contact', label: 'Contact Us', icon: Send },
+    { id: 'faq', label: 'FAQs', icon: FileText },
+    { id: 'ticket', label: 'Tickets', icon: Ticket }
+  ];
 
-  
-
-  // 👇 FETCH FROM BACKEND
+  // Fetch FAQs
   const fetchFAQs = async () => {
     try {
-      const res = await fetch("http://localhost:5000/api/faqs");
+      const token = localStorage.getItem('token');
+      const res = await fetch("http://localhost:5000/api/faqs", {
+        headers: { Authorization: `Bearer ${token}` }
+      });
       const data = await res.json();
-      setFaqs(data);
+      if (res.ok) {
+        setFaqs(data.data || data); 
+      } else {
+        throw new Error(data.message || 'Failed to fetch FAQs');
+      }
       setLoading(false);
     } catch (err) {
       console.error("Failed to fetch FAQs:", err);
+      toast.error(err.message);
       setLoading(false);
     }
   };
 
-  // Load on mount
   useEffect(() => {
-    fetchFAQs();
-  }, []);
+    if (userRole) fetchFAQs();
+  }, [userRole]);
 
-  // Filter FAQs by search term (client-side for performance, or you can hit /api/faqs?search=... if preferred)
   const getFilteredFaqs = () => {
     if (!searchTerm) return faqs;
-
-    return faqs.filter(faq => 
+    return faqs.filter(faq =>
       faq.question.toLowerCase().includes(searchTerm.toLowerCase()) ||
       faq.answer.toLowerCase().includes(searchTerm.toLowerCase())
     );
   };
 
-  // CRUD — CREATE
+  // Validation
+  const validateForm = () => {
+    const errors = {};
+    if (!formData.question || formData.question.trim().length <= 10) {
+      errors.question = 'Question must be more than 10 characters long.';
+    }
+    if (!formData.answer || formData.answer.trim().length <= 10) {
+      errors.answer = 'Answer must be more than 10 characters long.';
+    }
+    setFormErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  // Create FAQ
   const handleCreateFaq = async () => {
+    if (!validateForm()) return;
     try {
+      const token = localStorage.getItem('token');
       const res = await fetch("http://localhost:5000/api/faqs", {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          question: formData.question.trim(),
+          answer: formData.answer.trim()
+        })
       });
-
+      const data = await res.json();
       if (res.ok) {
-        alert('FAQ created successfully!');
+        toast.success('FAQ created successfully!');
         setIsFormOpen(false);
-        fetchFAQs(); // Refresh list
+        fetchFAQs();
       } else {
-        const error = await res.json();
-        alert('Error: ' + error.message);
+        throw new Error(data.message || 'Failed to create FAQ');
       }
     } catch (err) {
-      alert('Network error. Please try again.');
+      toast.error(`${err.message}`);
     }
   };
 
-  // CRUD — UPDATE
+  // Update FAQ
   const handleUpdateFaq = async () => {
+    if (!validateForm()) return;
     try {
+      const token = localStorage.getItem('token');
       const res = await fetch(`http://localhost:5000/api/faqs/${editingFaq._id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          question: formData.question.trim(),
+          answer: formData.answer.trim()
+        })
       });
-
+      const data = await res.json();
       if (res.ok) {
-        alert('FAQ updated successfully!');
+        toast.success('FAQ updated successfully!');
         setIsFormOpen(false);
-        fetchFAQs(); // Refresh list
+        fetchFAQs();
       } else {
-        const error = await res.json();
-        alert('Error: ' + error.message);
+        throw new Error(data.message || 'Failed to update FAQ');
       }
     } catch (err) {
-      alert('Network error. Please try again.');
+      toast.error(`${err.message}`);
     }
   };
 
-  // CRUD — DELETE
+  // Delete FAQ
   const handleDeleteFaq = async (faq) => {
     try {
+      const token = localStorage.getItem('token');
       const res = await fetch(`http://localhost:5000/api/faqs/${faq._id}`, {
-        method: 'DELETE'
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` }
       });
-
+      const data = await res.json();
       if (res.ok) {
-        alert('FAQ deleted successfully!');
+        toast.success('FAQ deleted successfully!');
         setDeletingFaq(null);
-        fetchFAQs(); // Refresh list
+        fetchFAQs();
       } else {
-        const error = await res.json();
-        alert('Error: ' + error.message);
+        throw new Error(data.message || 'Failed to delete FAQ');
       }
     } catch (err) {
-      alert('Network error. Please try again.');
+      toast.error(`${err.message}`);
     }
   };
 
-  // PDF Report
- // Generate PDF Report — STRUCTURED, NON-REDUNDANT, WITH INSIGHTS
-const generatePDFReport = () => {
-  const rawFaqs = getFilteredFaqs();
-  const doc = new jsPDF();
+  // PDF Report (unchanged — your existing logic is great!)
+  const generatePDFReport = () => {
+    // ... (your existing PDF logic — no changes needed)
+    const rawFaqs = getFilteredFaqs();
+    const doc = new jsPDF();
 
-  // ✅ Deduplication Logic for FAQs
-  const deduplicateFaqs = (faqs) => {
-    const seen = new Map();
-    const deduped = [];
-    const toleranceMs = 5 * 60 * 1000; // 5 minutes
+    //  Deduplication Logic for FAQs
+    const deduplicateFaqs = (faqs) => {
+      const seen = new Map();
+      const deduped = [];
+      const toleranceMs = 5 * 60 * 1000; // 5 minutes
 
-    faqs.forEach(faq => {
-      const key = `${faq.question.trim().toLowerCase()}|${faq.answer.trim().toLowerCase()}`;
-      const createdAt = new Date(faq.createdAt).getTime();
+      faqs.forEach(faq => {
+        const key = `${faq.question.trim().toLowerCase()}|${faq.answer.trim().toLowerCase()}`;
+        const createdAt = new Date(faq.createdAt).getTime();
 
-      let found = false;
-      for (let [existingKey, existingFaq] of seen) {
-        if (existingKey === key) {
-          const existingTime = new Date(existingFaq.createdAt).getTime();
-          if (Math.abs(createdAt - existingTime) <= toleranceMs) {
-            if (createdAt < existingTime) {
-              seen.set(key, faq);
-              faq.mergedFromCount = (existingFaq.mergedFromCount || 1) + 1;
-            } else {
-              existingFaq.mergedFromCount = (existingFaq.mergedFromCount || 1) + 1;
+        let found = false;
+        for (let [existingKey, existingFaq] of seen) {
+          if (existingKey === key) {
+            const existingTime = new Date(existingFaq.createdAt).getTime();
+            if (Math.abs(createdAt - existingTime) <= toleranceMs) {
+              if (createdAt < existingTime) {
+                seen.set(key, faq);
+                faq.mergedFromCount = (existingFaq.mergedFromCount || 1) + 1;
+              } else {
+                existingFaq.mergedFromCount = (existingFaq.mergedFromCount || 1) + 1;
+              }
+              found = true;
+              break;
             }
-            found = true;
-            break;
           }
         }
-      }
 
-      if (!found) {
-        faq.mergedFromCount = 1;
-        seen.set(key, faq);
-      }
-    });
+        if (!found) {
+          faq.mergedFromCount = 1;
+          seen.set(key, faq);
+        }
+      });
 
-    seen.forEach(faq => deduped.push(faq));
+      seen.forEach(faq => deduped.push(faq));
 
-    return {
-      dedupedFaqs: deduped,
-      removedCount: faqs.length - deduped.length,
-      totalMerged: faqs.length
+      return {
+        dedupedFaqs: deduped,
+        removedCount: faqs.length - deduped.length,
+        totalMerged: faqs.length
+      };
     };
-  };
 
-  // ✅ Apply deduplication
-  const { dedupedFaqs, removedCount, totalMerged } = deduplicateFaqs([...rawFaqs]);
-  const filtered = dedupedFaqs;
+    // Apply deduplication
+    const { dedupedFaqs, removedCount, totalMerged } = deduplicateFaqs([...rawFaqs]);
+    const filtered = dedupedFaqs;
 
-  // ✅ Generate Insights for FAQs
-  const generateInsights = () => {
-    if (filtered.length === 0) return [];
+    // Generate Insights for FAQs
+    const generateInsights = () => {
+      if (filtered.length === 0) return [];
 
-    const longestFaq = filtered.reduce((prev, current) => 
-      current.answer.length > prev.answer.length ? current : prev
-    );
-    const shortestFaq = filtered.reduce((prev, current) => 
-      current.answer.length < prev.answer.length ? current : prev
-    );
-    const avgAnswerLength = Math.round(filtered.reduce((sum, faq) => sum + faq.answer.length, 0) / filtered.length);
+      const longestFaq = filtered.reduce((prev, current) => 
+        current.answer.length > prev.answer.length ? current : prev
+      );
+      const shortestFaq = filtered.reduce((prev, current) => 
+        current.answer.length < prev.answer.length ? current : prev
+      );
+      const avgAnswerLength = Math.round(filtered.reduce((sum, faq) => sum + faq.answer.length, 0) / filtered.length);
 
-    let insights = [
-      `Total FAQs: ${filtered.length}`,
-      `Average answer length: ${avgAnswerLength} characters`,
-      `Longest answer: "${longestFaq.question}" (${longestFaq.answer.length} chars)`,
-      `Shortest answer: "${shortestFaq.question}" (${shortestFaq.answer.length} chars)`,
-      `${filtered.length} unique FAQs after removing ${removedCount} near-duplicates.`
-    ];
+      let insights = [
+        `Total FAQs: ${filtered.length}`,
+        `Average answer length: ${avgAnswerLength} characters`,
+        `Longest answer: "${longestFaq.question}" (${longestFaq.answer.length} chars)`,
+        `Shortest answer: "${shortestFaq.question}" (${shortestFaq.answer.length} chars)`,
+        `${filtered.length} unique FAQs after removing ${removedCount} near-duplicates.`
+      ];
 
-    if (avgAnswerLength > 500) {
-      insights.push("📚 Answers are detailed — consider adding a 'Quick Answer' summary.");
-    } else if (avgAnswerLength < 100) {
-      insights.push("🔍 Answers are brief — consider expanding for better clarity.");
-    }
+      if (avgAnswerLength > 500) {
+        insights.push("Answers are detailed — consider adding a 'Quick Answer' summary.");
+      } else if (avgAnswerLength < 100) {
+        insights.push("Answers are brief — consider expanding for better clarity.");
+      }
 
-    return insights;
-  };
+      return insights;
+    };
 
-  // ✅ Header for every page
-  const addHeader = () => {
-    doc.setFontSize(14);
-    doc.setFont("helvetica", "bold");
-    doc.setTextColor(40, 100, 40);
-    doc.text("SmartAgri FAQ Report", 14, 15);
-    doc.setFontSize(10);
-    doc.setFont("helvetica", "normal");
-    doc.setTextColor(100, 100, 100);
-    doc.text(`Generated: ${new Date().toLocaleString()}`, 14, 22);
-    doc.text(`Page ${doc.getCurrentPageInfo().pageNumber}`, 190, 15, { align: "right" });
-    doc.setDrawColor(70, 130, 70);
-    doc.line(14, 25, 196, 25);
-  };
+    // Header for every page
+    const addHeader = () => {
+      doc.setFontSize(14);
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(40, 100, 40);
+      doc.text("SmartAgri FAQ Report", 14, 15);
+      doc.setFontSize(10);
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(100, 100, 100);
+      doc.text(`Generated: ${new Date().toLocaleString()}`, 14, 22);
+      doc.text(`Page ${doc.getCurrentPageInfo().pageNumber}`, 190, 15, { align: "right" });
+      doc.setDrawColor(70, 130, 70);
+      doc.line(14, 25, 196, 25);
+    };
 
-  // ✅ Footer for every page
-  const addFooter = () => {
-    doc.setFontSize(8);
-    doc.setTextColor(150, 150, 150);
-    doc.text("Confidential — SmartAgri Internal Use Only", 14, 285);
-    doc.text("© 2025 SmartAgri Platform", 190, 285, { align: "right" });
-  };
+    // Footer for every page
+    const addFooter = () => {
+      doc.setFontSize(8);
+      doc.setTextColor(150, 150, 150);
+      doc.text("Confidential — SmartAgri Internal Use Only", 14, 285);
+      doc.text("© 2025 SmartAgri Platform", 190, 285, { align: "right" });
+    };
 
-  // ✅ Add first page
-  addHeader();
-  addFooter();
+    // Add first page
+    addHeader();
+    addFooter();
 
-  // ✅ 1. HEADER SECTION
-  doc.setFontSize(22);
-  doc.setTextColor(30, 80, 30);
-  doc.text("FAQ Analysis Report", 105, 40, { align: "center" });
+    // 1. HEADER SECTION
+    doc.setFontSize(22);
+    doc.setTextColor(30, 80, 30);
+    doc.text("FAQ Analysis Report", 105, 40, { align: "center" });
 
-  doc.setFontSize(12);
-  doc.setTextColor(70, 70, 70);
-  if (searchTerm) {
-    doc.text(`Search Term: "${searchTerm}"`, 105, 50, { align: "center" });
-  }
-
-  let y = 70;
-
-  // ✅ 2. EXECUTIVE SUMMARY
-  doc.setFontSize(16);
-  doc.setTextColor(30, 80, 30);
-  doc.setFont("helvetica", "bold");
-  doc.text("Executive Summary", 14, y);
-  y += 15;
-
-  const insights = generateInsights();
-  insights.forEach(insight => {
-    if (y > 260) {
-      doc.addPage();
-      addHeader();
-      addFooter();
-      y = 40;
-    }
-    doc.setFontSize(11);
-    doc.setTextColor(50, 50, 50);
-    const lines = doc.splitTextToSize(insight, 180);
-    lines.forEach(line => {
-      doc.text(`• ${line}`, 18, y);
-      y += 8;
-    });
-    y += 5;
-  });
-
-  // ✅ 3. KEY METRICS
-  if (y > 260) { doc.addPage(); addHeader(); addFooter(); y = 40; }
-  doc.setFontSize(16);
-  doc.setTextColor(30, 80, 30);
-  doc.setFont("helvetica", "bold");
-  doc.text("Key Metrics", 14, y);
-  y += 15;
-
-  const totalFaqs = filtered.length;
-  const avgAnswerLength = totalFaqs > 0 
-    ? Math.round(filtered.reduce((sum, faq) => sum + faq.answer.length, 0) / totalFaqs)
-    : 0;
-
-  doc.setFontSize(12);
-  doc.setTextColor(60, 60, 60);
-  doc.text(`Total Unique FAQs: ${totalFaqs}`, 18, y); y += 8;
-  doc.text(`Average Answer Length: ${avgAnswerLength} characters`, 18, y); y += 8;
-  doc.text(`Deduplicated From: ${totalMerged} records`, 18, y); y += 8;
-  doc.text(`Duplicates Removed: ${removedCount}`, 18, y); y += 8;
-
-  if (totalFaqs > 0) {
-    const minDate = new Date(Math.min(...filtered.map(f => new Date(f.createdAt))));
-    const maxDate = new Date(Math.max(...filtered.map(f => new Date(f.createdAt))));
-    doc.text(`Date Range: ${minDate.toLocaleDateString()} to ${maxDate.toLocaleDateString()}`, 18, y); y += 8;
-  }
-
-  // ✅ 4. TOP ITEMS / TRENDS
-  if (y > 260) { doc.addPage(); addHeader(); addFooter(); y = 40; }
-  doc.setFontSize(16);
-  doc.setTextColor(30, 80, 30);
-  doc.setFont("helvetica", "bold");
-  y += 15;
-  doc.text("Longest & Shortest Answers", 14, y);
-  y += 15;
-
-  if (filtered.length > 0) {
-    const longestFaq = filtered.reduce((prev, current) => 
-      current.answer.length > prev.answer.length ? current : prev
-    );
-    const shortestFaq = filtered.reduce((prev, current) => 
-      current.answer.length < prev.answer.length ? current : prev
-    );
-
-    doc.setFontSize(11);
-    doc.setTextColor(50, 50, 50);
-    doc.text(`Longest Answer:`, 18, y); y += 7;
-    doc.setFont("helvetica", "bold");
-    doc.text(`"${longestFaq.question}"`, 22, y); y += 7;
-    doc.setFont("helvetica", "normal");
-    doc.text(`(${longestFaq.answer.length} characters)`, 22, y); y += 10;
-
-    doc.setFont("helvetica", "bold");
-    doc.text(`Shortest Answer:`, 18, y); y += 7;
-    doc.text(`"${shortestFaq.question}"`, 22, y); y += 7;
-    doc.setFont("helvetica", "normal");
-    doc.text(`(${shortestFaq.answer.length} characters)`, 22, y); y += 10;
-  }
-
-  // ✅ 5. DATA TABLE
-  if (y > 260) { doc.addPage(); addHeader(); addFooter(); y = 40; }
-  doc.setFontSize(16);
-  doc.setTextColor(30, 80, 30);
-  doc.setFont("helvetica", "bold");
-  y += 15;
-  doc.text("Detailed FAQs", 14, y);
-  y += 15;
-
-  if (filtered.length === 0) {
     doc.setFontSize(12);
-    doc.setTextColor(150, 150, 150);
-    doc.text("No FAQs match the selected criteria.", 105, y + 20, { align: "center" });
-  } else {
-    filtered.forEach((faq, index) => {
+    doc.setTextColor(70, 70, 70);
+    if (searchTerm) {
+      doc.text(`Search Term: "${searchTerm}"`, 105, 50, { align: "center" });
+    }
+
+    let y = 70;
+
+    // 2. EXECUTIVE SUMMARY
+    doc.setFontSize(16);
+    doc.setTextColor(30, 80, 30);
+    doc.setFont("helvetica", "bold");
+    doc.text("Executive Summary", 14, y);
+    y += 15;
+
+    const insights = generateInsights();
+    insights.forEach(insight => {
       if (y > 260) {
         doc.addPage();
         addHeader();
         addFooter();
         y = 40;
       }
+      doc.setFontSize(11);
+      doc.setTextColor(50, 50, 50);
+      const lines = doc.splitTextToSize(insight, 180);
+      lines.forEach(line => {
+        doc.text(`• ${line}`, 18, y);
+        y += 8;
+      });
+      y += 5;
+    });
 
-      doc.setFillColor(250, 250, 250);
-      doc.roundedRect(14, y - 5, 182, 65, 2, 2, "F");
-      doc.setDrawColor(220, 220, 220);
-      doc.roundedRect(14, y - 5, 182, 65, 2, 2);
+    // 3. KEY METRICS
+    if (y > 260) { doc.addPage(); addHeader(); addFooter(); y = 40; }
+    doc.setFontSize(16);
+    doc.setTextColor(30, 80, 30);
+    doc.setFont("helvetica", "bold");
+    doc.text("Key Metrics", 14, y);
+    y += 15;
+
+    const totalFaqs = filtered.length;
+    const avgAnswerLength = totalFaqs > 0 
+      ? Math.round(filtered.reduce((sum, faq) => sum + faq.answer.length, 0) / totalFaqs)
+      : 0;
+
+    doc.setFontSize(12);
+    doc.setTextColor(60, 60, 60);
+    doc.text(`Total Unique FAQs: ${totalFaqs}`, 18, y); y += 8;
+    doc.text(`Average Answer Length: ${avgAnswerLength} characters`, 18, y); y += 8;
+    doc.text(`Deduplicated From: ${totalMerged} records`, 18, y); y += 8;
+    doc.text(`Duplicates Removed: ${removedCount}`, 18, y); y += 8;
+
+    if (totalFaqs > 0) {
+      const minDate = new Date(Math.min(...filtered.map(f => new Date(f.createdAt))));
+      const maxDate = new Date(Math.max(...filtered.map(f => new Date(f.createdAt))));
+      doc.text(`Date Range: ${minDate.toLocaleDateString()} to ${maxDate.toLocaleDateString()}`, 18, y); y += 8;
+    }
+
+    //  4. TOP ITEMS / TRENDS
+    if (y > 260) { doc.addPage(); addHeader(); addFooter(); y = 40; }
+    doc.setFontSize(16);
+    doc.setTextColor(30, 80, 30);
+    doc.setFont("helvetica", "bold");
+    y += 15;
+    doc.text("Longest & Shortest Answers", 14, y);
+    y += 15;
+
+    if (filtered.length > 0) {
+      const longestFaq = filtered.reduce((prev, current) => 
+        current.answer.length > prev.answer.length ? current : prev
+      );
+      const shortestFaq = filtered.reduce((prev, current) => 
+        current.answer.length < prev.answer.length ? current : prev
+      );
 
       doc.setFontSize(11);
       doc.setTextColor(50, 50, 50);
+      doc.text(`Longest Answer:`, 18, y); y += 7;
       doc.setFont("helvetica", "bold");
-      doc.text(`Q${index + 1}:`, 18, y + 3);
+      doc.text(`"${longestFaq.question}"`, 22, y); y += 7;
       doc.setFont("helvetica", "normal");
-      doc.text(`${faq.question}`, 35, y + 3);
+      doc.text(`(${longestFaq.answer.length} characters)`, 22, y); y += 10;
 
-      if (faq.mergedFromCount > 1) {
-        doc.setFontSize(8);
-        doc.setTextColor(150, 150, 150);
-        doc.text(`Merged from ${faq.mergedFromCount} similar FAQs`, 18, y + 12);
-      }
+      doc.setFont("helvetica", "bold");
+      doc.text(`Shortest Answer:`, 18, y); y += 7;
+      doc.text(`"${shortestFaq.question}"`, 22, y); y += 7;
+      doc.setFont("helvetica", "normal");
+      doc.text(`(${shortestFaq.answer.length} characters)`, 22, y); y += 10;
+    }
 
-      doc.setFontSize(10);
-      doc.setTextColor(60, 60, 60);
-      const maxWidth = 164;
-      const answerLines = doc.splitTextToSize(faq.answer, maxWidth);
-      let answerY = y + (faq.mergedFromCount > 1 ? 18 : 12);
-      const maxAnswerHeight = 40;
-      let lineCount = 0;
+    // 5. DATA TABLE
+    if (y > 260) { doc.addPage(); addHeader(); addFooter(); y = 40; }
+    doc.setFontSize(16);
+    doc.setTextColor(30, 80, 30);
+    doc.setFont("helvetica", "bold");
+    y += 15;
+    doc.text("Detailed FAQs", 14, y);
+    y += 15;
 
-      for (let line of answerLines) {
-        if (lineCount >= maxAnswerHeight / 5) break;
-        doc.text(line, 18, answerY);
-        answerY += 5;
-        lineCount++;
-      }
+    if (filtered.length === 0) {
+      doc.setFontSize(12);
+      doc.setTextColor(150, 150, 150);
+      doc.text("No FAQs match the selected criteria.", 105, y + 20, { align: "center" });
+    } else {
+      filtered.forEach((faq, index) => {
+        if (y > 260) {
+          doc.addPage();
+          addHeader();
+          addFooter();
+          y = 40;
+        }
 
-      if (answerLines.length > maxAnswerHeight / 5) {
-        doc.setFontSize(8);
-        doc.setTextColor(150, 150, 150);
-        doc.text("... (answer truncated)", 18, answerY);
-        answerY += 5;
-      }
+        doc.setFillColor(250, 250, 250);
+        doc.roundedRect(14, y - 5, 182, 65, 2, 2, "F");
+        doc.setDrawColor(220, 220, 220);
+        doc.roundedRect(14, y - 5, 182, 65, 2, 2);
 
-      doc.setFontSize(9);
-      doc.setTextColor(100, 100, 100);
-      doc.text(`Created: ${new Date(faq.createdAt).toLocaleDateString()}`, 150, y + 3, { align: "right" });
+        doc.setFontSize(11);
+        doc.setTextColor(50, 50, 50);
+        doc.setFont("helvetica", "bold");
+        doc.text(`Q${index + 1}:`, 18, y + 3);
+        doc.setFont("helvetica", "normal");
+        doc.text(`${faq.question}`, 35, y + 3);
 
-      y = answerY + 10;
-    });
-  }
+        if (faq.mergedFromCount > 1) {
+          doc.setFontSize(8);
+          doc.setTextColor(150, 150, 150);
+          doc.text(`Merged from ${faq.mergedFromCount} similar FAQs`, 18, y + 12);
+        }
 
-  // ✅ Finalize
-  const fileName = `SmartAgri-FAQs-${searchTerm ? 'filtered' : 'all'}-${new Date().toISOString().split('T')[0]}.pdf`;
-  doc.save(fileName);
-  alert(`✅ Professional FAQ report generated! Removed ${removedCount} duplicates.`);
-};
+        doc.setFontSize(10);
+        doc.setTextColor(60, 60, 60);
+        const maxWidth = 164;
+        const answerLines = doc.splitTextToSize(faq.answer, maxWidth);
+        let answerY = y + (faq.mergedFromCount > 1 ? 18 : 12);
+        const maxAnswerHeight = 40;
+        let lineCount = 0;
 
-  // Handlers
+        for (let line of answerLines) {
+          if (lineCount >= maxAnswerHeight / 5) break;
+          doc.text(line, 18, answerY);
+          answerY += 5;
+          lineCount++;
+        }
+
+        if (answerLines.length > maxAnswerHeight / 5) {
+          doc.setFontSize(8);
+          doc.setTextColor(150, 150, 150);
+          doc.text("... (answer truncated)", 18, answerY);
+          answerY += 5;
+        }
+
+        doc.setFontSize(9);
+        doc.setTextColor(100, 100, 100);
+        doc.text(`Created: ${new Date(faq.createdAt).toLocaleDateString()}`, 150, y + 3, { align: "right" });
+
+        y = answerY + 10;
+      });
+    }
+
+    //  Finalize
+    const fileName = `SmartAgri-FAQs-${searchTerm ? 'filtered' : 'all'}-${new Date().toISOString().split('T')[0]}.pdf`;
+    doc.save(fileName);
+    toast.success(` Report generated! `);
+  };
+
   const handleAddFaq = () => {
     setEditingFaq(null);
     setFormData({ question: '', answer: '' });
+    setFormErrors({});
     setIsFormOpen(true);
   };
 
   const handleEditFaq = (faq) => {
     setEditingFaq(faq);
     setFormData({ question: faq.question, answer: faq.answer });
+    setFormErrors({});
     setIsFormOpen(true);
   };
 
   const handleFormSubmit = (e) => {
     e.preventDefault();
-    if (formData.question.trim() && formData.answer.trim()) {
-      if (editingFaq) {
-        handleUpdateFaq();
-      } else {
-        handleCreateFaq();
-      }
+    if (editingFaq) {
+      handleUpdateFaq();
     } else {
-      alert('Please fill in both question and answer.');
+      handleCreateFaq();
     }
   };
 
   const handleInputChange = (field, value) => {
     setFormData(prev => ({ ...prev, [field]: value }));
+    // Clear error on change
+    if (formErrors[field]) {
+      setFormErrors(prev => {
+        const newErrors = { ...prev };
+        delete newErrors[field];
+        return newErrors;
+      });
+    }
   };
 
   const formatDate = (date) => {
@@ -452,42 +494,38 @@ const generatePDFReport = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-green-50 to-white">
-   
-      {/* 👇 ENHANCED MAIN NAV TABS — Bigger, Highlighted */}
-<div className="bg-gradient-to-r from-green-50 to-white border-b border-green-200 shadow-sm px-6 py-4">
-  <div className="max-w-7xl mx-auto">
-    <nav className="flex space-x-6">
-      {mainNavTabs.map((tab) => {
-        const Icon = tab.icon;
-        const isActive = tab.id === 'faq'; // Only Reviews active by default
-
-        return (
-          <button
-            key={tab.id}
-            onClick={() => {
-              if (tab.id === 'faq') return;
-              else if (tab.id === 'reviews') window.location.href = '/Admin/Reviews';
-              else if (tab.id === 'contact') window.location.href = '/Admin/contactDash';
-              else if (tab.id === 'ticket') window.location.href = '/Admin/ticketDash';
-            }}
-            className={`
-              group flex items-center space-x-3 py-3 px-6 rounded-t-lg font-semibold transition-all duration-300 ease-in-out
-              ${
-                isActive
-                  ? 'bg-white text-green-800 border-t-4 border-x-4 border-green-800 shadow-md -mb-px'
-                  : 'bg-green-50 text-gray-700 border-t-2 border-transparent hover:bg-white hover:text-green-800 hover:border-green-400 hover:shadow'
-              }
-            `}
-          >
-            <Icon className={`w-5 h-5 ${isActive ? 'text-green-800' : 'text-gray-500 group-hover:text-green-700'}`} />
-            <span className="text-lg">{tab.label}</span>
-          </button>
-        );
-      })}
-    </nav>
-  </div>
-</div>
-
+      {/* Main Nav Tabs */}
+      <div className="bg-gradient-to-r from-green-50 to-white border-b border-green-200 shadow-sm px-6 py-4">
+        <div className="max-w-7xl mx-auto">
+          <nav className="flex space-x-6">
+            {mainNavTabs.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = tab.id === 'faq';
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => {
+                    if (tab.id === 'reviews') window.location.href = '/Admin/Reviews';
+                    else if (tab.id === 'contact') window.location.href = '/Admin/contactDash';
+                    else if (tab.id === 'ticket') window.location.href = '/Admin/ticketDash';
+                  }}
+                  className={`
+                    group flex items-center space-x-3 py-3 px-6 rounded-t-lg font-semibold transition-all duration-300 ease-in-out
+                    ${
+                      isActive
+                        ? 'bg-white text-green-800 border-t-4 border-x-4 border-green-800 shadow-md -mb-px'
+                        : 'bg-green-50 text-gray-700 border-t-2 border-transparent hover:bg-white hover:text-green-800 hover:border-green-400 hover:shadow'
+                    }
+                  `}
+                >
+                  <Icon className={`w-5 h-5 ${isActive ? 'text-green-800' : 'text-gray-500 group-hover:text-green-700'}`} />
+                  <span className="text-lg">{tab.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+      </div>
 
       {/* Hero Banner */}
       <div className="bg-white border-b border-green-100 px-6 py-8">
@@ -549,7 +587,6 @@ const generatePDFReport = () => {
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-6 py-8">
-
         {/* Tab: Manage FAQs */}
         {activeTab === 'manage' && (
           <div className="bg-white rounded-lg shadow-sm border p-6">
@@ -564,13 +601,15 @@ const generatePDFReport = () => {
                   className="pl-10 w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-green-500 focus:border-transparent"
                 />
               </div>
-              <button
-                onClick={handleAddFaq}
-                className="w-full sm:w-auto bg-green-800 hover:bg-green-900 text-white font-medium py-2 px-4 rounded-md flex items-center justify-center"
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                Add FAQ
-              </button>
+              {userRole && (
+                <button
+                  onClick={handleAddFaq}
+                  className="w-full sm:w-auto bg-green-800 hover:bg-green-900 text-white font-medium py-2 px-4 rounded-md flex items-center justify-center"
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add FAQ
+                </button>
+              )}
             </div>
 
             <div className="text-sm text-gray-600 mb-4">
@@ -612,20 +651,22 @@ const generatePDFReport = () => {
                           {formatDate(faq.createdAt)}
                         </td>
                         <td className="p-3 text-right">
-                          <div className="flex justify-end gap-2">
-                            <button
-                              onClick={() => handleEditFaq(faq)}
-                              className="h-8 w-8 p-0 text-gray-500 hover:text-green-600 hover:bg-green-100 rounded-md flex items-center justify-center"
-                            >
-                              <Edit className="h-4 w-4" />
-                            </button>
-                            <button
-                              onClick={() => setDeletingFaq(faq)}
-                              className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50 rounded-md flex items-center justify-center"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          </div>
+                          {userRole && (
+                            <div className="flex justify-end gap-2">
+                              <button
+                                onClick={() => handleEditFaq(faq)}
+                                className="h-8 w-8 p-0 text-gray-500 hover:text-green-600 hover:bg-green-100 rounded-md flex items-center justify-center"
+                              >
+                                <Edit className="h-4 w-4" />
+                              </button>
+                              <button
+                                onClick={() => setDeletingFaq(faq)}
+                                className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50 rounded-md flex items-center justify-center"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
+                          )}
                         </td>
                       </tr>
                     ))
@@ -686,7 +727,6 @@ const generatePDFReport = () => {
             </div>
           </div>
         )}
-
       </main>
 
       {/* FAQ Form Modal */}
@@ -709,32 +749,38 @@ const generatePDFReport = () => {
               <form onSubmit={handleFormSubmit} className="space-y-4">
                 <div className="space-y-2">
                   <label htmlFor="question" className="block text-sm font-medium text-gray-700">
-                    Question
+                    Question *
                   </label>
                   <input
                     id="question"
                     type="text"
                     value={formData.question}
                     onChange={(e) => handleInputChange('question', e.target.value)}
-                    placeholder="Enter your question..."
+                    placeholder="Enter your question (more than 10 characters)..."
                     required
                     className="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-green-500 focus:border-transparent"
                   />
+                  {formErrors.question && (
+                    <p className="text-red-500 text-sm">{formErrors.question}</p>
+                  )}
                 </div>
 
                 <div className="space-y-2">
                   <label htmlFor="answer" className="block text-sm font-medium text-gray-700">
-                    Answer
+                    Answer *
                   </label>
                   <textarea
                     id="answer"
                     value={formData.answer}
                     onChange={(e) => handleInputChange('answer', e.target.value)}
-                    placeholder="Enter the answer..."
+                    placeholder="Enter the answer (more than 10 characters)..."
                     rows="4"
                     required
                     className="w-full p-3 border border-gray-300 rounded-md focus:ring-2 focus:ring-green-500 focus:border-transparent"
                   />
+                  {formErrors.answer && (
+                    <p className="text-red-500 text-sm">{formErrors.answer}</p>
+                  )}
                 </div>
 
                 <div className="flex justify-end gap-3 pt-4">
@@ -785,8 +831,6 @@ const generatePDFReport = () => {
           </div>
         </div>
       )}
-
-     
     </div>
   );
 }

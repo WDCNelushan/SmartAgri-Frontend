@@ -339,7 +339,7 @@ export default function RegisterPage() {
     let toastTimer = null;
     let toastShown = false;
     try {
-      // ✅ Prepare payload
+      // Prepare payload
       const userData = {
         email: formData.email,
         name: formData.name,
@@ -380,7 +380,7 @@ export default function RegisterPage() {
         if (toastTimer) clearTimeout(toastTimer);
         if (toastShown && loadingToast) toast.dismiss(loadingToast);
 
-        // ✅ Show unified message about email verification
+        //  Show unified message about email verification
         toast.success("Registration successful! Please check your email to verify your account.");
 
         // Redirect after delay
