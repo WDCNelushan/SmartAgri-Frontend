@@ -21,7 +21,6 @@ export default function Tips() {
       });
       setTips(res.data.list || []);
     } catch (err) {
-      console.error("Error fetching tips by category", err);
       setTips([]);
     }
   };
