@@ -4,6 +4,7 @@ import axios from "axios";
 import Footer from "../../components/footer";
 import Header from "../../components/header";
 import { uploadTicketScreenshot, createTicket } from "../../utils/azureBackendForTicketsApi";
+import { toast } from "react-hot-toast";
 
 export default function TicketViewPage() {
   const [currentUser, setCurrentUser] = useState(null);
@@ -14,7 +15,7 @@ export default function TicketViewPage() {
   const [formData, setFormData] = useState({
     title: '',
     description: '',
-    screenshots: [] // Array of file objects with preview URLs
+    screenshots: []
   });
   const [errors, setErrors] = useState({});
   const [isUploading, setIsUploading] = useState(false);
@@ -29,7 +30,7 @@ export default function TicketViewPage() {
     try {
       let user = JSON.parse(userStr);
 
-      // ✅ Normalize id → _id if needed
+      // Normalize id → _id if needed
       if (user.id && !user._id) {
         user = { ...user, _id: user.id };
         delete user.id; // optional — keep only _id for consistency
@@ -86,7 +87,7 @@ export default function TicketViewPage() {
     setErrors(prev => ({ ...prev, [name]: "" }));
   };
 
-  // ✅ Handle Screenshot Upload - Enhanced version
+  // Handle Screenshot Upload - Enhanced version
   const handleScreenshotUpload = async (e) => {
     const files = Array.from(e.target.files);
     if (!files.length) return;
@@ -94,7 +95,7 @@ export default function TicketViewPage() {
     // Validate file types
     const invalidFiles = files.filter(file => !file.type.startsWith('image/'));
     if (invalidFiles.length > 0) {
-      alert('Please select only image files (PNG, JPG, GIF, etc.)');
+      toast('Please select only image files (PNG, JPG, GIF, etc.)');
       return;
     }
 
@@ -102,13 +103,13 @@ export default function TicketViewPage() {
     const maxSize = 10 * 1024 * 1024; // 10MB
     const oversizedFiles = files.filter(file => file.size > maxSize);
     if (oversizedFiles.length > 0) {
-      alert('Some files exceed 10MB limit. Please choose smaller images.');
+      toast('Some files exceed 10MB limit. Please choose smaller images.');
       return;
     }
 
     // Check total screenshots limit (max 5)
     if (formData.screenshots.length + files.length > 5) {
-      alert('Maximum 5 screenshots allowed per ticket.');
+      toast('Maximum 5 screenshots allowed per ticket.');
       return;
     }
 
@@ -128,7 +129,7 @@ export default function TicketViewPage() {
     e.target.value = '';
   };
 
-  // ✅ Remove screenshot
+  // Remove screenshot
   const removeScreenshot = (index) => {
     setFormData(prev => {
       // Revoke object URL to prevent memory leaks
@@ -166,7 +167,7 @@ export default function TicketViewPage() {
     if (!validateForm()) return;
 
     if (!currentUser?._id) {
-      alert("User not found. Please log in again.");
+      toast("User not found. Please log in again.");
       return;
     }
 
@@ -187,7 +188,7 @@ export default function TicketViewPage() {
           }
         } catch (uploadError) {
           console.error("Screenshot upload failed:", uploadError);
-          alert("Failed to upload screenshots. Creating ticket without images.");
+          toast("Failed to upload screenshots. Creating ticket without images.");
         }
       }
 
@@ -208,16 +209,16 @@ export default function TicketViewPage() {
 
       const result = await createTicket(ticketData, uploadedScreenshots);
 
-      alert("Ticket created successfully!");
+      toast.success("Ticket created successfully!");
       setShowNewTicketForm(false);
       setFormData({ title: "", description: "", screenshots: [] });
       fetchTickets();
     } catch (error) {
       console.error("Error creating ticket:", error);
       if (error.response?.data?.message) {
-        alert(`❌ ${error.response.data.message}`);
+        toast(`❌ ${error.response.data.message}`);
       } else {
-        alert("❌ Failed to create ticket. Please try again.");
+        toast("❌ Failed to create ticket. Please try again.");
       }
     } finally {
       setIsUploading(false);
@@ -243,7 +244,7 @@ export default function TicketViewPage() {
   // Reply State - Enhanced with proper file handling
   const [replyForm, setReplyForm] = useState({
     content: '',
-    attachments: [], // Array of file objects with previews
+    attachments: [],
   });
   const [isReplyUploading, setIsReplyUploading] = useState(false);
 
@@ -255,7 +256,7 @@ export default function TicketViewPage() {
     // Validate file types
     const invalidFiles = files.filter(file => !file.type.startsWith('image/'));
     if (invalidFiles.length > 0) {
-      alert('Please select only image files');
+      toast('Please select only image files');
       return;
     }
 
@@ -263,13 +264,13 @@ export default function TicketViewPage() {
     const maxSize = 10 * 1024 * 1024;
     const oversizedFiles = files.filter(file => file.size > maxSize);
     if (oversizedFiles.length > 0) {
-      alert('Some files exceed 10MB limit. Please choose smaller images.');
+      toast('Some files exceed 10MB limit. Please choose smaller images.');
       return;
     }
 
     // Check total attachments limit (max 3 for replies)
     if (replyForm.attachments.length + files.length > 3) {
-      alert('Maximum 3 attachments allowed per reply.');
+      toast('Maximum 3 attachments allowed per reply.');
       return;
     }
 
@@ -304,13 +305,13 @@ export default function TicketViewPage() {
 
   const handleReplyToTicket = async (ticketId) => {
     if (!replyForm.content.trim()) {
-      alert("Please enter a reply message.");
+      toast("Please enter a reply message.");
       return;
     }
 
     if (!currentUser?._id) {
       console.warn("User missing or invalid:", currentUser);
-      alert("User not found. Please log in again.");
+      toast("User not found. Please log in again.");
       return;
     }
 
@@ -319,7 +320,7 @@ export default function TicketViewPage() {
     try {
       const token = localStorage.getItem("token");
       if (!token) {
-        alert("Authentication token missing. Please log in again.");
+        toast("Authentication token missing. Please log in again.");
         return;
       }
 
@@ -336,7 +337,7 @@ export default function TicketViewPage() {
           }
         } catch (uploadError) {
           console.error("Attachment upload failed:", uploadError);
-          alert("Failed to upload attachments. Sending reply without images.");
+          toast("Failed to upload attachments. Sending reply without images.");
         }
       }
 
@@ -356,15 +357,15 @@ export default function TicketViewPage() {
         }
       );
 
-      alert("Reply sent successfully!");
+      toast.success("Reply sent successfully!");
       setReplyForm({ content: '', attachments: [] });
       fetchTickets();
     } catch (error) {
       console.error("Error replying to ticket:", error);
       if (error.response?.data?.message) {
-        alert(`❌ ${error.response.data.message}`);
+        toast(`❌ ${error.response.data.message}`);
       } else {
-        alert("❌ Failed to send reply. Please try again.");
+        toast("❌ Failed to send reply. Please try again.");
       }
     } finally {
       setIsReplyUploading(false);
@@ -469,9 +470,7 @@ export default function TicketViewPage() {
             ) : currentUser.role === "admin" || currentUser.role === "agriOfficer" ? (
   <div className="bg-green-50 border border-green-200 rounded-lg p-8 text-center max-w-2xl mx-auto mt-12">
     <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-      {/* <AlertTriangle className="w-8 h-8 text-red-800" /> */}
     </div>
-    {/* <h3 className="text-xl font-bold text-red-800 mb-2">Access Denied</h3> */}
     <p className="text-grey-600">
       👮‍♂️ As an <strong>{currentUser.role}</strong>, you are not authorized to access the support ticket system.
       <br /><br />
@@ -540,7 +539,7 @@ export default function TicketViewPage() {
                           {errors.description && <p className="text-red-500 text-sm mt-1">{errors.description}</p>}
                         </div>
 
-                        {/* ✅ Screenshot Upload Section */}
+                        {/* Screenshot Upload Section */}
                         <div>
                           <label className="block text-sm font-medium text-gray-700 mb-2">
                             Add Screenshots (Optional) - Max 5 images, 10MB each
@@ -674,7 +673,7 @@ export default function TicketViewPage() {
                       {/* Expanded Ticket Details (Conditional) */}
                       {expandedTicketId === ticket._id && (
                         <div className="p-6 border-t border-green-100 bg-gray-50">
-                          {/* ✅ NEW: Dynamic Message Thread */}
+                          {/* Dynamic Message Thread */}
                           <div className="space-y-4 mb-6">
                             <h4 className="text-sm font-semibold text-gray-700 border-b pb-2">Conversation</h4>
                             {ticket.messages && ticket.messages.length > 0 ? (

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import axios from "axios";
 import Header from "../../components/header.jsx";
@@ -9,6 +9,7 @@ export default function VideoDetail() {
   const { id } = useParams();
   const [video, setVideo] = useState(null);
   const [isPlaying, setIsPlaying] = useState(false);
+  const hasIncremented = useRef(false);
 
   // Helper function to format duration from seconds to readable format
   const formatDuration = (seconds) => {
@@ -26,6 +27,7 @@ export default function VideoDetail() {
   };
 
   useEffect(() => {
+    console.log({id})
     const fetchVideo = async () => {
       try {
         const token = localStorage.getItem("token");
@@ -37,12 +39,15 @@ export default function VideoDetail() {
         console.log("Video data received:", res.data); // Debug log
         setVideo(res.data);
 
-        // increment views
-        await axios.patch(
-          `http://localhost:5000/api/videos/${id}/views`,
-          {},
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
+        if (!hasIncremented.current) {
+          // increment views
+          await axios.patch(
+            `http://localhost:5000/api/videos/${id}/views`,
+            {},
+            { headers: { Authorization: `Bearer ${token}` } }
+          );
+          hasIncremented.current = true;
+        }
       } catch (err) {
         console.error("Error fetching video details", err);
       }
