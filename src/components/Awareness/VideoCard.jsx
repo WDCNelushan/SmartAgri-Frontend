@@ -9,8 +9,8 @@ export default function VideoCard(props){
                     <h4 className="text-base font-semibold text-primary mb-2">{props.video.title}</h4>
                     <p className="text-sm text-gray-600 mb-3 line-clamp-2">{props.video.description}</p>
                     <div className="flex justify-between text-sm text-secondary">
-                        <span>{/* You might want to format the duration if available */}</span>
-                        <span>{props.video.view_count} views</span> 
+                        <span>{props.video.view_count} views</span>
+                        <span>{props.video.publish_date ? new Date(props.video.publish_date).toLocaleDateString() : 'No date'}</span>
                     </div>
                 </div>
             </div>
