@@ -19,6 +19,9 @@ export default function EditCropForm() {
     const [harvestDate, setHarvestDate] = useState(
         cropData?.harvestDate ? new Date(cropData.harvestDate).toISOString().split('T')[0] : ""
     );
+    const [originalHarvestDate, setOriginalHarvestDate] = useState(
+        cropData?.harvestDate ? new Date(cropData.harvestDate).toISOString().split('T')[0] : ""
+    );
     const [expectedPeriod, setExpectedPeriod] = useState(cropData?.expectedPeriod || "7");
     const [isTransportProvided, setIsTransportProvided] = useState(cropData?.isTransportProvided || false);
     const [price, setPrice] = useState(cropData?.price || "");
@@ -43,7 +46,9 @@ export default function EditCropForm() {
             // Update form fields with fetched data
             setName(fetchedCrop.name || "");
             setQuantity(fetchedCrop.quantity || "");
-            setHarvestDate(fetchedCrop.harvestDate ? new Date(fetchedCrop.harvestDate).toISOString().split('T')[0] : "");
+            const originalHarvestDateValue = fetchedCrop.harvestDate ? new Date(fetchedCrop.harvestDate).toISOString().split('T')[0] : "";
+            setHarvestDate(originalHarvestDateValue);
+            setOriginalHarvestDate(originalHarvestDateValue);
             setExpectedPeriod(fetchedCrop.expectedPeriod || "7");
             setIsTransportProvided(fetchedCrop.isTransportProvided || false);
             setPrice(fetchedCrop.price || "");
@@ -67,6 +72,19 @@ export default function EditCropForm() {
         return true;
     };
 
+    // Validation function for harvest date - cannot be earlier than original harvest date
+    const validateHarvestDate = () => {
+        if (originalHarvestDate && harvestDate) {
+            const original = new Date(originalHarvestDate);
+            const newHarvest = new Date(harvestDate);
+            
+            if (newHarvest < original) {
+                return false;
+            }
+        }
+        return true;
+    };
+
     async function handleSubmit() {
         // Validation
         if (!name || !quantity || !harvestDate || !price || !description) {
@@ -76,6 +94,11 @@ export default function EditCropForm() {
 
         if (!validatePrice(price)) {
             toast.error(`Price must be lower than the control price of Rs. ${crop?.ControlPrice?.toLocaleString()}`);
+            return;
+        }
+
+        if (!validateHarvestDate()) {
+            toast.error("Harvest date cannot be earlier than the original harvest date");
             return;
         }
 
@@ -107,7 +130,8 @@ export default function EditCropForm() {
             const additionalImagesValidation = validateImageFiles(additionalImageFiles, 5);
             if (!additionalImagesValidation.isValid) {
                 toast.error(`Additional images: ${additionalImagesValidation.errors.join(', ')}`);
-                return;
+                retur
+                n;
             }
         }
 
@@ -232,9 +256,15 @@ export default function EditCropForm() {
                                     type="date" 
                                     id="harvestDate"
                                     value={harvestDate} 
+                                    min={originalHarvestDate || undefined}
                                     onChange={(e) => setHarvestDate(e.target.value)}
                                     className="w-full p-3 border rounded-lg focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-200"
                                 />
+                                {originalHarvestDate && harvestDate && !validateHarvestDate() && (
+                                    <p className="text-red-500 text-sm mt-1">
+                                        Harvest date cannot be earlier than the original date ({new Date(originalHarvestDate).toLocaleDateString()})
+                                    </p>
+                                )}
                             </div>
 
                             <div>
@@ -400,9 +430,9 @@ export default function EditCropForm() {
                             <button 
                                 type="button"
                                 onClick={handleSubmit}
-                                disabled={loading || (price && !validatePrice(price))}
+                                disabled={loading || (price && !validatePrice(price)) || (originalHarvestDate && harvestDate && !validateHarvestDate())}
                                 className={`px-8 py-3 rounded-lg font-medium transition-colors duration-200 ${
-                                    loading || (price && !validatePrice(price))
+                                    loading || (price && !validatePrice(price)) || (originalHarvestDate && harvestDate && !validateHarvestDate())
                                         ? 'bg-gray-400 text-gray-200 cursor-not-allowed'
                                         : 'bg-green-800 text-white hover:bg-green-700'
                                 }`}
