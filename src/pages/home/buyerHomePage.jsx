@@ -7,6 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 import ProfilePicture from '../../components/ProfilePicture';
 import AvailableFarmers from '../buyer/AvailableFarmers';
 import AvailableDrivers from '../buyer/AvailableDrivers';
+import OrderHistory from '../buyer/OrderHistory';
 
 export default function BuyerHomePage() {
     const [userState, setUserState] = useState("buyer"); // Mock user state
@@ -54,6 +55,11 @@ export default function BuyerHomePage() {
                     <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
                     </Link>
 
+                    <Link to="/Buyer/OrderHistory" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+                    <span className="font-medium">My Orders</span>
+                    <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
+                    </Link>
+
                     <Link to="/Buyer/AvailableFarmers" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
                     <span className="font-medium">Available Farmers</span>
                     <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
@@ -74,12 +80,11 @@ export default function BuyerHomePage() {
             {isAuthenticated && (
                 <Routes>
                 <Route path="/OverView" element={<OverView />} />
+                <Route path="/OrderHistory" element={<OrderHistory />} />
                 <Route path="/Notifications" element={<BuyerNotifications />} />
                 <Route path="/AvailableFarmers" element={<AvailableFarmers />} />
                 <Route path="/AvailableDrivers" element={<AvailableDrivers />} />
-                {/*<Route path="/OrderDetails/:id" element={<OrderDetails />} />
-                <Route path="/Reviews" element={<ReviewFarmerForm />} />
-                <Route path="/AwarenessHub" element={<AwarenessHub />} />*/}
+                
                 <Route path="*" element={
                     <div className="bg-gray-100 p-6 rounded text-center">
                     <h1 className="text-2xl font-bold mb-2">404 - Page Not Found</h1>
