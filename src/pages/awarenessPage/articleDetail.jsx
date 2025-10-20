@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import axios from "axios";
 import Header from "../../components/header.jsx";
@@ -8,29 +8,58 @@ import DetailLayout from "../../components/Awareness/DetailLayout.jsx";
 export default function ArticleDetail() {
   const { id } = useParams();
   const [article, setArticle] = useState(null);
+  const [viewCount, setViewCount] = useState(0);
+  const viewRecorded = useRef(false);
+  const mounted = useRef(true);
 
   useEffect(() => {
-    const fetchArticle = async () => {
+    mounted.current = true;
+    viewRecorded.current = false;
+
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const fetchArticleAndIncrementView = async () => {
+      if (!id || viewRecorded.current) return;
+
       try {
         const token = localStorage.getItem("token");
-
-        const res = await axios.get(`http://localhost:5000/api/articles/${id}`, {
+        
+        // Fetch article details first
+        const articleResponse = await axios.get(`http://localhost:5000/api/articles/${id}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
-        setArticle(res.data);
+        
+        if (mounted.current) {
+          setArticle(articleResponse.data);
+          setViewCount(articleResponse.data.view_count);
+        }
 
-        // Increment views
-        await axios.patch(
-          `http://localhost:5000/api/articles/${id}/views`,
-          {},
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
-      } catch (err) {
-        console.error("Error fetching article details", err);
+        // Increment view count (only once)
+        if (!viewRecorded.current) {
+          viewRecorded.current = true;
+          
+          const viewResponse = await axios.patch(
+            `http://localhost:5000/api/articles/${id}/views`,
+            {},
+            { headers: { Authorization: `Bearer ${token}` } }
+          );
+
+          if (mounted.current) {
+            setViewCount(viewResponse.data.totalViews || viewResponse.data.article.view_count);
+          }
+        }
+
+      } catch (error) {
+        console.error("Error fetching article details", error);
+        viewRecorded.current = false; // Reset on error
       }
     };
 
-    fetchArticle();
+    fetchArticleAndIncrementView();
   }, [id]);
 
   if (!article) {
@@ -57,7 +86,7 @@ export default function ArticleDetail() {
               {new Date(article.publish_date).toLocaleDateString()}
             </span>
             <span>
-              <strong>Views:</strong> {article.view_count ?? 0}
+              <strong>Views:</strong> {viewCount ?? 0}
             </span>
             <span>
               <strong>Source:</strong>{" "}

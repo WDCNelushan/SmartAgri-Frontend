@@ -8,8 +8,9 @@ import DetailLayout from "../../components/Awareness/DetailLayout.jsx";
 export default function VideoDetail() {
   const { id } = useParams();
   const [video, setVideo] = useState(null);
+  const [viewCount, setViewCount] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
-  const hasIncremented = useRef(false);
+  const viewRecorded = useRef(false);
 
   // Helper function to format duration from seconds to readable format
   const formatDuration = (seconds) => {
@@ -27,33 +28,41 @@ export default function VideoDetail() {
   };
 
   useEffect(() => {
-    console.log({id})
-    const fetchVideo = async () => {
+    const fetchVideoAndIncrementView = async () => {
+      if (!id || viewRecorded.current) return;
+
       try {
         const token = localStorage.getItem("token");
 
-        const res = await axios.get(`http://localhost:5000/api/videos/${id}`, {
+        // Fetch video details first
+        const videoResponse = await axios.get(`http://localhost:5000/api/videos/${id}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         
-        console.log("Video data received:", res.data); // Debug log
-        setVideo(res.data);
+        console.log("Video data received:", videoResponse.data); // Debug log
+        setVideo(videoResponse.data);
+        setViewCount(videoResponse.data.view_count);
 
-        if (!hasIncremented.current) {
-          // increment views
-          await axios.patch(
+        // Increment view count (only once)
+        if (!viewRecorded.current) {
+          viewRecorded.current = true;
+          
+          const viewResponse = await axios.patch(
             `http://localhost:5000/api/videos/${id}/views`,
             {},
             { headers: { Authorization: `Bearer ${token}` } }
           );
-          hasIncremented.current = true;
+
+          setViewCount(viewResponse.data.totalViews);
         }
-      } catch (err) {
-        console.error("Error fetching video details", err);
+
+      } catch (error) {
+        console.error("Error fetching video details", error);
+        viewRecorded.current = false; // Reset on error
       }
     };
 
-    fetchVideo();
+    fetchVideoAndIncrementView();
   }, [id]);
 
   if (!video) {
@@ -79,7 +88,7 @@ export default function VideoDetail() {
               {new Date(video.publish_date).toLocaleDateString()}
             </span>
             <span>
-              <strong>Views:</strong> {video.view_count ?? 0}
+              <strong>Views:</strong> {viewCount ?? 0}
             </span>
           </>
         }
@@ -109,7 +118,7 @@ export default function VideoDetail() {
               </div>
               {/* Views Badge */}
               <div className="absolute bottom-2 left-2 bg-black bg-opacity-75 text-white px-2 py-1 rounded text-sm">
-                {video.view_count ?? 0} views
+                {viewCount ?? 0} views
               </div>
               {/* Duration Badge (if available) */}
               {video.video_duration && (
