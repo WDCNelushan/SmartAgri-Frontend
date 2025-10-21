@@ -15,9 +15,8 @@ import {
   Legend,
   ArcElement
 } from 'chart.js';
-import { Line, Bar, Pie, Doughnut } from 'react-chartjs-2';
+import { Line, Doughnut } from 'react-chartjs-2';
 import {
-  BarChart3,
   TrendingUp,
   Download,
   RefreshCw,
@@ -29,7 +28,6 @@ import {
   Calendar
 } from 'lucide-react';
 
-// Register ChartJS components
 ChartJS.register(
   CategoryScale,
   LinearScale,
@@ -44,374 +42,67 @@ ChartJS.register(
 
 const Overview = () => {
   const [orders, setOrders] = useState([]);
-  const [filteredOrders, setFilteredOrders] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [editingOrder, setEditingOrder] = useState(null);
-  const [editForm, setEditForm] = useState({
-    address: '',
-    phone: ''
-  });
   
-  // Report generation states
-  const [reportType, setReportType] = useState('monthly'); // 'monthly' or 'yearly'
+  const [reportType, setReportType] = useState('monthly');
   const [reportDate, setReportDate] = useState(new Date());
   const [reportData, setReportData] = useState(null);
   const [reportLoading, setReportLoading] = useState(false);
-  const [showReportSection, setShowReportSection] = useState(false);
-  
+  const [showReportSection] = useState(true);
+
   const { user } = useAuth();
 
-  const cancelOrder = async (orderId) => {
-    try {
-      const token = localStorage.getItem('token');
-      
-      console.log('Attempting to cancel order:', {
-        orderIdToCancel: orderId
-      });
-      
-      // Find the order in our state to get the farmer ID
-      const orderToCancel = orders.find(order => order.orderId === orderId);
-      console.log('Found order to cancel:', orderToCancel);
-      
-      if (!orderToCancel) {
-        throw new Error('Order not found in current state');
-      }
-
-      // Log the structure of the order
-      console.log('Order structure:', {
-        orderId: orderToCancel.orderId,
-        orderedItems: orderToCancel.orderedItems,
-        directFarmerId: orderToCancel.farmerId,
-        itemFarmerId: orderToCancel.orderedItems?.[0]?.farmerId,
-        fullOrderedItems: orderToCancel.orderedItems
-      });
-
-      // Cancel the order
-      const response = await axios.delete(
-        `${import.meta.env.VITE_BACKEND_URL}/api/orders/${orderId}`,
-        {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          }
-        }
-      );
-
-      // Create notification for the farmer
-      let farmerId;
-
-      // Try to get farmerId from ordered items first
-      if (orderToCancel.orderedItems && orderToCancel.orderedItems.length > 0) {
-        const firstItem = orderToCancel.orderedItems[0];
-        farmerId = firstItem.cropDetails?.farmerId || // check in cropDetails
-                  firstItem.crop?.farmerId ||        // check in crop object
-                  firstItem.farmerId;                // check directly in item
-      }
-
-      // If not found in ordered items, try the main order object
-      if (!farmerId) {
-        farmerId = orderToCancel.farmerId;
-      }
-
-      console.log('Extracted farmerId:', farmerId);
-      console.log('Order details for notification:', {
-        orderedItems: orderToCancel.orderedItems,
-        firstItem: orderToCancel.orderedItems?.[0],
-        orderFarmerId: orderToCancel.farmerId
-      });
-
-      if (farmerId) {
-        try {
-          const notificationResponse = await axios.post(
-            `${import.meta.env.VITE_BACKEND_URL}/api/notifications`,
-            {
-              userId: farmerId,
-              type: 'order_cancelled',
-              message: `Order #${orderId} has been cancelled by the buyer`,
-              isRead: false,
-              orderId: orderId // Include orderId for reference
-            },
-            {
-              headers: {
-                'Authorization': `Bearer ${token}`,
-                'Content-Type': 'application/json'
-              }
-            }
-          );
-          console.log('Notification creation response:', notificationResponse.data);
-        } catch (notificationError) {
-          console.error('Error sending notification:', {
-            error: notificationError,
-            response: notificationError.response?.data,
-            status: notificationError.response?.status
-          });
-          // Don't throw here - we still want to complete the cancellation
-        }
-      } else {
-        console.error('No farmerId found in order:', orderToCancel);
-      }
-
-      console.log('Delete response:', response);
-
-      if (response.status === 200 || response.status === 204) {
-        // Remove the order from both states using orderId
-        const removeOrder = (orderList) => orderList.filter(order => 
-          order.orderId !== orderId
-        );
-
-        setOrders(removeOrder(orders));
-        setFilteredOrders(removeOrder(filteredOrders));
-        
-        toast.success('Order cancelled successfully');
-      } else {
-        throw new Error(`Unexpected response status: ${response.status}`);
-      }
-    } catch (error) {
-      console.error('Error cancelling order:', {
-        error,
-        response: error.response,
-        message: error.message,
-        status: error.response?.status,
-        data: error.response?.data
-      });
-      
-      toast.error(
-        error.response?.data?.message || 
-        error.response?.data?.error || 
-        error.message || 
-        'Failed to cancel order'
-      );
-    }
-  };
-
-  const handleEdit = async (orderId) => {
-    try {
-      const token = localStorage.getItem('token');
-      
-      const response = await axios.put(
-        `${import.meta.env.VITE_BACKEND_URL}/api/orders/${orderId}`,
-        editForm,
-        {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          }
-        }
-      );
-
-      if (response.status === 200) {
-        // Update local state
-        const updatedOrders = orders.map(order =>
-          order.orderId === orderId
-            ? { ...order, ...editForm }
-            : order
-        );
-
-        setOrders(updatedOrders);
-        setFilteredOrders(updatedOrders);
-        setIsEditModalOpen(false);
-        setEditingOrder(null);
-        
-        toast.success('Order details updated successfully');
-      }
-    } catch (error) {
-      console.error('Error updating order:', error);
-      toast.error('Failed to update order details');
-    }
-  };
-
-  const openEditModal = (order) => {
-    setEditingOrder(order);
-    setEditForm({
-      address: order.address || '',
-      phone: order.phone || ''
-    });
-    setIsEditModalOpen(true);
-  };
-
-  const statusColors = {
-    'Pending': 'bg-yellow-500',
-    'Confirmed': 'bg-blue-500',
-    'Processing': 'bg-indigo-500',
-    'Ready for Pickup': 'bg-purple-500',
-    'Delivered': 'bg-green-500',
-    'Cancelled': 'bg-red-500'
-  };
-
-  const getStatusStyle = (status) => {
-    // Normalize the status: handle null, undefined, empty string
-    const normalizedStatus = (status && typeof status === 'string' && status.trim()) || 'Pending';
-    // Get the color from our map or default to Pending color
-    const baseColor = statusColors[normalizedStatus] || statusColors['Pending'];
-    return `${baseColor} text-white`;
-  };
-
   useEffect(() => {
-    console.log('Component mounted');
     fetchOrders();
   }, []);
 
+  // Auto-generate report when orders are loaded
   useEffect(() => {
-    if (searchTerm.trim() === '') {
-      setFilteredOrders(orders);
-      return;
+    if (orders.length > 0 && !reportData) {
+      console.log('Auto-generating buyer report with orders:', orders.length);
+      generateReport(reportType, reportDate);
     }
-
-    // Local search functionality
-    const searchTermLower = searchTerm.toLowerCase().trim();
-    const searchResults = orders.filter(order => {
-      return (
-        order.orderId?.toString().toLowerCase().includes(searchTermLower) ||
-        order.address?.toLowerCase().includes(searchTermLower) ||
-        order.status?.toLowerCase().includes(searchTermLower) ||
-        order.orderedItems?.some(item => {
-          const cropName = 
-            item.cropDetails?.name ||
-            item.crop?.name ||
-            item.name ||
-            '';
-          return cropName.toLowerCase().includes(searchTermLower);
-        })
-      );
-    });
-
-    setFilteredOrders(searchResults);
-
-    if (searchResults.length === 0) {
-      toast('No matching orders found', {
-        icon: 'ℹ️',
-        duration: 3000
-      });
-    }
-  }, [searchTerm, orders]);
+  }, [orders]);
 
   const fetchOrders = async () => {
     try {
       const token = localStorage.getItem('token');
-      const buyerId = user?.id || user?._id;
+      const userEmail = user?.email;
 
-      // Log all possible user identifiers
-      console.log('Current user details:', {
-        id: user?.id,
-        _id: user?._id,
-        email: user?.email,
-        fullUser: user
-      });
-
-      console.log('Fetching orders for buyer:', buyerId);
-
-      if (!token) {
-        toast('Please login again to view orders', {
-          icon: '⚠️',
-          duration: 4000
-        });
+      if (!token || !userEmail) {
+        toast('Please log in to view your dashboard', { icon: '⚠️' });
         return;
       }
-
-      // First, log the buyer ID for debugging
-      console.log('Attempting to fetch orders for buyerId:', buyerId);
 
       const response = await axios.get(
         `${import.meta.env.VITE_BACKEND_URL}/api/orders`,
         {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          }
+          headers: { Authorization: `Bearer ${token}` }
         }
       );
 
-      console.log('Complete orders response:', JSON.stringify(response.data, null, 2));
-      console.log('Response structure:', {
-        isArray: Array.isArray(response.data),
-        hasOrderList: !!response.data.orderList,
-        hasOrders: !!response.data.orders,
-        keys: Object.keys(response.data)
-      });
+      const allOrders = Array.isArray(response.data)
+        ? response.data
+        : response.data.orderList || response.data.orders || [];
 
-      // Get all orders from the response
-      const allOrders = Array.isArray(response.data) ? response.data :
-                       response.data.orderList ? response.data.orderList :
-                       response.data.orders ? response.data.orders : [];
+      const buyerOrders = allOrders.filter(order =>
+        order.email?.toLowerCase() === userEmail?.toLowerCase()
+      );
 
-      console.log('All orders received:', allOrders);
-
-      // Log the structure of the first few orders
-      console.log('Sample order structure:', allOrders.slice(0, 2).map(order => ({
-        orderId: order.orderId,
-        email: order.email,
-        allFields: Object.keys(order),
-        buyer: order.buyer,
-        user: order.user,
-        userId: order.userId,
-        customerId: order.customerId,
-        userDetails: order.userDetails
-      })));
-
-      // Get the current user's email
-      const userEmail = user?.email;
-      console.log('Current user email:', userEmail);
-
-      // Filter orders for the current buyer by email
-      const buyerOrders = allOrders.filter(order => {
-        // Log order details for debugging
-        console.log(`Checking order ${order.orderId}:`, {
-          orderEmail: order.email,
-          userEmail: userEmail,
-          matches: order.email?.toLowerCase() === userEmail?.toLowerCase()
-        });
-
-        // Match by email (case-insensitive)
-        const matchesByEmail = order.email?.toLowerCase() === userEmail?.toLowerCase();
-
-        if (matchesByEmail) {
-          console.log('Found matching order:', order.orderId, 'with email:', order.email);
-        }
-
-        return matchesByEmail;
-      });
-
-      console.log('Current buyer ID:', buyerId);
-      console.log('Orders before filtering:', allOrders.length);
-      console.log('Filtered buyer orders:', buyerOrders);
-
-      console.log('Filtered buyer orders:', buyerOrders);
-
-      // Process orders with default values
       const processedOrders = buyerOrders.map(order => ({
         ...order,
         status: (order.status && order.status.trim()) || 'Pending',
-        updatedAt: order.updatedAt || order.date || new Date().toISOString(),
-        createdAt: order.date || new Date().toISOString() // Use 'date' field from backend
+        createdAt: order.date || new Date().toISOString()
       }));
 
       setOrders(processedOrders);
-      setFilteredOrders(processedOrders);
 
-      if (!userEmail) {
-        toast('Unable to identify user email. Please try logging in again.', {
-          icon: '⚠️',
-          duration: 4000
-        });
-      } else if (processedOrders.length === 0) {
-        toast(`No orders found for ${userEmail}`, {
-          icon: 'ℹ️',
-          duration: 4000
-        });
-      } else {
-        toast(`Found ${processedOrders.length} orders for ${userEmail}`, {
-          icon: '✅',
-          duration: 3000
-        });
+      if (processedOrders.length > 0) {
+        generateReport(reportType, reportDate);
       }
     } catch (error) {
       console.error('Error fetching orders:', error);
-      toast('Failed to fetch orders', {
-        icon: '❌',
-        duration: 4000
-      });
+      toast('Failed to load dashboard data', { icon: '❌' });
     } finally {
       setLoading(false);
     }
@@ -1324,63 +1015,6 @@ const Overview = () => {
     toast.success('Simple PDF report generated successfully!');
   };
 
-  // Test basic jsPDF functionality
-  const testBasicPDF = () => {
-    try {
-      const pdf = new jsPDF();
-      
-      // Test footer function
-      const addTestFooter = () => {
-        const pageHeight = pdf.internal.pageSize.height;
-        
-        // Footer background
-        pdf.setFillColor(248, 250, 252);
-        pdf.rect(0, pageHeight - 20, 210, 20, 'F');
-        
-        // Footer border line
-        pdf.setDrawColor(226, 232, 240);
-        pdf.setLineWidth(0.5);
-        pdf.line(15, pageHeight - 20, 195, pageHeight - 20);
-        
-        // Footer content
-        pdf.setTextColor(100, 116, 139);
-        pdf.setFontSize(8);
-        pdf.setFont(undefined, 'normal');
-        
-        pdf.text('SmartAgri Platform | PDF Test', 20, pageHeight - 10);
-        pdf.text(`Test Date: ${new Date().toLocaleDateString()}`, 90, pageHeight - 10);
-        pdf.setFont(undefined, 'bold');
-        pdf.text('Page 1 of 1', 170, pageHeight - 10);
-        
-        // Reset text color
-        pdf.setTextColor(0, 0, 0);
-      };
-      
-      pdf.setFontSize(16);
-      pdf.text('SmartAgri PDF Test', 20, 30);
-      
-      pdf.setFontSize(12);
-      pdf.text('This is a test to verify PDF generation is working.', 20, 50);
-      pdf.text(`Generated: ${new Date().toLocaleString()}`, 20, 70);
-      pdf.text(`User: ${user?.name || user?.email || 'Test User'}`, 20, 90);
-      
-      pdf.text('Order Statistics:', 20, 110);
-      pdf.text(`Total Orders in System: ${orders.length}`, 20, 130);
-      pdf.text(`Delivered Orders: ${orders.filter(o => o.deliveryStatus === 'delivered').length}`, 20, 150);
-      
-      // Add footer to test PDF
-      addTestFooter();
-      
-      const fileName = `SmartAgri-PDF-Test-${new Date().toISOString().split('T')[0]}.pdf`;
-      pdf.save(fileName);
-      toast.success('PDF test completed successfully!');
-      
-    } catch (error) {
-      console.error('PDF test failed:', error);
-      toast.error('PDF generation test failed. Please check browser compatibility.');
-    }
-  };
-
   if (loading) {
     return (
       <div className="flex justify-center items-center h-64">
@@ -1391,699 +1025,228 @@ const Overview = () => {
 
   return (
     <div className="container mx-auto px-4 py-6">
-      {/* Order History Section */}
-      <div className="bg-white rounded-lg shadow-lg p-6">
-        <div className="flex justify-between items-center mb-6">
-          <h2 className="text-2xl font-semibold text-gray-800">Order History</h2>
-          <div className="relative w-96">
-            <input
-              type="text"
-              placeholder="Search by order ID, crop name, status, or address..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full px-4 py-3 border-2 border-green-200 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 placeholder:text-sm placeholder:text-gray-400 pr-10 transition duration-150 ease-in-out hover:border-green-300"
-            />
-            <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-              <svg className="h-5 w-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-            </div>
-          </div>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gradient-to-r from-green-200 to-green-100">
-              <tr>
-                <th className="px-6 py-4 text-left text-xs font-bold text-green-800 uppercase tracking-wider border-b border-green-300 shadow-sm">Order ID</th>
-                <th className="px-6 py-4 text-left text-xs font-bold text-green-800 uppercase tracking-wider border-b border-green-300 shadow-sm">Crop Name</th>
-                <th className="px-6 py-4 text-left text-xs font-bold text-green-800 uppercase tracking-wider border-b border-green-300 shadow-sm">Quantity</th>
-                <th className="px-6 py-4 text-left text-xs font-bold text-green-800 uppercase tracking-wider border-b border-green-300 shadow-sm">Total Price</th>
-                <th className="px-6 py-4 text-left text-xs font-bold text-green-800 uppercase tracking-wider border-b border-green-300 shadow-sm">Delivery Address</th>
-                <th className="px-6 py-4 text-left text-xs font-bold text-green-800 uppercase tracking-wider border-b border-green-300 shadow-sm">Status</th>
-                <th className="px-6 py-4 text-left text-xs font-bold text-green-800 uppercase tracking-wider border-b border-green-300 shadow-sm">Delivery Status</th>
-                <th className="px-6 py-4 text-left text-xs font-bold text-green-800 uppercase tracking-wider border-b border-green-300 shadow-sm">Order Date</th>
-                <th className="px-6 py-4 text-right text-xs font-bold text-green-800 uppercase tracking-wider border-b border-green-300 shadow-sm">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-              {filteredOrders.length > 0 ? (
-                filteredOrders.map((order) => (
-                  <tr key={order._id} className="hover:bg-green-50 transition-colors duration-200">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {order.orderId || 'N/A'}
-                    </td>
-                    <td className="px-6 py-4 text-sm text-gray-900">
-                      {(() => {
-                        // Debug log for order items
-                        console.log(`Order ${order.orderId} items:`, {
-                          orderId: order.orderId,
-                          items: order.orderedItems || order.items,
-                          itemsType: Array.isArray(order.orderedItems) ? 'orderedItems array' : 
-                                    Array.isArray(order.items) ? 'items array' : 'no array found',
-                          rawOrder: order
-                        });
-
-                        const items = order.orderedItems || order.items || [];
-                        
-                        return items.length > 0
-                          ? items.map((item, index) => {
-                              // Debug log for each item
-                              console.log(`Order ${order.orderId} item ${index}:`, {
-                                itemFull: item,
-                                cropDetails: item.cropDetails,
-                                crop: item.crop,
-                                directName: item.name
-                              });
-
-                              const cropName =
-                                (item.cropDetails && item.cropDetails.name) ||
-                                (item.crop && item.crop.name) ||
-                                item.cropName ||
-                                item.name ||
-                                (typeof item === 'string' ? item : null) ||
-                                'N/A';
-
-                              return (
-                                <div key={index} className="mb-1">
-                                  {cropName}
-                                </div>
-                              );
-                            })
-                          : 'N/A'
-                      })()
-                      }
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {order.orderedItems && order.orderedItems.length > 0
-                        ? order.orderedItems.map((item, index) => (
-                            <div key={index} className="mb-1">
-                              {(item.quantity || item.orderQuantity || item.cropQuantity || 0)} kg
-                            </div>
-                          ))
-                        : '0 kg'}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {(() => {
-                        const items = order.orderedItems || order.items || [];
-                        
-                        // Debug log for price calculation
-                        console.log(`Order ${order.orderId} price calculation:`, {
-                          orderId: order.orderId,
-                          totalPrice: order.totalPrice,
-                          items: items,
-                          itemPrices: items.map(item => ({
-                            price: item.cropDetails?.price || item.crop?.price || item.price,
-                            quantity: item.quantity || item.orderQuantity || item.amount
-                          }))
-                        });
-
-                        // First try to use pre-calculated total price
-                        if (order.totalPrice) return `Rs. ${Number(order.totalPrice).toFixed(2)}`;
-                        
-                        // If no pre-calculated total, sum up the items
-                        if (items.length > 0) {
-                          const total = items.reduce((total, item) => {
-                            const price = 
-                              item.cropDetails?.price ||
-                              item.crop?.price ||
-                              item.price ||
-                              0;
-                            const quantity = 
-                              item.quantity ||
-                              item.orderQuantity ||
-                              item.amount ||
-                              0;
-                            return total + (price * quantity);
-                          }, 0);
-                          return `Rs. ${total.toFixed(2)}`;  
-                        }
-                        
-                        return 'Rs. 0.00';
-                      })()}
-                    </td>
-                    <td className="px-6 py-4 text-sm text-gray-900">
-                      {order.address || 'N/A'}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span
-                        className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium shadow-sm ${getStatusStyle(
-                          order.status
-                        )}`}
-                      >
-                        {order.status || 'Pending'}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span
-                        className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium shadow-sm ${
-                          order.deliveryStatus === 'delivered' ? 'bg-green-500 text-white' :
-                          order.deliveryStatus === 'pending' ? 'bg-yellow-500 text-white' :
-                          order.deliveryStatus === 'in-transit' ? 'bg-blue-500 text-white' :
-                          order.deliveryStatus === 'cancelled' ? 'bg-red-500 text-white' :
-                          'bg-gray-500 text-white'
-                        }`}
-                      >
-                        {order.deliveryStatus ? order.deliveryStatus.charAt(0).toUpperCase() + order.deliveryStatus.slice(1) : 'Not Assigned'}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {(order.date || order.createdAt)
-                        ? new Date(order.date || order.createdAt).toLocaleString('en-US', {
-                            year: 'numeric',
-                            month: 'long',
-                            day: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit',
-                            hour12: true,
-                          })
-                        : 'N/A'}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                      {order.deliveryStatus !== 'delivered' && order.deliveryStatus !== 'cancelled' && (
-                        <button
-                          onClick={() => openEditModal(order)}
-                          className="p-2 hover:bg-blue-100 rounded-full transition-colors duration-200 inline-flex mr-2"
-                          title="Edit delivery details"
-                        >
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            className="h-5 w-5 text-blue-500 hover:text-blue-600"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                            />
-                          </svg>
-                        </button>
-                      )}
-                      {order.deliveryStatus === 'delivered' ? (
-                        <button
-                          onClick={() => toast.error('Cannot cancel a delivered order')}
-                          className="p-2 rounded-full transition-colors duration-200 ml-2 cursor-not-allowed opacity-50"
-                          title="Cannot cancel delivered order"
-                        >
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            className="h-5 w-5 text-gray-400"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                            />
-                          </svg>
-                        </button>
-                      ) : order.deliveryStatus !== 'cancelled' && (
-                        <button
-                          onClick={() => {
-                            if (window.confirm('Are you sure you want to cancel this order?')) {
-                              cancelOrder(order.orderId);
-                            }
-                          }}
-                          className="p-2 hover:bg-red-100 rounded-full transition-colors duration-200 ml-2"
-                          title="Cancel order"
-                        >
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            className="h-5 w-5 text-red-500 hover:text-red-600"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                            />
-                          </svg>
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan="9" className="px-6 py-12 text-center text-gray-500 bg-gray-50">
-                    <div className="flex flex-col items-center justify-center space-y-2">
-                      <p className="text-lg font-medium text-gray-600">No orders found</p>
-                      <p className="text-sm text-gray-400">
-                        {searchTerm
-                          ? 'Try adjusting your search terms'
-                          : 'Your order history will appear here'}
-                      </p>
-                    </div>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold text-gray-800">Welcome back, {user?.name || 'Buyer'}!</h1>
+        <p className="text-gray-600 mt-2">Your agricultural purchasing insights at a glance.</p>
       </div>
 
-      {/* Edit Modal */}
-      {isEditModalOpen && (
-        <div className="fixed inset-0 backdrop-blur-sm bg-black/30 flex items-center justify-center z-50">
-          <div className="bg-white p-6 rounded-lg shadow-xl w-96">
-            <h2 className="text-xl font-semibold mb-4">Update Delivery Details</h2>
-            
-            <div className="mb-4">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Delivery Address
-              </label>
-              <textarea
-                className="w-full p-2 border border-gray-300 rounded-md focus:ring-green-500 focus:border-green-500"
-                value={editForm.address}
-                onChange={(e) => setEditForm(prev => ({
-                  ...prev,
-                  address: e.target.value
-                }))}
-              />
-            </div>
+      <div className="bg-white rounded-xl shadow-lg p-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
+          <h2 className="text-2xl font-semibold text-gray-800 flex items-center">
+            <TrendingUp className="w-6 h-6 mr-2 text-purple-600" />
+            Your Order Insights
+          </h2>
 
-            <div className="mb-4">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Phone Number
-              </label>
-              <input
-                type="tel"
-                pattern="[0-9]{10}"
-                className="w-full p-2 border border-gray-300 rounded-md focus:ring-green-500 focus:border-green-500"
-                value={editForm.phone}
-                onChange={(e) => {
-                  const value = e.target.value.replace(/[^0-9]/g, '');
-                  if (value.length <= 10) {
-                    setEditForm(prev => ({
-                      ...prev,
-                      phone: value
-                    }));
-                  }
-                }}
-                placeholder="Enter 10-digit phone number"
-              />
-              {editForm.phone && editForm.phone.length !== 10 && (
-                <p className="text-red-500 text-xs mt-1">Please enter a valid 10-digit phone number</p>
-              )}
-            </div>
-
-            <div className="flex justify-end space-x-3">
-              <button
-                onClick={() => setIsEditModalOpen(false)}
-                className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => {
-                  if (editForm.phone.length !== 10) {
-                    toast.error('Please enter a valid 10-digit phone number');
-                    return;
-                  }
-                  handleEdit(editingOrder.orderId);
-                }}
-                className="px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-md hover:bg-green-700 disabled:bg-green-300"
-                disabled={!editForm.phone || editForm.phone.length !== 10}
-              >
-                Update
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Report Generation Section */}
-      {showReportSection && (
-        <div className="bg-white rounded-lg shadow-md p-6 mt-6">
-          <div className="flex justify-between items-center mb-6">
-            <h3 className="text-xl font-semibold flex items-center">
-              <TrendingUp className="w-6 h-6 mr-2 text-purple-600" />
-              Order Summary Reports
-            </h3>
-            <button
-              onClick={() => setShowReportSection(false)}
-              className="text-gray-400 hover:text-gray-600"
+          <div className="flex flex-wrap gap-3">
+            <select
+              value={reportType}
+              onChange={(e) => setReportType(e.target.value)}
+              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
             >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
+              <option value="monthly">Monthly</option>
+              <option value="yearly">Yearly</option>
+            </select>
+
+            <input
+              type={reportType === 'monthly' ? 'month' : 'number'}
+              value={reportType === 'monthly' 
+                ? reportDate.toISOString().slice(0, 7)
+                : reportDate.getFullYear()
+              }
+              onChange={(e) => {
+                if (reportType === 'monthly') {
+                  setReportDate(new Date(e.target.value + '-01'));
+                } else {
+                  setReportDate(new Date(parseInt(e.target.value), 0, 1));
+                }
+              }}
+              min={reportType === 'yearly' ? '2020' : undefined}
+              max={reportType === 'yearly' ? new Date().getFullYear().toString() : undefined}
+              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500"
+            />
+
+            <button
+              onClick={() => generateReport(reportType, reportDate)}
+              disabled={reportLoading}
+              className="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 disabled:opacity-60 flex items-center"
+            >
+              {reportLoading ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : 'Refresh'}
+            </button>
+
+            <button
+              onClick={exportReportToPDF}
+              disabled={!reportData}
+              className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 disabled:opacity-60 flex items-center"
+            >
+              <Download className="w-4 h-4 mr-2" />
+              Export PDF
             </button>
           </div>
+        </div>
 
-          {/* Report Controls */}
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Report Type</label>
-              <select
-                value={reportType}
-                onChange={(e) => setReportType(e.target.value)}
-                className="w-full p-2 border border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500"
-              >
-                <option value="monthly">Monthly Report</option>
-                <option value="yearly">Yearly Report</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                {reportType === 'monthly' ? 'Select Month' : 'Select Year'}
-              </label>
-              <input
-                type={reportType === 'monthly' ? 'month' : 'number'}
-                value={reportType === 'monthly' 
-                  ? reportDate.toISOString().slice(0, 7)
-                  : reportDate.getFullYear()
-                }
-                onChange={(e) => {
-                  if (reportType === 'monthly') {
-                    setReportDate(new Date(e.target.value + '-01'));
-                  } else {
-                    setReportDate(new Date(parseInt(e.target.value), 0, 1));
-                  }
-                }}
-                min={reportType === 'yearly' ? '2020' : undefined}
-                max={reportType === 'yearly' ? new Date().getFullYear().toString() : undefined}
-                className="w-full p-2 border border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500"
-              />
-            </div>
-            <div className="flex items-end">
-              <button
-                onClick={() => generateReport(reportType, reportDate)}
-                disabled={reportLoading}
-                className="w-full bg-purple-600 text-white px-4 py-2 rounded-md hover:bg-purple-700 disabled:bg-purple-300 flex items-center justify-center"
-              >
-                {reportLoading ? (
-                  <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-                ) : (
-                  <BarChart3 className="w-4 h-4 mr-2" />
-                )}
-                Generate Report
-              </button>
-            </div>
-            <div className="flex items-end">
-              <button
-                onClick={exportReportToPDF}
-                disabled={!reportData}
-                className="w-full bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 disabled:bg-gray-300 flex items-center justify-center"
-                title="Download as PDF Report with Charts"
-              >
-                <Download className="w-4 h-4 mr-2" />
-                Export PDF
-              </button>
-            </div>
-            <div className="flex items-end">
-              <button
-                onClick={testBasicPDF}
-                className="w-full bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 flex items-center justify-center text-sm"
-                title="Test PDF Generation"
-              >
-                <Package className="w-4 h-4 mr-2" />
-                Test PDF
-              </button>
+        {reportLoading ? (
+          <div className="flex justify-center py-12">
+            <div className="text-center">
+              <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-purple-500 mx-auto"></div>
+              <p className="mt-3 text-gray-600">Analyzing your order data...</p>
             </div>
           </div>
-
-          {/* Loading State */}
-          {reportLoading && (
-            <div className="flex items-center justify-center py-12">
-              <div className="text-center">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-500 mx-auto"></div>
-                <p className="mt-4 text-gray-600">Generating your report...</p>
-              </div>
+        ) : reportData ? (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+              <MetricCard
+                title="Total Orders"
+                value={reportData.totalOrders}
+                subtitle={`${reportData.completedOrders} delivered`}
+                icon={<ShoppingBag className="w-6 h-6 text-blue-600" />}
+                color="from-blue-50 to-white"
+                border="border-l-blue-500"
+              />
+              <MetricCard
+                title="Total Spent"
+                value={`Rs. ${reportData.totalSpent.toFixed(2)}`}
+                subtitle={`${reportData.spendingGrowth >= 0 ? '+' : ''}${reportData.spendingGrowth}% vs last period`}
+                icon={<DollarSign className="w-6 h-6 text-green-600" />}
+                color="from-green-50 to-white"
+                border="border-l-green-500"
+                growth={reportData.spendingGrowth}
+              />
+              <MetricCard
+                title="Items Ordered"
+                value={`${reportData.totalItemsOrdered} kg`}
+                subtitle={`Top: ${reportData.summary.mostOrderedCrop.name}`}
+                icon={<Package className="w-6 h-6 text-orange-600" />}
+                color="from-orange-50 to-white"
+                border="border-l-orange-500"
+              />
+              <MetricCard
+                title="Avg. Order Value"
+                value={`Rs. ${reportData.summary.averageOrderValue}`}
+                subtitle={`${reportData.summary.orderCompletionRate}% success rate`}
+                icon={<Star className="w-6 h-6 text-purple-600" />}
+                color="from-purple-50 to-white"
+                border="border-l-purple-500"
+              />
             </div>
-          )}
 
-          {/* Report Data Display */}
-          {reportData && !reportLoading && (
-            <div className="space-y-6">
-              {/* Summary Metrics */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-gradient-to-br from-blue-50 to-white p-4 rounded-lg border-l-4 border-blue-500">
-                  <div className="flex items-center">
-                    <ShoppingBag className="w-8 h-8 text-blue-600" />
-                    <div className="ml-3">
-                      <p className="text-sm font-medium text-gray-600">Total Orders</p>
-                      <p className="text-2xl font-bold text-gray-900">{reportData.totalOrders}</p>
-                      <p className="text-xs text-green-600">
-                        {reportData.completedOrders} completed
-                      </p>
-                    </div>
-                  </div>
-                </div>
-                
-                <div className="bg-gradient-to-br from-green-50 to-white p-4 rounded-lg border-l-4 border-green-500">
-                  <div className="flex items-center">
-                    <DollarSign className="w-8 h-8 text-green-600" />
-                    <div className="ml-3">
-                      <p className="text-sm font-medium text-gray-600">Total Spent</p>
-                      <p className="text-2xl font-bold text-gray-900">Rs. {reportData.totalSpent.toFixed(2)}</p>
-                      <p className={`text-xs ${
-                        reportData.spendingGrowth >= 0 ? 'text-green-600' : 'text-red-600'
-                      }`}>
-                        {reportData.spendingGrowth >= 0 ? '+' : ''}{reportData.spendingGrowth}% growth
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="bg-gradient-to-br from-orange-50 to-white p-4 rounded-lg border-l-4 border-orange-500">
-                  <div className="flex items-center">
-                    <Package className="w-8 h-8 text-orange-600" />
-                    <div className="ml-3">
-                      <p className="text-sm font-medium text-gray-600">Items Ordered</p>
-                      <p className="text-2xl font-bold text-gray-900">{reportData.totalItemsOrdered} kg</p>
-                      <p className="text-xs text-gray-600">
-                        Top: {reportData.summary.mostOrderedCrop.name}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="bg-gradient-to-br from-purple-50 to-white p-4 rounded-lg border-l-4 border-purple-500">
-                  <div className="flex items-center">
-                    <Star className="w-8 h-8 text-purple-600" />
-                    <div className="ml-3">
-                      <p className="text-sm font-medium text-gray-600">Avg Order Value</p>
-                      <p className="text-2xl font-bold text-gray-900">Rs. {reportData.summary.averageOrderValue}</p>
-                      <p className="text-xs text-gray-600">
-                        {reportData.summary.orderCompletionRate}% completion
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Charts Section */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* Spending Trend Chart */}
-                <div className="bg-gray-50 p-6 rounded-lg">
-                  <h4 className="text-lg font-medium mb-4">Spending Trend</h4>
-                  <div className="h-64">
-                    {(() => {
-                      const chartData = {
-                        labels: reportData.breakdown.map(item => item.label),
-                        datasets: [{
-                          label: 'Amount Spent (Rs)',
-                          data: reportData.breakdown.map(item => item.spending),
-                          borderColor: 'rgb(34, 197, 94)',
-                          backgroundColor: 'rgba(34, 197, 94, 0.1)',
-                          tension: 0.4,
-                          fill: true,
-                        }]
-                      };
-                      
-                      console.log('Chart data:', chartData);
-                      console.log('Breakdown data:', reportData.breakdown);
-                      
-                      // Check if we have any data
-                      const hasData = reportData.breakdown && reportData.breakdown.length > 0;
-                      const hasSpendingData = reportData.breakdown.some(item => item.spending > 0);
-                      
-                      if (!hasData) {
-                        return (
-                          <div className="flex items-center justify-center h-full text-gray-500">
-                            <div className="text-center">
-                              <p>No data available for the selected period</p>
-                              <p className="text-sm">Try selecting a different date range</p>
-                            </div>
-                          </div>
-                        );
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+              <ChartCard title="Spending Trend">
+                {reportData.breakdown.length > 0 ? (
+                  <Line
+                    data={{
+                      labels: reportData.breakdown.map(b => b.label),
+                      datasets: [{
+                        label: 'Amount Spent (Rs)',
+                        data: reportData.breakdown.map(b => b.spending),
+                        borderColor: 'rgb(34, 197, 94)',
+                        backgroundColor: 'rgba(34, 197, 94, 0.1)',
+                        tension: 0.4,
+                        fill: true,
+                      }]
+                    }}
+                    options={{
+                      responsive: true,
+                      maintainAspectRatio: false,
+                      plugins: { legend: { display: false } },
+                      scales: {
+                        y: { beginAtZero: true, ticks: { callback: v => `Rs. ${v}` } },
+                        x: { title: { display: true, text: reportType === 'monthly' ? 'Days' : 'Months' } }
                       }
-                      
-                      return (
-                        <Line 
-                          data={chartData}
-                          options={{
-                            responsive: true,
-                            maintainAspectRatio: false,
-                            plugins: {
-                              legend: { position: 'top' },
-                              title: { 
-                                display: true, 
-                                text: `${reportData.period.charAt(0).toUpperCase() + reportData.period.slice(1)} Spending Analysis`
-                              }
-                            },
-                            scales: {
-                              y: { 
-                                beginAtZero: true, 
-                                title: { display: true, text: 'Amount (Rs)' },
-                                ticks: {
-                                  callback: function(value) {
-                                    return 'Rs. ' + value.toFixed(0);
-                                  }
-                                }
-                              },
-                              x: {
-                                title: { display: true, text: reportData.period === 'monthly' ? 'Days' : 'Months' }
-                              }
-                            }
-                          }} 
-                        />
-                      );
-                    })()}
+                    }}
+                    height={250}
+                  />
+                ) : (
+                  <div className="flex items-center justify-center h-full text-gray-500">
+                    No spending data for this period.
                   </div>
-                </div>
+                )}
+              </ChartCard>
 
-                {/* Order Status Distribution */}
-                <div className="bg-gray-50 p-6 rounded-lg">
-                  <h4 className="text-lg font-medium mb-4">Order Status Distribution</h4>
-                  <div className="h-64">
-                    <Doughnut 
-                      data={{
-                        labels: ['Completed Orders', 'Pending Orders'],
-                        datasets: [{
-                          data: [reportData.completedOrders, reportData.totalOrders - reportData.completedOrders],
-                          backgroundColor: ['#10B981', '#F59E0B'],
-                          borderColor: ['#059669', '#D97706'],
-                          borderWidth: 2
-                        }]
-                      }}
-                      options={{
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                          legend: { position: 'bottom' },
-                          title: { display: true, text: 'Order Completion Status' }
-                        }
-                      }}
-                    />
-                  </div>
-                </div>
-              </div>
+              <ChartCard title="Order Status">
+                <Doughnut
+                  data={{
+                    labels: ['Delivered', 'Pending/Other'],
+                    datasets: [{
+                      data: [reportData.completedOrders, Math.max(0, reportData.totalOrders - reportData.completedOrders)],
+                      backgroundColor: ['#10B981', '#F59E0B'],
+                      borderWidth: 0
+                    }]
+                  }}
+                  options={{
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom' } }
+                  }}
+                  height={250}
+                />
+              </ChartCard>
+            </div>
 
-              {/* Insights Section */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="bg-gray-50 p-6 rounded-lg">
-                  <h4 className="text-lg font-medium mb-4 flex items-center">
-                    <PieChart className="w-5 h-5 mr-2 text-blue-600" />
-                    Key Insights
-                  </h4>
-                  <div className="space-y-3">
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Report Period:</span>
-                      <span className="font-medium">{reportData.startDate} - {reportData.endDate}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Most Ordered Crop:</span>
-                      <span className="font-medium">
-                        {reportData.summary.mostOrderedCrop.name} ({reportData.summary.mostOrderedCrop.quantity} kg)
-                      </span>
-                    </div>
-
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Primary Delivery Location:</span>
-                      <span className="font-medium">{reportData.summary.topDeliveryLocation}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Order Success Rate:</span>
-                      <span className={`font-medium ${
-                        parseFloat(reportData.summary.orderCompletionRate) >= 80 ? 'text-green-600' :
-                        parseFloat(reportData.summary.orderCompletionRate) >= 60 ? 'text-yellow-600' :
-                        'text-red-600'
-                      }`}>
-                        {reportData.summary.orderCompletionRate}%
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="bg-gray-50 p-6 rounded-lg">
-                  <h4 className="text-lg font-medium mb-4 flex items-center">
-                    <TrendingUp className="w-5 h-5 mr-2 text-green-600" />
-                    Recommendations
-                  </h4>
-                  <div className="space-y-3 text-sm">
-                    {parseFloat(reportData.spendingGrowth) > 20 && (
-                      <div className="flex items-start">
-                        <div className="w-2 h-2 bg-orange-500 rounded-full mt-2 mr-3"></div>
-                        <p className="text-gray-700">
-                          High spending growth detected. Consider bulk ordering for better prices.
-                        </p>
-                      </div>
-                    )}
-                    {parseFloat(reportData.summary.orderCompletionRate) < 70 && (
-                      <div className="flex items-start">
-                        <div className="w-2 h-2 bg-red-500 rounded-full mt-2 mr-3"></div>
-                        <p className="text-gray-700">
-                          Low completion rate. Consider reviewing supplier reliability.
-                        </p>
-                      </div>
-                    )}
-                    {parseFloat(reportData.summary.orderCompletionRate) >= 90 && (
-                      <div className="flex items-start">
-                        <div className="w-2 h-2 bg-green-500 rounded-full mt-2 mr-3"></div>
-                        <p className="text-gray-700">
-                          Excellent completion rate! Your suppliers are very reliable.
-                        </p>
-                      </div>
-                    )}
-                    <div className="flex items-start">
-                      <div className="w-2 h-2 bg-blue-500 rounded-full mt-2 mr-3"></div>
-                      <p className="text-gray-700">
-                        Based on your ordering patterns, consider seasonal planning to optimize costs.
-                      </p>
-                    </div>
-                  </div>
-                </div>
+            <div className="bg-gray-50 rounded-lg p-5">
+              <h3 className="font-semibold text-lg mb-3 flex items-center">
+                <PieChart className="w-5 h-5 mr-2 text-blue-600" />
+                Key Insights
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                <InsightItem label="Most Ordered Crop" value={`${reportData.summary.mostOrderedCrop.name} (${reportData.summary.mostOrderedCrop.quantity} kg)`} />
+                <InsightItem label="Top Delivery Location" value={`${reportData.summary.topDeliveryLocation.name} (${reportData.summary.topDeliveryLocation.count} deliveries)`} />
+                <InsightItem 
+                  label="Order Success Rate" 
+                  value={`${reportData.summary.orderCompletionRate}%`} 
+                  highlight={parseFloat(reportData.summary.orderCompletionRate) >= 80 ? 'text-green-600' : 'text-yellow-600'}
+                />
+                <InsightItem 
+                  label="Spending Trend" 
+                  value={`${reportData.spendingGrowth >= 0 ? '+' : ''}${reportData.spendingGrowth}%`}
+                  highlight={reportData.spendingGrowth >= 0 ? 'text-green-600' : 'text-red-600'}
+                />
               </div>
             </div>
-          )}
-
-          {/* No Report State */}
-          {!reportData && !reportLoading && (
-            <div className="text-center py-12">
-              <BarChart3 className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-              <h4 className="text-lg font-medium text-gray-900 mb-2">No Report Generated</h4>
-              <p className="text-gray-600">Select a report type and period, then click "Generate Report" to view your order summary and analytics.</p>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Quick Actions for Report Generation */}
-      <div className="bg-white rounded-lg shadow-md p-4 mt-6">
-        <div className="flex justify-between items-center">
-          <h3 className="text-lg font-semibold">Quick Actions</h3>
-          <button
-            onClick={() => setShowReportSection(!showReportSection)}
-            className="flex items-center bg-purple-100 hover:bg-purple-200 text-purple-700 px-4 py-2 rounded-lg transition-colors"
-          >
-            <BarChart3 className="w-4 h-4 mr-2" />
-            {showReportSection ? 'Hide Reports' : 'Generate Reports'}
-          </button>
-        </div>
+          </>
+        ) : (
+          <div className="text-center py-12 text-gray-500">
+            <TrendingUp className="w-12 h-12 mx-auto mb-3 text-gray-300" />
+            <p>No order data available. Your reports will appear once you place orders.</p>
+          </div>
+        )}
       </div>
-
     </div>
   );
 };
+
+const MetricCard = ({ title, value, subtitle, icon, color, border, growth }) => (
+  <div className={`bg-gradient-to-br ${color} p-5 rounded-xl border-l-4 ${border} shadow-sm`}>
+    <div className="flex items-start">
+      <div className="p-2 bg-white rounded-lg shadow-sm">{icon}</div>
+      <div className="ml-4">
+        <p className="text-sm text-gray-600">{title}</p>
+        <p className="text-xl font-bold text-gray-900 mt-1">{value}</p>
+        {subtitle && (
+          <p className={`text-xs mt-1 ${
+            growth !== undefined 
+              ? (growth >= 0 ? 'text-green-600' : 'text-red-600')
+              : 'text-gray-500'
+          }`}>
+            {subtitle}
+          </p>
+        )}
+      </div>
+    </div>
+  </div>
+);
+
+const ChartCard = ({ title, children }) => (
+  <div className="bg-gray-50 p-5 rounded-xl">
+    <h3 className="font-semibold text-gray-800 mb-3">{title}</h3>
+    <div className="h-64">{children}</div>
+  </div>
+);
+
+const InsightItem = ({ label, value, highlight = 'text-gray-900' }) => (
+  <div className="flex justify-between border-b pb-2 border-gray-200">
+    <span className="text-gray-600">{label}:</span>
+    <span className={`font-medium ${highlight}`}>{value}</span>
+  </div>
+);
 
 export default Overview;
