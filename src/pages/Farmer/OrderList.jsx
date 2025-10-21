@@ -11,12 +11,8 @@ const OrderList = () => {
   const { user } = useAuth();
   const [editingOrder, setEditingOrder] = useState(null);
   const [ordersBeingEdited, setOrdersBeingEdited] = useState([]);
-
-  // Poll for order updates
-  useEffect(() => {
-    const pollInterval = setInterval(fetchOrders, 10000); // Poll every 10 seconds
-    return () => clearInterval(pollInterval);
-  }, []);
+  const [searchResults, setSearchResults] = useState([]);
+  const [isSearching, setIsSearching] = useState(false);
 
   // Status options for dropdown (removed 'Delivered' and 'Cancelled' - these are managed by drivers)
   const statusOptions = [
@@ -54,7 +50,10 @@ const OrderList = () => {
 
   useEffect(() => {
     if (searchTerm.trim() === '') {
-      setFilteredOrders(orders);
+      setIsSearching(false);
+      setSearchResults([]);
+      setFilteredOrders(orders); // Show current orders immediately
+      fetchOrders(); // Then fetch fresh orders
       return;
     }
 
@@ -83,7 +82,9 @@ const OrderList = () => {
 
         if (localResults.length > 0) {
           console.log('Found results in local data:', localResults);
+          setSearchResults(localResults);
           setFilteredOrders(localResults);
+          setIsSearching(true);
           return;
         }
 
@@ -119,7 +120,9 @@ const OrderList = () => {
           });
 
           console.log('Filtered results:', farmerSearchResults);
+          setSearchResults(farmerSearchResults);
           setFilteredOrders(farmerSearchResults);
+          setIsSearching(true);
           
           if (farmerSearchResults.length === 0) {
             toast('No matching orders found. Try a different search term.', {
@@ -267,7 +270,7 @@ const OrderList = () => {
       }
 
       setOrders(ordersWithDefaults);
-      if (searchTerm.trim() === '') {
+      if (!isSearching) {
         setFilteredOrders(ordersWithDefaults);
       }
 
