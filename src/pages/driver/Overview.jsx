@@ -284,7 +284,7 @@ const DriverOverview = () => {
     const totalEarnings = completedDeliveries.length * deliveryFeePerOrder;
 
     // Calculate total distance (estimated based on districts)
-    const totalDistanceEstimate = periodDeliveries.length * 25; // Assume 25km average per delivery
+    const totalDistanceEstimate = completedDeliveries.length * 25; // Assume 25km average per delivery
 
     // Calculate fuel consumption estimate (8km per liter average)
     const fuelConsumptionEstimate = totalDistanceEstimate / 8;

@@ -267,7 +267,9 @@ const OrderList = () => {
       }
 
       setOrders(ordersWithDefaults);
-      setFilteredOrders(ordersWithDefaults);
+      if (searchTerm.trim() === '') {
+        setFilteredOrders(ordersWithDefaults);
+      }
 
       // Show single toast message based on results
       if (ordersWithDefaults.length === 0) {
