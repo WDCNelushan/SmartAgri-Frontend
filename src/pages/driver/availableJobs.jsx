@@ -233,7 +233,7 @@ export default function AvailableJobs() {
             });
             
             // Fetch farmer details for all unique farmer IDs
-            Promise.all(
+            await Promise.all(
                 Array.from(farmerIds).map(farmerId => fetchFarmerDetails(farmerId))
             );
         } catch (error) {
