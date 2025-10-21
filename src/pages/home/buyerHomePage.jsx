@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, Routes, Route } from 'react-router-dom';
 import { Package, ShoppingCart, Users, Home, Star } from 'lucide-react';
 import OverView from '../buyer/Overview';
+import MyOrders from '../buyer/MyOrders';
 import BuyerNotifications from '../buyer/Notifications';
 import { useAuth } from '../../context/AuthContext';
 import ProfilePicture from '../../components/ProfilePicture';
@@ -55,7 +56,7 @@ export default function BuyerHomePage() {
                     <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
                     </Link>
 
-                    <Link to="/Buyer/OrderHistory" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+                    <Link to="/Buyer/MyOrders" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
                     <span className="font-medium">My Orders</span>
                     <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
                     </Link>
@@ -80,7 +81,7 @@ export default function BuyerHomePage() {
             {isAuthenticated && (
                 <Routes>
                 <Route path="/OverView" element={<OverView />} />
-                <Route path="/OrderHistory" element={<OrderHistory />} />
+                <Route path="/MyOrders" element={<MyOrders />} />
                 <Route path="/Notifications" element={<BuyerNotifications />} />
                 <Route path="/AvailableFarmers" element={<AvailableFarmers />} />
                 <Route path="/AvailableDrivers" element={<AvailableDrivers />} />

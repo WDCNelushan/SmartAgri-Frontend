@@ -44,22 +44,33 @@ const Overview = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   
-  const [reportType, setReportType] = useState('monthly');
-  const [reportDate, setReportDate] = useState(new Date());
+  // Report generation states
+  const [reportType, setReportType] = useState('monthly'); // 'monthly' or 'yearly'
+  const [reportDate, setReportDate] = useState(() => {
+    const now = new Date();
+    // Initialize with current month (October 2025 in this case)
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
   const [reportData, setReportData] = useState(null);
   const [reportLoading, setReportLoading] = useState(false);
-  const [showReportSection] = useState(true);
-
+  
   const { user } = useAuth();
 
   useEffect(() => {
+    console.log('Analytics component mounted');
+    console.log('Initial reportDate:', reportDate);
+    console.log('Report type:', reportType);
+    console.log('Formatted date for input:', reportType === 'monthly' 
+      ? `${reportDate.getFullYear()}-${String(reportDate.getMonth() + 1).padStart(2, '0')}`
+      : reportDate.getFullYear()
+    );
     fetchOrders();
   }, []);
 
   // Auto-generate report when orders are loaded
   useEffect(() => {
     if (orders.length > 0 && !reportData) {
-      console.log('Auto-generating buyer report with orders:', orders.length);
+      console.log('Auto-generating initial report with orders:', orders.length);
       generateReport(reportType, reportDate);
     }
   }, [orders]);
@@ -67,10 +78,12 @@ const Overview = () => {
   const fetchOrders = async () => {
     try {
       const token = localStorage.getItem('token');
-      const userEmail = user?.email;
 
-      if (!token || !userEmail) {
-        toast('Please log in to view your dashboard', { icon: '⚠️' });
+      if (!token) {
+        toast('Please login again to view analytics', {
+          icon: '⚠️',
+          duration: 4000
+        });
         return;
       }
 
@@ -81,28 +94,43 @@ const Overview = () => {
         }
       );
 
-      const allOrders = Array.isArray(response.data)
-        ? response.data
-        : response.data.orderList || response.data.orders || [];
+      // Get all orders from the response
+      const allOrders = Array.isArray(response.data) ? response.data :
+                       response.data.orderList ? response.data.orderList :
+                       response.data.orders ? response.data.orders : [];
 
-      const buyerOrders = allOrders.filter(order =>
-        order.email?.toLowerCase() === userEmail?.toLowerCase()
-      );
+      // Get the current user's email
+      const userEmail = user?.email;
 
+      // Filter orders for the current buyer by email
+      const buyerOrders = allOrders.filter(order => {
+        return order.email?.toLowerCase() === userEmail?.toLowerCase();
+      });
+
+      // Process orders with default values
       const processedOrders = buyerOrders.map(order => ({
         ...order,
         status: (order.status && order.status.trim()) || 'Pending',
+        updatedAt: order.updatedAt || order.date || new Date().toISOString(),
         createdAt: order.date || new Date().toISOString()
       }));
 
       setOrders(processedOrders);
 
-      if (processedOrders.length > 0) {
-        generateReport(reportType, reportDate);
+      if (processedOrders.length === 0) {
+        toast('No orders found for analytics', {
+          icon: 'ℹ️',
+          duration: 3000
+        });
+      } else {
+        console.log(`Loaded ${processedOrders.length} orders for analytics`);
       }
     } catch (error) {
-      console.error('Error fetching orders:', error);
-      toast('Failed to load dashboard data', { icon: '❌' });
+      console.error('Error fetching orders for analytics:', error);
+      toast('Failed to fetch order data for analytics', {
+        icon: '❌',
+        duration: 4000
+      });
     } finally {
       setLoading(false);
     }
@@ -113,20 +141,6 @@ const Overview = () => {
     setReportLoading(true);
     try {
       console.log('Generating report with:', { type, date, ordersCount: orders.length });
-      
-      // Debug: Show structure of first order
-      if (orders.length > 0) {
-        console.log('Sample order structure:', {
-          firstOrder: orders[0],
-          keys: Object.keys(orders[0]),
-          totalPriceField: orders[0].totalPrice,
-          priceRelatedFields: Object.keys(orders[0]).filter(key => 
-            key.toLowerCase().includes('price') || 
-            key.toLowerCase().includes('amount') || 
-            key.toLowerCase().includes('total')
-          )
-        });
-      }
       
       const data = calculateReportData(type, date);
       console.log('Generated report data:', data);
@@ -152,45 +166,11 @@ const Overview = () => {
       endDate.setMonth(11, 31);
     }
 
-    console.log('Date range for report:', { 
-      startDate: startDate.toLocaleDateString(), 
-      endDate: endDate.toLocaleDateString(),
-      type 
-    });
-
     // Filter orders within date range
     const periodOrders = orders.filter(order => {
       const orderDate = new Date(order.date || order.createdAt);
-      const isInRange = orderDate >= startDate && orderDate <= endDate;
-      
-      if (order.orderId) { // Log first few orders for debugging
-        console.log(`Order ${order.orderId}:`, {
-          orderDate: orderDate.toLocaleDateString(),
-          isInRange,
-          orderDateObj: orderDate,
-          startDateObj: startDate,
-          endDateObj: endDate
-        });
-      }
-      
-      return isInRange;
+      return orderDate >= startDate && orderDate <= endDate;
     });
-
-    console.log('Filtered orders for period:', { 
-      totalOrders: orders.length, 
-      periodOrders: periodOrders.length,
-      periodOrderIds: periodOrders.map(o => o.orderId)
-    });
-    
-    // Debug first few orders to check price fields
-    console.log('Sample orders with price fields:', periodOrders.slice(0, 3).map(order => ({
-      orderId: order.orderId,
-      totalPrice: order.totalPrice,
-      total_price: order.total_price,
-      amount: order.amount,
-      price: order.price,
-      allFields: Object.keys(order)
-    })));
 
     // Calculate period-specific metrics
     const completedOrders = periodOrders.filter(order => 
@@ -200,40 +180,31 @@ const Overview = () => {
     const totalSpent = periodOrders.reduce((total, order) => {
       // First try to use pre-calculated total price
       if (order.totalPrice) {
-        const parsedPrice = typeof order.totalPrice === 'string' ? parseFloat(order.totalPrice) : (typeof order.totalPrice === 'number' ? order.totalPrice : 0);
-        console.log(`Order ${order.orderId} using pre-calculated price:`, { originalPrice: order.totalPrice, parsedPrice });
-        return total + parsedPrice;
+        const price = typeof order.totalPrice === 'string' ? 
+          parseFloat(order.totalPrice) : order.totalPrice;
+        return total + (isNaN(price) ? 0 : price);
       }
       
       // If no pre-calculated total, calculate from ordered items
       const items = order.orderedItems || [];
       if (items.length > 0) {
-        const orderTotal = items.reduce((itemTotal, item) => {
-          const price = 
-            item.cropDetails?.price ||
-            item.crop?.price ||
-            item.price ||
-            0;
-          const quantity = 
-            item.quantity ||
-            item.orderQuantity ||
-            item.amount ||
-            0;
-          const itemPrice = price * quantity;
-          console.log(`Order ${order.orderId} item calculation:`, { price, quantity, itemPrice });
-          return itemTotal + itemPrice;
+        const itemsTotal = items.reduce((itemTotal, item) => {
+          const price = item.cropDetails?.price || item.crop?.price || item.price || 0;
+          const quantity = item.quantity || item.orderQuantity || item.amount || 0;
+          const parsedPrice = typeof price === 'string' ? parseFloat(price) : price;
+          const parsedQuantity = typeof quantity === 'string' ? parseFloat(quantity) : quantity;
+          return itemTotal + (parsedPrice * parsedQuantity);
         }, 0);
-        console.log(`Order ${order.orderId} total from items:`, orderTotal);
-        return total + orderTotal;
+        return total + itemsTotal;
       }
       
-      console.log(`Order ${order.orderId} no price data found`);
       return total;
     }, 0);
 
     const totalItemsOrdered = periodOrders.reduce((total, order) => {
       return total + (order.orderedItems || []).reduce((itemTotal, item) => {
-        return itemTotal + (item.quantity || item.orderQuantity || 0);
+        const quantity = item.quantity || item.orderQuantity || item.amount || 0;
+        return itemTotal + (typeof quantity === 'string' ? parseFloat(quantity) : quantity);
       }, 0);
     }, 0);
 
@@ -293,18 +264,15 @@ const Overview = () => {
   const generatePeriodBreakdown = (type, startDate, endDate, orders) => {
     const breakdown = [];
     
-    console.log('Generating breakdown for:', { type, startDate, endDate, ordersCount: orders.length });
-    
     if (type === 'monthly') {
       // For monthly: group by individual days within the month
       const current = new Date(startDate);
       const monthEnd = new Date(endDate);
       
-      // Group by days in the month
       while (current <= monthEnd) {
         const dayStart = new Date(current);
         const dayEnd = new Date(current);
-        dayEnd.setHours(23, 59, 59, 999); // End of the day
+        dayEnd.setHours(23, 59, 59, 999);
 
         const dayOrders = orders.filter(order => {
           const orderDate = new Date(order.date || order.createdAt);
@@ -312,89 +280,51 @@ const Overview = () => {
         });
 
         const daySpent = dayOrders.reduce((total, order) => {
-          // First try to use pre-calculated total price
           if (order.totalPrice) {
-            const parsedPrice = typeof order.totalPrice === 'string' ? parseFloat(order.totalPrice) : (typeof order.totalPrice === 'number' ? order.totalPrice : 0);
-            console.log(`Day ${dayStart.getDate()} - Order ${order.orderId} using pre-calculated:`, { price: order.totalPrice, parsedPrice });
-            return total + parsedPrice;
+            const price = typeof order.totalPrice === 'string' ? 
+              parseFloat(order.totalPrice) : order.totalPrice;
+            return total + (isNaN(price) ? 0 : price);
           }
           
-          // If no pre-calculated total, calculate from ordered items
           const items = order.orderedItems || [];
           if (items.length > 0) {
-            const orderTotal = items.reduce((itemTotal, item) => {
-              const price = 
-                item.cropDetails?.price ||
-                item.crop?.price ||
-                item.price ||
-                0;
-              const quantity = 
-                item.quantity ||
-                item.orderQuantity ||
-                item.amount ||
-                0;
-              const itemPrice = price * quantity;
-              console.log(`Day ${dayStart.getDate()} - Order ${order.orderId} item:`, { price, quantity, itemPrice });
-              return itemTotal + itemPrice;
+            const itemsTotal = items.reduce((itemTotal, item) => {
+              const price = item.cropDetails?.price || item.crop?.price || item.price || 0;
+              const quantity = item.quantity || item.orderQuantity || item.amount || 0;
+              const parsedPrice = typeof price === 'string' ? parseFloat(price) : price;
+              const parsedQuantity = typeof quantity === 'string' ? parseFloat(quantity) : quantity;
+              return itemTotal + (parsedPrice * parsedQuantity);
             }, 0);
-            console.log(`Day ${dayStart.getDate()} - Order ${order.orderId} total from items:`, orderTotal);
-            return total + orderTotal;
+            return total + itemsTotal;
           }
           
-          console.log(`Day ${dayStart.getDate()} - Order ${order.orderId} no price data found`);
           return total;
         }, 0);
 
         breakdown.push({
           date: dayStart.toLocaleDateString(),
-          label: dayStart.getDate().toString(), // Just show day number (1, 2, 3, etc.)
+          label: dayStart.getDate().toString(),
           orders: dayOrders.length,
           spending: daySpent
         });
 
-        current.setDate(current.getDate() + 1); // Move to next day
+        current.setDate(current.getDate() + 1);
       }
     } else {
       // For yearly: group by months
-      const current = new Date(startDate.getFullYear(), 0, 1); // Start of year
-      const yearEnd = new Date(startDate.getFullYear(), 11, 31); // End of year
-      
       for (let month = 0; month < 12; month++) {
         const monthStart = new Date(startDate.getFullYear(), month, 1);
         const monthEnd = new Date(startDate.getFullYear(), month + 1, 0);
-
+        
         const monthOrders = orders.filter(order => {
           const orderDate = new Date(order.date || order.createdAt);
           return orderDate >= monthStart && orderDate <= monthEnd;
         });
 
         const monthSpent = monthOrders.reduce((total, order) => {
-          // First try to use pre-calculated total price
-          if (order.totalPrice) {
-            const parsedPrice = typeof order.totalPrice === 'string' ? parseFloat(order.totalPrice) : (typeof order.totalPrice === 'number' ? order.totalPrice : 0);
-            return total + parsedPrice;
-          }
-          
-          // If no pre-calculated total, calculate from ordered items
-          const items = order.orderedItems || [];
-          if (items.length > 0) {
-            const orderTotal = items.reduce((itemTotal, item) => {
-              const price = 
-                item.cropDetails?.price ||
-                item.crop?.price ||
-                item.price ||
-                0;
-              const quantity = 
-                item.quantity ||
-                item.orderQuantity ||
-                item.amount ||
-                0;
-              return itemTotal + (price * quantity);
-            }, 0);
-            return total + orderTotal;
-          }
-          
-          return total;
+          const price = order.totalPrice || order.total_price || order.amount || order.price || 0;
+          const parsedPrice = typeof price === 'string' ? parseFloat(price) : price;
+          return total + parsedPrice;
         }, 0);
 
         breakdown.push({
@@ -406,7 +336,6 @@ const Overview = () => {
       }
     }
     
-    console.log('Generated breakdown:', breakdown);
     return breakdown;
   };
 
@@ -416,7 +345,7 @@ const Overview = () => {
     orders.forEach(order => {
       (order.orderedItems || []).forEach(item => {
         const cropName = item.cropDetails?.name || item.crop?.name || item.name || 'Unknown';
-        const quantity = item.quantity || item.orderQuantity || 0;
+        const quantity = item.quantity || item.orderQuantity || item.amount || 0;
         cropCounts[cropName] = (cropCounts[cropName] || 0) + quantity;
       });
     });
@@ -424,8 +353,6 @@ const Overview = () => {
     const mostOrdered = Object.entries(cropCounts).sort((a, b) => b[1] - a[1])[0];
     return mostOrdered ? { name: mostOrdered[0], quantity: mostOrdered[1] } : { name: 'None', quantity: 0 };
   };
-
-
 
   const getTopDeliveryLocation = (orders) => {
     const locationCounts = {};
@@ -446,84 +373,32 @@ const Overview = () => {
       return;
     }
 
-    // Validate required data
-    if (!reportData.breakdown || !Array.isArray(reportData.breakdown)) {
-      toast.error('Report data is incomplete. Please regenerate the report.');
-      return;
-    }
-
     try {
       const pdf = new jsPDF();
       const buyerName = user?.name || user?.fullName || 'Buyer';
       
-      // Footer function to add on each page
-      const addFooter = (pageNumber, totalPages) => {
-        const pageHeight = pdf.internal.pageSize.height;
-        
-        // Footer background
-        pdf.setFillColor(248, 250, 252); // Light gray background
-        pdf.rect(0, pageHeight - 20, 210, 20, 'F');
-        
-        // Footer border line
-        pdf.setDrawColor(226, 232, 240);
-        pdf.setLineWidth(0.5);
-        pdf.line(15, pageHeight - 20, 195, pageHeight - 20);
-        
-        // Footer content
-        pdf.setTextColor(100, 116, 139);
-        pdf.setFontSize(8);
-        pdf.setFont(undefined, 'normal');
-        
-        // Left side - Company info
-        pdf.text('SmartAgri Platform | Buyer Order Report', 20, pageHeight - 10);
-        
-        // Center - Generation date
-        const currentDate = new Date();
-        const dateStr = currentDate.toLocaleDateString('en-US', {
-          year: 'numeric',
-          month: 'short',
-          day: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit'
-        });
-        pdf.text(`Generated: ${dateStr}`, 75, pageHeight - 10);
-        
-        // Right side - Page numbers
-        pdf.setFont(undefined, 'bold');
-        pdf.text(`Page ${pageNumber} of ${totalPages}`, 170, pageHeight - 10);
-        
-        // Reset text color
-        pdf.setTextColor(0, 0, 0);
-      };
-      
-      // Page 1: Header with colored background
-      // Header background (green gradient effect)
-      pdf.setFillColor(34, 197, 94); // Green color
+      // Header
+      pdf.setFillColor(34, 197, 94);
       pdf.rect(0, 0, 210, 40, 'F');
       
-      // Company logo area (white background)
       pdf.setFillColor(255, 255, 255);
       pdf.rect(15, 10, 180, 20, 'F');
       
-      // Title
-      pdf.setTextColor(34, 197, 94); // Green text
+      pdf.setTextColor(34, 197, 94);
       pdf.setFontSize(22);
       pdf.setFont(undefined, 'bold');
-      pdf.text('SmartAgri Order Summary Report', 105, 22, { align: 'center' });
+      pdf.text('SmartAgri Analytics Report', 105, 22, { align: 'center' });
       
-      // Reset text color for body
+      // Reset text color
       pdf.setTextColor(0, 0, 0);
       pdf.setFont(undefined, 'normal');
       
-      // Buyer Info Section with light background
-      pdf.setFillColor(248, 250, 252); // Light gray background
+      // Buyer Info
+      pdf.setFillColor(248, 250, 252);
       pdf.rect(15, 45, 180, 35, 'F');
-      pdf.setDrawColor(203, 213, 225); // Border color
-      pdf.rect(15, 45, 180, 35, 'S');
       
       pdf.setFontSize(12);
       pdf.setFont(undefined, 'bold');
-      pdf.setTextColor(30, 41, 59); // Dark gray
       pdf.text('BUYER INFORMATION', 20, 55);
       
       pdf.setFont(undefined, 'normal');
@@ -533,486 +408,257 @@ const Overview = () => {
       pdf.text(`Report Period: ${reportData.startDate} to ${reportData.endDate}`, 110, 65);
       pdf.text(`Generated: ${new Date().toLocaleDateString()}`, 110, 72);
       
-      // Summary Metrics Section
-      pdf.setFillColor(239, 68, 68); // Red background for header
+      // Summary Metrics
+      pdf.setFillColor(239, 68, 68);
       pdf.rect(15, 90, 180, 8, 'F');
-      pdf.setTextColor(255, 255, 255); // White text
+      pdf.setTextColor(255, 255, 255);
       pdf.setFontSize(12);
       pdf.setFont(undefined, 'bold');
-      pdf.text('ORDER SUMMARY', 20, 96);
+      pdf.text('ANALYTICS SUMMARY', 20, 96);
       
-      // Metrics with alternating row colors
-      const metrics = [
-        [`Total Orders: ${reportData.totalOrders}`, `Delivered Orders: ${reportData.completedOrders}`],
-        [`Order Success Rate: ${reportData.summary.orderCompletionRate}%`, `Total Amount Spent: Rs. ${reportData.totalSpent.toFixed(2)}`],
-        [`Average Order Value: Rs. ${reportData.summary.averageOrderValue}`, `Total Items Ordered: ${reportData.totalItemsOrdered} kg`]
-      ];
-      
-      let metricsYPos = 105;
-      metrics.forEach((row, index) => {
-        // Alternating row background
-        if (index % 2 === 0) {
-          pdf.setFillColor(249, 250, 251); // Very light gray
-          pdf.rect(15, metricsYPos - 5, 180, 12, 'F');
-        }
-        
-        pdf.setTextColor(31, 41, 55); // Dark text
-        pdf.setFont(undefined, 'normal');
-        pdf.setFontSize(10);
-        pdf.text(row[0], 20, metricsYPos);
-        pdf.text(row[1], 110, metricsYPos);
-        metricsYPos += 12;
-      });
-      
-      // Performance Insights Section
-      pdf.setFillColor(147, 51, 234); // Purple background
-      pdf.rect(15, 145, 180, 8, 'F');
-      pdf.setTextColor(255, 255, 255); // White text
-      pdf.setFontSize(12);
-      pdf.setFont(undefined, 'bold');
-      pdf.text('INSIGHTS & PREFERENCES', 20, 151);
-      
-      // Insights with colored indicators
-      pdf.setTextColor(31, 41, 55);
+      pdf.setTextColor(0, 0, 0);
       pdf.setFont(undefined, 'normal');
       pdf.setFontSize(10);
       
-      // Growth indicator with color
+      let yPos = 110;
+      pdf.text(`Total Orders: ${reportData.totalOrders}`, 20, yPos);
+      pdf.text(`Completed Orders: ${reportData.completedOrders}`, 110, yPos);
+      
+      yPos += 10;
+      pdf.text(`Total Spent: Rs. ${reportData.totalSpent.toFixed(2)}`, 20, yPos);
+      pdf.text(`Average Order: Rs. ${reportData.summary.averageOrderValue}`, 110, yPos);
+      
+      yPos += 10;
+      pdf.text(`Success Rate: ${reportData.summary.orderCompletionRate}%`, 20, yPos);
+      pdf.text(`Growth: ${reportData.spendingGrowth}%`, 110, yPos);
+      
+      yPos += 10;
+      pdf.text(`Most Ordered: ${reportData.summary.mostOrderedCrop.name}`, 20, yPos);
+      pdf.text(`Items: ${reportData.totalItemsOrdered} kg`, 110, yPos);
+
+      // Visual Analytics Section
+      yPos += 20;
+      pdf.setFillColor(59, 130, 246);
+      pdf.rect(15, yPos, 180, 8, 'F');
+      pdf.setTextColor(255, 255, 255);
+      pdf.setFontSize(12);
+      pdf.setFont(undefined, 'bold');
+      pdf.text('VISUAL ANALYTICS', 20, yPos + 6);
+      
+      pdf.setTextColor(0, 0, 0);
+      pdf.setFont(undefined, 'normal');
+      pdf.setFontSize(10);
+      yPos += 20;
+
+      // Order Completion Rate Visual Bar
+      pdf.text('Order Completion Rate:', 20, yPos);
+      const completionRate = parseFloat(reportData.summary.orderCompletionRate);
+      const barWidth = 120;
+      const completedWidth = (completionRate / 100) * barWidth;
+      
+      // Background bar (gray)
+      pdf.setFillColor(220, 220, 220);
+      pdf.rect(20, yPos + 5, barWidth, 8, 'F');
+      
+      // Completed bar (green)
+      pdf.setFillColor(34, 197, 94);
+      pdf.rect(20, yPos + 5, completedWidth, 8, 'F');
+      
+      // Percentage text
+      pdf.setTextColor(0, 0, 0);
+      pdf.text(`${completionRate}%`, 150, yPos + 11);
+      
+      yPos += 25;
+
+      // Spending Growth Visual Indicator
+      pdf.text('Spending Growth:', 20, yPos);
       const growthValue = parseFloat(reportData.spendingGrowth);
-      const growthColor = growthValue >= 0 ? [34, 197, 94] : [239, 68, 68]; // Green for positive, red for negative
+      const growthColor = growthValue >= 0 ? [34, 197, 94] : [239, 68, 68];
+      const growthSymbol = growthValue >= 0 ? '↗' : '↘';
+      
       pdf.setTextColor(...growthColor);
-      pdf.setFont(undefined, 'bold');
-      pdf.text(`Spending Growth: ${reportData.spendingGrowth}%`, 20, 165);
-      
-      pdf.setTextColor(31, 41, 55);
-      pdf.setFont(undefined, 'normal');
-      pdf.text(`Most Ordered Crop: ${reportData.summary.mostOrderedCrop.name} (${reportData.summary.mostOrderedCrop.quantity} kg)`, 20, 175);
-      pdf.text(`Primary Delivery Location: ${reportData.summary.topDeliveryLocation}`, 20, 185);
-      
-      // Add new page for charts with header
-      pdf.addPage();
-      
-      // Page 2 header
-      pdf.setFillColor(34, 197, 94); // Green header
-      pdf.rect(0, 0, 210, 25, 'F');
-      pdf.setTextColor(255, 255, 255);
-      pdf.setFontSize(16);
-      pdf.setFont(undefined, 'bold');
-      pdf.text('VISUAL ANALYTICS', 105, 16, { align: 'center' });
-      
-      // Create charts as canvas elements and convert to images
-      const createChartCanvas = (chartConfig, width = 400, height = 200) => {
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        
-        // Enhanced spending trend chart with professional styling
-        if (chartConfig.type === 'spending') {
-          const data = reportData.breakdown;
-          const maxSpending = Math.max(...data.map(d => d.spending));
-          const minSpending = Math.min(...data.map(d => d.spending));
-          const margin = { top: 30, right: 30, bottom: 50, left: 60 };
-          const chartWidth = width - margin.left - margin.right;
-          const chartHeight = height - margin.top - margin.bottom;
-          const barWidth = Math.max(chartWidth / data.length - 8, 15);
-          const barSpacing = (chartWidth - (barWidth * data.length)) / (data.length - 1);
-          
-          // Background with subtle gradient
-          const bgGradient = ctx.createLinearGradient(0, 0, 0, height);
-          bgGradient.addColorStop(0, '#F8FAFC');
-          bgGradient.addColorStop(1, '#F1F5F9');
-          ctx.fillStyle = bgGradient;
-          ctx.fillRect(0, 0, width, height);
-          
-          // Chart area background
-          ctx.fillStyle = '#FFFFFF';
-          ctx.fillRect(margin.left - 5, margin.top - 5, chartWidth + 10, chartHeight + 10);
-          ctx.strokeStyle = '#E2E8F0';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(margin.left - 5, margin.top - 5, chartWidth + 10, chartHeight + 10);
-          
-          // Grid lines
-          const gridLines = 5;
-          for (let i = 0; i <= gridLines; i++) {
-            const y = margin.top + (chartHeight / gridLines) * i;
-            ctx.strokeStyle = '#F1F5F9';
-            ctx.lineWidth = 0.5;
-            ctx.beginPath();
-            ctx.moveTo(margin.left, y);
-            ctx.lineTo(margin.left + chartWidth, y);
-            ctx.stroke();
-            
-            // Y-axis labels
-            const value = maxSpending - (maxSpending / gridLines) * i;
-            ctx.fillStyle = '#64748B';
-            ctx.font = '10px Arial';
-            ctx.textAlign = 'right';
-            ctx.fillText(`Rs.${value.toFixed(0)}`, margin.left - 8, y + 4);
-          }
-          
-          // Create enhanced gradient for bars
-          const barGradient = ctx.createLinearGradient(0, margin.top, 0, margin.top + chartHeight);
-          barGradient.addColorStop(0, '#3B82F6'); // Blue top
-          barGradient.addColorStop(0.3, '#1D4ED8'); // Darker blue
-          barGradient.addColorStop(0.7, '#1E40AF'); // Even darker
-          barGradient.addColorStop(1, '#1E3A8A'); // Darkest blue bottom
-          
-          // Draw bars with enhanced styling
-          data.forEach((item, index) => {
-            const barHeight = maxSpending > 0 ? (item.spending / maxSpending) * chartHeight : 0;
-            const x = margin.left + (index * (barWidth + barSpacing));
-            const y = margin.top + chartHeight - barHeight;
-            
-            // Bar shadow
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
-            ctx.fillRect(x + 2, y + 2, barWidth, barHeight);
-            
-            // Main bar with gradient
-            ctx.fillStyle = barGradient;
-            ctx.fillRect(x, y, barWidth, barHeight);
-            
-            // Bar border with subtle highlight
-            ctx.strokeStyle = '#2563EB';
-            ctx.lineWidth = 1.5;
-            ctx.strokeRect(x, y, barWidth, barHeight);
-            
-            // Top highlight
-            if (barHeight > 5) {
-              ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
-              ctx.fillRect(x + 1, y + 1, barWidth - 2, 3);
-            }
-            
-            // Value labels with background
-            if (item.spending > 0) {
-              const valueText = `Rs.${item.spending.toFixed(0)}`;
-              ctx.font = 'bold 9px Arial';
-              ctx.textAlign = 'center';
-              const textWidth = ctx.measureText(valueText).width;
-              
-              // Value label background
-              ctx.fillStyle = 'rgba(37, 99, 235, 0.9)';
-              ctx.fillRect(x + barWidth/2 - textWidth/2 - 3, y - 18, textWidth + 6, 14);
-              ctx.strokeStyle = '#1D4ED8';
-              ctx.lineWidth = 1;
-              ctx.strokeRect(x + barWidth/2 - textWidth/2 - 3, y - 18, textWidth + 6, 14);
-              
-              // Value text
-              ctx.fillStyle = '#FFFFFF';
-              ctx.fillText(valueText, x + barWidth/2, y - 8);
-            }
-            
-            // Period labels with styling
-            ctx.fillStyle = '#374151';
-            ctx.font = 'bold 10px Arial';
-            ctx.textAlign = 'center';
-            ctx.fillText(item.label, x + barWidth/2, height - 15);
-            
-            // Order count as secondary info
-            ctx.fillStyle = '#6B7280';
-            ctx.font = '8px Arial';
-            ctx.fillText(`${item.orders} orders`, x + barWidth/2, height - 5);
-          });
-          
-          // Chart title
-          ctx.fillStyle = '#1F2937';
-          ctx.font = 'bold 14px Arial';
-          ctx.textAlign = 'center';
-          ctx.fillText('💰 Spending Trend Analysis', width/2, 20);
-          
-          // Y-axis title
-          ctx.save();
-          ctx.translate(15, height/2);
-          ctx.rotate(-Math.PI/2);
-          ctx.fillStyle = '#4B5563';
-          ctx.font = 'bold 11px Arial';
-          ctx.textAlign = 'center';
-          ctx.fillText('Amount Spent (Rs.)', 0, 0);
-          ctx.restore();
-          
-          // X-axis title
-          ctx.fillStyle = '#4B5563';
-          ctx.font = 'bold 11px Arial';
-          ctx.textAlign = 'center';
-          ctx.fillText(reportType === 'monthly' ? 'Days of Month' : 'Months of Year', width/2, height - 25);
-          
-          // Reset text alignment
-          ctx.textAlign = 'left';
-          
-          return canvas.toDataURL('image/png');
-        }
-        
-        // Enhanced pie chart for order status
-        if (chartConfig.type === 'status') {
-          const centerX = width / 2;
-          const centerY = height / 2;
-          const radius = Math.min(width, height) / 3;
-          
-          const completed = reportData.completedOrders;
-          const pending = reportData.totalOrders - completed;
-          const total = reportData.totalOrders;
-          
-          if (total > 0) {
-            const completedAngle = (completed / total) * 2 * Math.PI;
-            
-            // Shadow effect
-            ctx.shadowColor = 'rgba(0, 0, 0, 0.2)';
-            ctx.shadowBlur = 4;
-            ctx.shadowOffsetX = 2;
-            ctx.shadowOffsetY = 2;
-            
-            // Completed orders (green gradient)
-            const completedGradient = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, radius);
-            completedGradient.addColorStop(0, '#34D399'); // Light green center
-            completedGradient.addColorStop(1, '#059669'); // Dark green edge
-            
-            ctx.beginPath();
-            ctx.moveTo(centerX, centerY);
-            ctx.arc(centerX, centerY, radius, 0, completedAngle);
-            ctx.closePath();
-            ctx.fillStyle = completedGradient;
-            ctx.fill();
-            
-            // Pending orders (orange gradient)
-            const pendingGradient = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, radius);
-            pendingGradient.addColorStop(0, '#FBBF24'); // Light orange center
-            pendingGradient.addColorStop(1, '#D97706'); // Dark orange edge
-            
-            ctx.beginPath();
-            ctx.moveTo(centerX, centerY);
-            ctx.arc(centerX, centerY, radius, completedAngle, 2 * Math.PI);
-            ctx.closePath();
-            ctx.fillStyle = pendingGradient;
-            ctx.fill();
-            
-            // Remove shadow for text
-            ctx.shadowColor = 'transparent';
-            
-            // Styled labels with background
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-            ctx.fillRect(8, height - 40, 120, 30);
-            ctx.strokeStyle = '#E5E7EB';
-            ctx.strokeRect(8, height - 40, 120, 30);
-            
-            // Label text
-            ctx.fillStyle = '#059669';
-            ctx.font = 'bold 11px Arial';
-            ctx.fillText(`✓ Delivered: ${completed}`, 12, height - 25);
-            ctx.fillStyle = '#D97706';
-            ctx.fillText(`⏳ Pending: ${pending}`, 12, height - 12);
-          }
-          
-          return canvas.toDataURL('image/png');
-        }
-        
-        return null;
-      };
-      
-      // Add spending trend chart with enhanced styling
-      pdf.setFillColor(37, 99, 235); // Enhanced blue background
-      pdf.rect(10, 35, 190, 12, 'F');
-      pdf.setFillColor(255, 255, 255); // White border
-      pdf.rect(10, 35, 190, 2, 'F');
-      pdf.rect(10, 45, 190, 2, 'F');
-      
-      pdf.setTextColor(255, 255, 255);
       pdf.setFontSize(14);
-      pdf.setFont(undefined, 'bold');
-      pdf.text('📈 SPENDING TREND ANALYSIS', 20, 43);
+      pdf.text(`${growthSymbol} ${reportData.spendingGrowth}%`, 80, yPos);
       
-      const spendingChartImage = createChartCanvas({ type: 'spending' }, 500, 250);
-      if (spendingChartImage) {
-        pdf.addImage(spendingChartImage, 'PNG', 15, 52, 180, 90);
+      pdf.setTextColor(0, 0, 0);
+      pdf.setFontSize(10);
+      yPos += 25;
+
+      // Simple Spending Trend Chart (ASCII-style)
+      if (reportData.breakdown && reportData.breakdown.length > 0) {
+        pdf.text('Spending Trend Chart:', 20, yPos);
+        yPos += 10;
+        
+        const maxSpending = Math.max(...reportData.breakdown.map(item => item.spending));
+        const chartHeight = 30;
+        const chartWidth = 150;
+        const barSpacing = chartWidth / reportData.breakdown.length;
+        
+        // Draw chart background
+        pdf.setDrawColor(200, 200, 200);
+        pdf.rect(20, yPos, chartWidth, chartHeight);
+        
+        // Draw bars
+        reportData.breakdown.forEach((item, index) => {
+          if (item.spending > 0) {
+            const barHeight = (item.spending / maxSpending) * chartHeight;
+            const barX = 20 + (index * barSpacing);
+            const barY = yPos + chartHeight - barHeight;
+            
+            pdf.setFillColor(34, 197, 94);
+            pdf.rect(barX + 1, barY, barSpacing - 2, barHeight, 'F');
+            
+            // Add label below bar
+            pdf.setFontSize(8);
+            pdf.text(item.label, barX + barSpacing/2, yPos + chartHeight + 8, { align: 'center' });
+          }
+        });
+        
+        // Chart title and scale
+        pdf.setFontSize(9);
+        pdf.text(`Max: Rs. ${maxSpending.toFixed(0)}`, 175, yPos + 5);
+        pdf.text(`Min: Rs. 0`, 175, yPos + chartHeight - 5);
+        
+        yPos += chartHeight + 20;
       }
-      
-      // Add order status chart with styled header
-      pdf.setFillColor(147, 51, 234); // Purple background
-      pdf.rect(15, 140, 180, 10, 'F');
+
+      // Key Performance Indicators (KPIs) Visual
+      pdf.setFillColor(147, 51, 234);
+      pdf.rect(15, yPos, 180, 8, 'F');
       pdf.setTextColor(255, 255, 255);
-      pdf.text('📊 ORDER COMPLETION STATUS', 20, 147);
-      
-      const statusChartImage = createChartCanvas({ type: 'status' });
-      if (statusChartImage) {
-        pdf.addImage(statusChartImage, 'PNG', 20, 150, 160, 80);
-      }
-      
-      // Add footer to first page (we'll update total pages later)
-      addFooter(1, 2);
-      
-      // Add detailed order breakdown table
-      pdf.addPage();
-      pdf.setFontSize(16);
-      pdf.text('Detailed Order Breakdown', 20, 30);
-      
-      // Table headers
-      pdf.setFontSize(10);
-      pdf.text('Period', 20, 50);
-      pdf.text('Orders', 60, 50);
-      pdf.text('Amount Spent', 100, 50);
-      pdf.text('Avg per Order', 150, 50);
-      
-      // Styled table headers
-      pdf.setFillColor(229, 231, 235); // Light gray background
-      pdf.rect(15, 45, 180, 10, 'F');
-      pdf.setDrawColor(156, 163, 175);
-      pdf.rect(15, 45, 180, 10, 'S');
-      
-      pdf.setTextColor(31, 41, 55);
+      pdf.setFontSize(12);
       pdf.setFont(undefined, 'bold');
-      pdf.setFontSize(10);
-      pdf.text('Period', 20, 52);
-      pdf.text('Orders', 60, 52);
-      pdf.text('Amount Spent', 100, 52);
-      pdf.text('Avg per Order', 150, 52);
+      pdf.text('KEY PERFORMANCE INDICATORS', 20, yPos + 6);
       
-      // Table data with alternating row colors
-      let tableYPos = 65;
-      reportData.breakdown.forEach((item, index) => {
-        if (tableYPos > 280) {
-          pdf.addPage();
-          tableYPos = 30;
-        }
+      pdf.setTextColor(0, 0, 0);
+      pdf.setFont(undefined, 'normal');
+      pdf.setFontSize(10);
+      yPos += 20;
+
+      // KPI Cards
+      const kpis = [
+        { label: 'Total Orders', value: reportData.totalOrders, color: [59, 130, 246] },
+        { label: 'Total Spent', value: `Rs. ${reportData.totalSpent.toFixed(0)}`, color: [34, 197, 94] },
+        { label: 'Items Ordered', value: `${reportData.totalItemsOrdered} kg`, color: [249, 115, 22] },
+        { label: 'Avg Order Value', value: `Rs. ${reportData.summary.averageOrderValue}`, color: [147, 51, 234] }
+      ];
+
+      kpis.forEach((kpi, index) => {
+        const cardX = 20 + (index % 2) * 85;
+        const cardY = yPos + Math.floor(index / 2) * 25;
         
-        // Alternating row background
-        if (index % 2 === 0) {
-          pdf.setFillColor(249, 250, 251);
-          pdf.rect(15, tableYPos - 5, 180, 12, 'F');
-        }
+        // KPI Card background
+        pdf.setFillColor(248, 250, 252);
+        pdf.rect(cardX, cardY, 80, 20, 'F');
         
-        pdf.setTextColor(31, 41, 55);
+        // KPI Color indicator
+        pdf.setFillColor(...kpi.color);
+        pdf.rect(cardX, cardY, 3, 20, 'F');
+        
+        // KPI Text
+        pdf.setFontSize(8);
+        pdf.setTextColor(100, 116, 139);
+        pdf.text(kpi.label, cardX + 8, cardY + 8);
+        
+        pdf.setFontSize(11);
+        pdf.setTextColor(0, 0, 0);
+        pdf.setFont(undefined, 'bold');
+        pdf.text(kpi.value.toString(), cardX + 8, cardY + 16);
+        pdf.setFont(undefined, 'normal');
+      });
+
+      yPos += 60;
+
+      // Recommendations Section
+      if (yPos < 250) {
+        pdf.setFillColor(16, 185, 129);
+        pdf.rect(15, yPos, 180, 8, 'F');
+        pdf.setTextColor(255, 255, 255);
+        pdf.setFontSize(12);
+        pdf.setFont(undefined, 'bold');
+        pdf.text('RECOMMENDATIONS', 20, yPos + 6);
+        
+        pdf.setTextColor(0, 0, 0);
         pdf.setFont(undefined, 'normal');
         pdf.setFontSize(9);
-        pdf.text(item.label, 20, tableYPos);
-        pdf.text(item.orders.toString(), 60, tableYPos);
-        pdf.text(`Rs. ${item.spending.toFixed(2)}`, 100, tableYPos);
-        pdf.text(item.orders > 0 ? `Rs. ${(item.spending / item.orders).toFixed(2)}` : 'Rs. 0.00', 150, tableYPos);
-        tableYPos += 12;
-      });
+        yPos += 15;
+
+        const recommendations = [];
+        
+        if (parseFloat(reportData.spendingGrowth) > 20) {
+          recommendations.push('• High spending growth detected. Consider bulk ordering for better prices.');
+        }
+        if (parseFloat(reportData.summary.orderCompletionRate) < 70) {
+          recommendations.push('• Low completion rate. Consider reviewing supplier reliability.');
+        }
+        if (parseFloat(reportData.summary.orderCompletionRate) >= 90) {
+          recommendations.push('• Excellent completion rate! Your suppliers are very reliable.');
+        }
+        recommendations.push('• Based on your patterns, consider seasonal planning to optimize costs.');
+        
+        recommendations.forEach((rec, index) => {
+          if (yPos < 270) {
+            pdf.text(rec, 20, yPos + (index * 8));
+          }
+        });
+      }
+
+      // Footer
+      const addFooter = () => {
+        const pageHeight = pdf.internal.pageSize.height;
+        const footerY = pageHeight - 25;
+        
+        // Footer background
+        pdf.setFillColor(248, 250, 252);
+        pdf.rect(0, footerY, 210, 25, 'F');
+        
+        // Footer line
+        pdf.setDrawColor(226, 232, 240);
+        pdf.setLineWidth(0.5);
+        pdf.line(15, footerY, 195, footerY);
+        
+        // Footer content
+        pdf.setTextColor(100, 116, 139);
+        pdf.setFontSize(8);
+        pdf.setFont(undefined, 'normal');
+        
+        // Left side - Company info
+        pdf.text('SmartAgri Platform | Buyer Analytics Dashboard', 20, footerY + 8);
+        pdf.text('Empowering Agricultural Commerce Through Data Analytics', 20, footerY + 15);
+        
+        // Center - Generation info
+        const currentDate = new Date();
+        const dateStr = currentDate.toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+        pdf.text(`Generated: ${dateStr}`, 105, footerY + 8, { align: 'center' });
+        pdf.text(`Report Type: ${reportData.period.charAt(0).toUpperCase() + reportData.period.slice(1)}`, 105, footerY + 15, { align: 'center' });
+        
+        // Right side - Contact info
+        pdf.text('support@smartagri.com', 170, footerY + 8);
+        pdf.setFont(undefined, 'bold');
+        pdf.text('Page 1 of 1', 170, footerY + 15);
+        
+        // Reset text color
+        pdf.setTextColor(0, 0, 0);
+        pdf.setFont(undefined, 'normal');
+      };
       
-      // Add footer to second page
-      addFooter(2, 2);
+      addFooter();
       
       // Save the PDF
-      const fileName = `SmartAgri-Buyer-Report-${reportData.period}-${new Date().toISOString().split('T')[0]}.pdf`;
+      const fileName = `SmartAgri-Analytics-${reportData.period}-${new Date().toISOString().split('T')[0]}.pdf`;
       pdf.save(fileName);
-      toast.success('PDF report generated successfully!');
+      toast.success('Enhanced analytics report with visuals downloaded successfully!');
       
     } catch (error) {
       console.error('Error generating PDF:', error);
-      toast.error('Failed to generate PDF. Trying simple version...');
-      exportSimplePDF();
+      toast.error('Failed to generate PDF report');
     }
-  };
-
-  // Simple fallback PDF generation
-  const exportSimplePDF = () => {
-    if (!reportData) {
-      toast.error('Please generate a report first');
-      return;
-    }
-
-    const pdf = new jsPDF();
-    const buyerName = user?.name || user?.fullName || 'Buyer';
-    
-    // Footer function for simple PDF
-    const addSimpleFooter = () => {
-      const pageHeight = pdf.internal.pageSize.height;
-      
-      // Footer background
-      pdf.setFillColor(248, 250, 252);
-      pdf.rect(0, pageHeight - 20, 210, 20, 'F');
-      
-      // Footer border line
-      pdf.setDrawColor(226, 232, 240);
-      pdf.setLineWidth(0.5);
-      pdf.line(15, pageHeight - 20, 195, pageHeight - 20);
-      
-      // Footer content
-      pdf.setTextColor(100, 116, 139);
-      pdf.setFontSize(8);
-      pdf.setFont(undefined, 'normal');
-      
-      // Left side - Company info
-      pdf.text('SmartAgri Platform | Simple Buyer Report', 20, pageHeight - 10);
-      
-      // Center - Generation date
-      const currentDate = new Date();
-      const dateStr = currentDate.toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      });
-      pdf.text(`Generated: ${dateStr}`, 90, pageHeight - 10);
-      
-      // Right side - Page number
-      pdf.setFont(undefined, 'bold');
-      pdf.text('Page 1 of 1', 170, pageHeight - 10);
-      
-      // Reset text color
-      pdf.setTextColor(0, 0, 0);
-    };
-    
-    // Colored header
-    pdf.setFillColor(34, 197, 94);
-    pdf.rect(0, 0, 210, 35, 'F');
-    pdf.setTextColor(255, 255, 255);
-    pdf.setFontSize(18);
-    pdf.setFont(undefined, 'bold');
-    pdf.text('SmartAgri Simple Report', 105, 22, { align: 'center' });
-    
-    // Info section
-    pdf.setTextColor(31, 41, 55);
-    pdf.setFontSize(11);
-    pdf.setFont(undefined, 'normal');
-    pdf.text(`Buyer: ${buyerName}`, 20, 50);
-    pdf.text(`Report Period: ${reportData.startDate} to ${reportData.endDate}`, 20, 60);
-    pdf.text(`Generated: ${new Date().toLocaleDateString()}`, 20, 70);
-    
-    // Summary section with colored header
-    pdf.setFillColor(239, 68, 68);
-    pdf.rect(15, 85, 180, 8, 'F');
-    pdf.setTextColor(255, 255, 255);
-    pdf.setFont(undefined, 'bold');
-    pdf.text('ORDER SUMMARY:', 20, 91);
-    
-    pdf.setTextColor(31, 41, 55);
-    pdf.setFont(undefined, 'normal');
-    pdf.setFontSize(10);
-    pdf.text(`Total Orders: ${reportData.totalOrders}`, 20, 105);
-    pdf.text(`Delivered Orders: ${reportData.completedOrders}`, 20, 115);
-    pdf.text(`Total Amount Spent: Rs. ${reportData.totalSpent.toFixed(2)}`, 20, 125);
-    pdf.text(`Average Order Value: Rs. ${reportData.summary.averageOrderValue}`, 20, 135);
-    pdf.text(`Items Ordered: ${reportData.totalItemsOrdered} kg`, 20, 145);
-    pdf.text(`Most Ordered Crop: ${reportData.summary.mostOrderedCrop.name}`, 20, 155);
-    
-    // Performance section with colored header
-    pdf.setFillColor(147, 51, 234);
-    pdf.rect(15, 165, 180, 8, 'F');
-    pdf.setTextColor(255, 255, 255);
-    pdf.setFont(undefined, 'bold');
-    pdf.text('PERFORMANCE:', 20, 171);
-    
-    pdf.setTextColor(31, 41, 55);
-    pdf.setFont(undefined, 'normal');
-    
-    // Growth with color indicator
-    const growthValue = parseFloat(reportData.spendingGrowth);
-    pdf.setTextColor(growthValue >= 0 ? 34 : 239, growthValue >= 0 ? 197 : 68, growthValue >= 0 ? 94 : 68);
-    pdf.text(`Spending Growth: ${reportData.spendingGrowth}%`, 20, 185);
-    
-    pdf.setTextColor(31, 41, 55);
-    pdf.text(`Order Completion Rate: ${reportData.summary.orderCompletionRate}%`, 20, 195);
-    pdf.text(`Primary Delivery Location: ${reportData.summary.topDeliveryLocation}`, 20, 205);
-    
-    // Add footer to simple PDF
-    addSimpleFooter();
-    
-    // Save simple PDF
-    const fileName = `SmartAgri-Simple-Buyer-Report-${reportData.period}-${new Date().toISOString().split('T')[0]}.pdf`;
-    pdf.save(fileName);
-    toast.success('Simple PDF report generated successfully!');
   };
 
   if (loading) {
@@ -1025,58 +671,67 @@ const Overview = () => {
 
   return (
     <div className="container mx-auto px-4 py-6">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-800">Welcome back, {user?.name || 'Buyer'}!</h1>
-        <p className="text-gray-600 mt-2">Your agricultural purchasing insights at a glance.</p>
+      {/* Header Section */}
+      <div className="bg-white rounded-lg shadow-lg p-6 mb-6">
+        <div className="text-center">
+          <h1 className="text-3xl font-bold text-gray-800 mb-2">Analytics Overview</h1>
+          <p className="text-gray-600">Track your ordering patterns, spending trends, and performance metrics</p>
+        </div>
       </div>
 
-      <div className="bg-white rounded-xl shadow-lg p-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
-          <h2 className="text-2xl font-semibold text-gray-800 flex items-center">
+      {/* Analytics Section - Always Visible */}
+      <div className="bg-white rounded-lg shadow-md p-6 mt-6">
+        <div className="flex justify-between items-center mb-6">
+          <h3 className="text-xl font-semibold flex items-center">
             <TrendingUp className="w-6 h-6 mr-2 text-purple-600" />
-            Your Order Insights
-          </h2>
+            Analytics Reports
+          </h3>
+        </div>
 
-          <div className="flex flex-wrap gap-3">
+        {/* Report Controls */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Report Type</label>
             <select
               value={reportType}
-              onChange={(e) => setReportType(e.target.value)}
-              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
+              onChange={(e) => {
+                setReportType(e.target.value);
+                generateReport(e.target.value, reportDate);
+              }}
+              className="w-full p-2 border border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500"
             >
-              <option value="monthly">Monthly</option>
-              <option value="yearly">Yearly</option>
+              <option value="monthly">Monthly Report</option>
+              <option value="yearly">Yearly Report</option>
             </select>
-
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              {reportType === 'monthly' ? 'Select Month' : 'Select Year'}
+            </label>
             <input
               type={reportType === 'monthly' ? 'month' : 'number'}
               value={reportType === 'monthly' 
-                ? reportDate.toISOString().slice(0, 7)
+                ? `${reportDate.getFullYear()}-${String(reportDate.getMonth() + 1).padStart(2, '0')}`
                 : reportDate.getFullYear()
               }
               onChange={(e) => {
-                if (reportType === 'monthly') {
-                  setReportDate(new Date(e.target.value + '-01'));
-                } else {
-                  setReportDate(new Date(parseInt(e.target.value), 0, 1));
-                }
+                const newDate = reportType === 'monthly' 
+                  ? new Date(e.target.value + '-01')
+                  : new Date(parseInt(e.target.value), 0, 1);
+                setReportDate(newDate);
+                generateReport(reportType, newDate);
               }}
               min={reportType === 'yearly' ? '2020' : undefined}
               max={reportType === 'yearly' ? new Date().getFullYear().toString() : undefined}
-              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500"
+              className="w-full p-2 border border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500"
             />
-
-            <button
-              onClick={() => generateReport(reportType, reportDate)}
-              disabled={reportLoading}
-              className="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 disabled:opacity-60 flex items-center"
-            >
-              {reportLoading ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : 'Refresh'}
-            </button>
-
+          </div>
+          <div className="flex items-end">
             <button
               onClick={exportReportToPDF}
               disabled={!reportData}
-              className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 disabled:opacity-60 flex items-center"
+              className="w-full bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 disabled:bg-gray-300 flex items-center justify-center"
+              title="Download Analytics Report"
             >
               <Download className="w-4 h-4 mr-2" />
               Export PDF
@@ -1084,80 +739,239 @@ const Overview = () => {
           </div>
         </div>
 
-        {reportLoading ? (
-          <div className="flex justify-center py-12">
+        {/* Loading State */}
+        {reportLoading && (
+          <div className="flex items-center justify-center py-12">
             <div className="text-center">
-              <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-purple-500 mx-auto"></div>
-              <p className="mt-3 text-gray-600">Analyzing your order data...</p>
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-500 mx-auto"></div>
+              <p className="mt-4 text-gray-600">Generating analytics report...</p>
             </div>
           </div>
-        ) : reportData ? (
-          <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
-              <MetricCard
-                title="Total Orders"
-                value={reportData.totalOrders}
-                subtitle={`${reportData.completedOrders} delivered`}
-                icon={<ShoppingBag className="w-6 h-6 text-blue-600" />}
-                color="from-blue-50 to-white"
-                border="border-l-blue-500"
-              />
-              <MetricCard
-                title="Total Spent"
-                value={`Rs. ${reportData.totalSpent.toFixed(2)}`}
-                subtitle={`${reportData.spendingGrowth >= 0 ? '+' : ''}${reportData.spendingGrowth}% vs last period`}
-                icon={<DollarSign className="w-6 h-6 text-green-600" />}
-                color="from-green-50 to-white"
-                border="border-l-green-500"
-                growth={reportData.spendingGrowth}
-              />
-              <MetricCard
-                title="Items Ordered"
-                value={`${reportData.totalItemsOrdered} kg`}
-                subtitle={`Top: ${reportData.summary.mostOrderedCrop.name}`}
-                icon={<Package className="w-6 h-6 text-orange-600" />}
-                color="from-orange-50 to-white"
-                border="border-l-orange-500"
-              />
-              <MetricCard
-                title="Avg. Order Value"
-                value={`Rs. ${reportData.summary.averageOrderValue}`}
-                subtitle={`${reportData.summary.orderCompletionRate}% success rate`}
-                icon={<Star className="w-6 h-6 text-purple-600" />}
-                color="from-purple-50 to-white"
-                border="border-l-purple-500"
-              />
+        )}
+
+        {/* Report Data Display */}
+        {reportData && !reportLoading && (
+          <div className="space-y-6">
+            {/* Summary Metrics */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="bg-gradient-to-br from-blue-50 to-white p-4 rounded-lg border-l-4 border-blue-500">
+                <div className="flex items-center">
+                  <ShoppingBag className="w-8 h-8 text-blue-600" />
+                  <div className="ml-3">
+                    <p className="text-sm font-medium text-gray-600">Total Orders</p>
+                    <p className="text-2xl font-bold text-gray-900">{reportData.totalOrders}</p>
+                    <p className="text-xs text-green-600">
+                      {reportData.completedOrders} completed
+                    </p>
+                  </div>
+                </div>
+              </div>
+              
+              <div className="bg-gradient-to-br from-green-50 to-white p-4 rounded-lg border-l-4 border-green-500">
+                <div className="flex items-center">
+                  <DollarSign className="w-8 h-8 text-green-600" />
+                  <div className="ml-3">
+                    <p className="text-sm font-medium text-gray-600">Total Spent</p>
+                    <p className="text-2xl font-bold text-gray-900">Rs. {reportData.totalSpent.toFixed(2)}</p>
+                    <p className={`text-xs ${
+                      reportData.spendingGrowth >= 0 ? 'text-green-600' : 'text-red-600'
+                    }`}>
+                      {reportData.spendingGrowth >= 0 ? '+' : ''}{reportData.spendingGrowth}% growth
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-gradient-to-br from-orange-50 to-white p-4 rounded-lg border-l-4 border-orange-500">
+                <div className="flex items-center">
+                  <Package className="w-8 h-8 text-orange-600" />
+                  <div className="ml-3">
+                    <p className="text-sm font-medium text-gray-600">Items Ordered</p>
+                    <p className="text-2xl font-bold text-gray-900">{reportData.totalItemsOrdered} kg</p>
+                    <p className="text-xs text-gray-600">
+                      Top: {reportData.summary.mostOrderedCrop.name}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-gradient-to-br from-purple-50 to-white p-4 rounded-lg border-l-4 border-purple-500">
+                <div className="flex items-center">
+                  <Star className="w-8 h-8 text-purple-600" />
+                  <div className="ml-3">
+                    <p className="text-sm font-medium text-gray-600">Avg Order Value</p>
+                    <p className="text-2xl font-bold text-gray-900">Rs. {reportData.summary.averageOrderValue}</p>
+                    <p className="text-xs text-gray-600">
+                      {reportData.summary.orderCompletionRate}% completion
+                    </p>
+                  </div>
+                </div>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-              <ChartCard title="Spending Trend">
-                {reportData.breakdown.length > 0 ? (
-                  <Line
-                    data={{
-                      labels: reportData.breakdown.map(b => b.label),
+            {/* Charts Section */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Spending Trend Chart */}
+              <div className="bg-gray-50 p-6 rounded-lg">
+                <h4 className="text-lg font-medium mb-4">Spending Trend</h4>
+                <div className="h-64">
+                  {(() => {
+                    const chartData = {
+                      labels: reportData.breakdown.map(item => item.label),
                       datasets: [{
                         label: 'Amount Spent (Rs)',
-                        data: reportData.breakdown.map(b => b.spending),
+                        data: reportData.breakdown.map(item => item.spending),
                         borderColor: 'rgb(34, 197, 94)',
                         backgroundColor: 'rgba(34, 197, 94, 0.1)',
                         tension: 0.4,
                         fill: true,
                       }]
+                    };
+                    
+                    const hasData = reportData.breakdown && reportData.breakdown.length > 0;
+                    
+                    if (!hasData) {
+                      return (
+                        <div className="flex items-center justify-center h-full text-gray-500">
+                          <div className="text-center">
+                            <p>No data available for the selected period</p>
+                            <p className="text-sm">Try selecting a different date range</p>
+                          </div>
+                        </div>
+                      );
+                    }
+                    
+                    return (
+                      <Line 
+                        data={chartData}
+                        options={{
+                          responsive: true,
+                          maintainAspectRatio: false,
+                          plugins: {
+                            legend: { position: 'top' },
+                            title: { 
+                              display: true, 
+                              text: `${reportData.period.charAt(0).toUpperCase() + reportData.period.slice(1)} Spending Analysis`
+                            }
+                          },
+                          scales: {
+                            y: { 
+                              beginAtZero: true, 
+                              title: { display: true, text: 'Amount (Rs)' },
+                              ticks: {
+                                callback: function(value) {
+                                  return 'Rs. ' + value.toFixed(0);
+                                }
+                              }
+                            },
+                            x: {
+                              title: { display: true, text: reportData.period === 'monthly' ? 'Days' : 'Months' }
+                            }
+                          }
+                        }} 
+                      />
+                    );
+                  })()}
+                </div>
+              </div>
+
+              {/* Order Status Distribution */}
+              <div className="bg-gray-50 p-6 rounded-lg">
+                <h4 className="text-lg font-medium mb-4">Order Status Distribution</h4>
+                <div className="h-64">
+                  <Doughnut 
+                    data={{
+                      labels: ['Completed Orders', 'Pending Orders'],
+                      datasets: [{
+                        data: [reportData.completedOrders, reportData.totalOrders - reportData.completedOrders],
+                        backgroundColor: ['#10B981', '#F59E0B'],
+                        borderColor: ['#059669', '#D97706'],
+                        borderWidth: 2
+                      }]
                     }}
                     options={{
                       responsive: true,
                       maintainAspectRatio: false,
-                      plugins: { legend: { display: false } },
-                      scales: {
-                        y: { beginAtZero: true, ticks: { callback: v => `Rs. ${v}` } },
-                        x: { title: { display: true, text: reportType === 'monthly' ? 'Days' : 'Months' } }
+                      plugins: {
+                        legend: { position: 'bottom' },
+                        title: { display: true, text: 'Order Completion Status' }
                       }
                     }}
-                    height={250}
                   />
-                ) : (
-                  <div className="flex items-center justify-center h-full text-gray-500">
-                    No spending data for this period.
+                </div>
+              </div>
+            </div>
+
+            {/* Insights Section */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="bg-gray-50 p-6 rounded-lg">
+                <h4 className="text-lg font-medium mb-4 flex items-center">
+                  <PieChart className="w-5 h-5 mr-2 text-blue-600" />
+                  Key Insights
+                </h4>
+                <div className="space-y-3">
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Report Period:</span>
+                    <span className="font-medium">{reportData.startDate} - {reportData.endDate}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Most Ordered Crop:</span>
+                    <span className="font-medium">
+                      {reportData.summary.mostOrderedCrop.name} ({reportData.summary.mostOrderedCrop.quantity} kg)
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Primary Delivery Location:</span>
+                    <span className="font-medium">{reportData.summary.topDeliveryLocation}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Order Success Rate:</span>
+                    <span className={`font-medium ${
+                      parseFloat(reportData.summary.orderCompletionRate) >= 80 ? 'text-green-600' :
+                      parseFloat(reportData.summary.orderCompletionRate) >= 60 ? 'text-yellow-600' :
+                      'text-red-600'
+                    }`}>
+                      {reportData.summary.orderCompletionRate}%
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-gray-50 p-6 rounded-lg">
+                <h4 className="text-lg font-medium mb-4 flex items-center">
+                  <TrendingUp className="w-5 h-5 mr-2 text-green-600" />
+                  Recommendations
+                </h4>
+                <div className="space-y-3 text-sm">
+                  {parseFloat(reportData.spendingGrowth) > 20 && (
+                    <div className="flex items-start">
+                      <div className="w-2 h-2 bg-orange-500 rounded-full mt-2 mr-3"></div>
+                      <p className="text-gray-700">
+                        High spending growth detected. Consider bulk ordering for better prices.
+                      </p>
+                    </div>
+                  )}
+                  {parseFloat(reportData.summary.orderCompletionRate) < 70 && (
+                    <div className="flex items-start">
+                      <div className="w-2 h-2 bg-red-500 rounded-full mt-2 mr-3"></div>
+                      <p className="text-gray-700">
+                        Low completion rate. Consider reviewing supplier reliability.
+                      </p>
+                    </div>
+                  )}
+                  {parseFloat(reportData.summary.orderCompletionRate) >= 90 && (
+                    <div className="flex items-start">
+                      <div className="w-2 h-2 bg-green-500 rounded-full mt-2 mr-3"></div>
+                      <p className="text-gray-700">
+                        Excellent completion rate! Your suppliers are very reliable.
+                      </p>
+                    </div>
+                  )}
+                  <div className="flex items-start">
+                    <div className="w-2 h-2 bg-blue-500 rounded-full mt-2 mr-3"></div>
+                    <p className="text-gray-700">
+                      Based on your ordering patterns, consider seasonal planning to optimize costs.
+                    </p>
                   </div>
                 )}
               </ChartCard>
@@ -1181,32 +995,15 @@ const Overview = () => {
                 />
               </ChartCard>
             </div>
+          </div>
+        )}
 
-            <div className="bg-gray-50 rounded-lg p-5">
-              <h3 className="font-semibold text-lg mb-3 flex items-center">
-                <PieChart className="w-5 h-5 mr-2 text-blue-600" />
-                Key Insights
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                <InsightItem label="Most Ordered Crop" value={`${reportData.summary.mostOrderedCrop.name} (${reportData.summary.mostOrderedCrop.quantity} kg)`} />
-                <InsightItem label="Top Delivery Location" value={`${reportData.summary.topDeliveryLocation.name} (${reportData.summary.topDeliveryLocation.count} deliveries)`} />
-                <InsightItem 
-                  label="Order Success Rate" 
-                  value={`${reportData.summary.orderCompletionRate}%`} 
-                  highlight={parseFloat(reportData.summary.orderCompletionRate) >= 80 ? 'text-green-600' : 'text-yellow-600'}
-                />
-                <InsightItem 
-                  label="Spending Trend" 
-                  value={`${reportData.spendingGrowth >= 0 ? '+' : ''}${reportData.spendingGrowth}%`}
-                  highlight={reportData.spendingGrowth >= 0 ? 'text-green-600' : 'text-red-600'}
-                />
-              </div>
-            </div>
-          </>
-        ) : (
-          <div className="text-center py-12 text-gray-500">
-            <TrendingUp className="w-12 h-12 mx-auto mb-3 text-gray-300" />
-            <p>No order data available. Your reports will appear once you place orders.</p>
+        {/* No Report State */}
+        {!reportData && !reportLoading && (
+          <div className="text-center py-12">
+            <BarChart3 className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+            <h4 className="text-lg font-medium text-gray-900 mb-2">Loading Analytics Data</h4>
+            <p className="text-gray-600">Analytics will appear here once data is loaded.</p>
           </div>
         )}
       </div>

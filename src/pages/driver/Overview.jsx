@@ -647,7 +647,7 @@ const DriverOverview = () => {
             <input
               type={reportType === 'monthly' ? 'month' : 'number'}
               value={reportType === 'monthly' 
-                ? reportDate.toISOString().slice(0, 7)
+                ? `${reportDate.getFullYear()}-${String(reportDate.getMonth() + 1).padStart(2, '0')}`
                 : reportDate.getFullYear()
               }
               onChange={(e) => {
