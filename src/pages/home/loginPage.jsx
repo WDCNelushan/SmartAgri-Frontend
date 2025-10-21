@@ -15,23 +15,23 @@ export default function LoginPage() {
   const { login } = useAuth();
 
   // Show toast messages after email verification
-  // useEffect(() => {
-  //   const params = new URLSearchParams(window.location.search);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
 
-  //   if (params.get('verified') === 'true') {
-  //     const userType = params.get('type');
-  //     toast.success(
-  //       userType === 'officer'
-  //         ? 'Officer email verified! You can now log in.'
-  //         : 'Email verified! You can now log in.',
-  //       { duration: 5000 }
-  //     );
-  //   }
+    if (params.get('verified') === 'true') {
+      const userType = params.get('type');
+      toast.success(
+        userType === 'officer'
+          ? 'Officer email verified! You can now log in.'
+          : 'Email verified! You can now log in.',
+        { duration: 5000 }
+      );
+    }
 
-  //   if (params.get('alreadyVerified') === 'true') {
-  //     toast.info('Your email was already verified.', { duration: 4000 });
-  //   }
-  // }, []);
+    if (params.get('alreadyVerified') === 'true') {
+      toast.info('Your email was already verified.', { duration: 4000 });
+    }
+  }, []);
 
   function validateForm() {
     const newErrors = {};

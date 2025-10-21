@@ -11,8 +11,21 @@ export default function PendingFarmers() {
 
   // For modal
   const [showModal, setShowModal] = useState(false);
-  const [action, setAction] = useState(''); // 'approve' or 'reject'
+  const [action, setAction] = useState(''); // 'approved' or 'rejected'
   const [farmerId, setFarmerId] = useState(null);
+
+  // Optional: Prevent background scroll when modal is open
+  useEffect(() => {
+    if (showModal) {
+      document.body.classList.add('overflow-hidden');
+    } else {
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    return () => {
+      document.body.classList.remove('overflow-hidden');
+    };
+  }, [showModal]);
 
   // Fetch pending farmers when component loads
   useEffect(() => {
@@ -25,8 +38,6 @@ export default function PendingFarmers() {
       const res = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/users/pending-farmers`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-
-      console.log("API Response:", res.data);
 
       if (!res.data || !Array.isArray(res.data.farmers)) {
         throw new Error("Invalid data structure");
@@ -59,7 +70,7 @@ export default function PendingFarmers() {
         }
       );
 
-      toast.success(`Farmer ${action} successfully!`);
+      toast.success(`Farmer ${action === 'approved' ? 'approved' : 'rejected'} successfully!`);
       setFarmers(prev => prev.filter(farmer => farmer._id !== farmerId));
       setShowModal(false);
     } catch (error) {
@@ -71,6 +82,8 @@ export default function PendingFarmers() {
 
   const handleCancel = () => {
     setShowModal(false);
+    setFarmerId(null);
+    setAction('');
   };
 
   // Safe filtering
@@ -85,9 +98,7 @@ export default function PendingFarmers() {
     : [];
 
   return (
-    <div className={`min-h-screen bg-gradient-to-br from-teal-50 to-green-50 transition-colors duration-300 ${
-      showModal ? 'bg-[#606366]' : ''
-    }`}>
+    <div className="min-h-screen bg-gradient-to-br from-teal-50 to-green-50">
       {/* Header */}
       <header className="bg-white shadow-sm border-b">
         <div className="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
@@ -136,7 +147,13 @@ export default function PendingFarmers() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
-                {filteredFarmers.length === 0 ? (
+                {loading ? (
+                  <tr>
+                    <td colSpan="6" className="px-6 py-8 text-center text-gray-500">
+                      Loading pending farmers...
+                    </td>
+                  </tr>
+                ) : filteredFarmers.length === 0 ? (
                   <tr>
                     <td colSpan="6" className="px-6 py-8 text-center text-gray-500">
                       No pending farmers found.
@@ -175,21 +192,24 @@ export default function PendingFarmers() {
         </div>
       </main>
 
-      {/* Custom Popup Modal */}
+      {/* Modal */}
       {showModal && (
         <div 
-          className="fixed inset-0 flex items-center justify-center z-50 p-4"
-          style={{ backgroundColor: '#606366' }}
-          onClick={() => setShowModal(false)} // Close on click outside
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+          onClick={handleCancel}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="modal-title"
         >
           <div 
             className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 mx-4"
-            onClick={(e) => e.stopPropagation()} // Prevent closing when clicking inside
+            onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="text-lg font-bold text-gray-900 mb-4">
-              Are you sure you want to {action} this farmer?
+            <h3 id="modal-title" className="text-lg font-bold text-gray-900 mb-4">
+              Confirm {action === 'approved' ? 'Approval' : 'Rejection'}
             </h3>
             <p className="text-gray-700 mb-6">
+              Are you sure you want to <strong>{action === 'approved' ? 'approve' : 'reject'}</strong> this farmer?  
               This action cannot be undone.
             </p>
             <div className="flex justify-end gap-3">
@@ -203,10 +223,10 @@ export default function PendingFarmers() {
               <button
                 type="button"
                 onClick={handleConfirm}
-                className={`px-4 py-2 rounded-lg transition-colors ${
+                className={`px-4 py-2 rounded-lg text-white transition-colors ${
                   action === 'approved'
-                    ? 'bg-green-600 hover:bg-green-700 text-white'
-                    : 'bg-red-600 hover:bg-red-700 text-white'
+                    ? 'bg-green-600 hover:bg-green-700'
+                    : 'bg-red-600 hover:bg-red-700'
                 }`}
               >
                 {action === 'approved' ? 'Approve' : 'Reject'}

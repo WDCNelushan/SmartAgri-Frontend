@@ -106,10 +106,10 @@ export default function AdminHomePage() {
               <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
             </Link>
 
-            <Link to="/admin/Notifications" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
+            {/* <Link to="/admin/Notifications" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
               <span className="font-medium">Notifications</span>
               <div className="ml-auto w-2 h-2 bg-green-400 rounded-full opacity-0 group-hover:opacity-100"></div>
-            </Link>
+            </Link> */}
 
             <Link to="/profile" className="group flex items-center px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm">
               <span className="font-medium">Profile</span>
@@ -123,7 +123,8 @@ export default function AdminHomePage() {
 
             <button
               onClick={() => {
-                logout();
+                localStorage.removeItem('token');
+                window.location.href = '/';
               }}
               className="group flex items-center w-full px-3 py-3 text-green-100 hover:text-white hover:bg-gradient-to-r hover:from-green-700 hover:to-green-600 rounded-lg transition-all duration-200 ease-in-out transform hover:scale-105 shadow-sm"
             >

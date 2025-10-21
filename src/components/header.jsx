@@ -279,55 +279,6 @@ export default function Header() {
           <Cart isOpen={showCart} onClose={() => setShowCart(false)} />
         )}
 
-        {/* Notifications Dropdown */}
-        {showNotifications && (
-          <div className="absolute top-16 right-4 w-80 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50">
-            <div className="px-4 py-2 border-b border-gray-200">
-              <h3 className="text-lg font-semibold text-gray-800">Notifications</h3>
-            </div>
-            <div className="max-h-64 overflow-y-auto">
-              {/* Sample notifications - replace with real data */}
-              <div className="px-4 py-3 hover:bg-gray-50 border-b border-gray-100">
-                <div className="flex items-start space-x-3">
-                  <div className="w-2 h-2 bg-blue-500 rounded-full mt-2 flex-shrink-0"></div>
-                  <div>
-                    <p className="text-sm text-gray-800 font-medium">New order received</p>
-                    <p className="text-xs text-gray-500">Your crop order has been confirmed</p>
-                    <p className="text-xs text-gray-400">2 minutes ago</p>
-                  </div>
-                </div>
-              </div>
-              <div className="px-4 py-3 hover:bg-gray-50 border-b border-gray-100">
-                <div className="flex items-start space-x-3">
-                  <div className="w-2 h-2 bg-green-500 rounded-full mt-2 flex-shrink-0"></div>
-                  <div>
-                    <p className="text-sm text-gray-800 font-medium">Weather alert</p>
-                    <p className="text-xs text-gray-500">Heavy rain expected in your area</p>
-                    <p className="text-xs text-gray-400">1 hour ago</p>
-                  </div>
-                </div>
-              </div>
-              <div className="px-4 py-3 hover:bg-gray-50">
-                <div className="flex items-start space-x-3">
-                  <div className="w-2 h-2 bg-yellow-500 rounded-full mt-2 flex-shrink-0"></div>
-                  <div>
-                    <p className="text-sm text-gray-800 font-medium">Price update</p>
-                    <p className="text-xs text-gray-500">Crop prices have been updated</p>
-                    <p className="text-xs text-gray-400">3 hours ago</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div className="px-4 py-2 border-t border-gray-200">
-              <button 
-                onClick={handleViewAllNotifications}
-                className="text-sm text-green-600 hover:text-green-800 font-medium"
-              >
-                View all notifications
-              </button>
-            </div>
-          </div>
-        )}
 
         {/* Conditional Rendering: Login/Signup buttons OR User info */}
         <div className="flex items-center space-x-4">
@@ -335,7 +286,7 @@ export default function Header() {
             // Show user info and dropdown when authenticated
             <div className="flex items-center space-x-3">
               {/* Notification Icon */}
-              <button
+              {/* <button
                 onClick={() => setShowNotifications(!showNotifications)}
                 className='relative p-2 text-green-800 hover:text-green-600 hover:bg-green-50 rounded-full transition-colors duration-200'
               >
@@ -345,7 +296,7 @@ export default function Header() {
                     {notificationCount}
                   </span>
                 )}
-              </button>
+              </button> */}
               
               {/* User Dropdown */}
               <div className="relative">
