@@ -9,42 +9,54 @@ export default function ActiveUsers() {
     farmers: [],
     buyers: [],
     drivers: [],
-    officers: []
+    officers: [] // This will now hold BOTH admins and agri officers
   });
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('farmers');
   const [searchTerm, setSearchTerm] = useState('');
 
-  // For modal
   const [showModal, setShowModal] = useState(false);
   const [userToBlock, setUserToBlock] = useState(null);
 
   useEffect(() => {
-    fetchAllUsers();
+    fetchActiveUsers();
   }, []);
 
-  const fetchAllUsers = async () => {
+  const fetchActiveUsers = async () => {
     try {
       const token = localStorage.getItem('token');
-      const res = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/users`, {
+      const res = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/officers/active-users`, {
         headers: { Authorization: `Bearer ${token}` }
       });
 
       if (res.data.success) {
-        const { users: allUsers, officers } = res.data;
+        // Group users by role
+        const allUsers = res.data.users || [];
+        const officers = res.data.officers || [];
 
-        setUsers({
-          farmers: allUsers
-            .filter(u => u.role === 'farmer')
-            .filter(farmer => farmer.farmerDetails?.status === 'approved'),
-          buyers: allUsers.filter(u => u.role === 'buyer' && !u.isBlocked),
-          drivers: allUsers.filter(u => u.role === 'driver' && !u.isBlocked),
-          officers: (officers || []).filter(o => !o.isBlocked)
-        });
+        // Separate admins and agri officers
+        const admins = officers.filter(o => o.role === 'admin');
+        const agriOfficers = officers.filter(o => o.role === 'agriOfficer');
+
+        // Combine them into one list for the "Officers" tab, keeping their roles
+        const combinedOfficers = [
+          ...admins.map(admin => ({ ...admin, role: 'admin' })),
+          ...agriOfficers.map(officer => ({ ...officer, role: 'agriOfficer' }))
+        ];
+
+        const grouped = {
+          farmers: allUsers.filter(u => u.role === 'farmer'),
+          buyers: allUsers.filter(u => u.role === 'buyer'),
+          drivers: allUsers.filter(u => u.role === 'driver'),
+          officers: combinedOfficers // Now includes both admins and agri officers
+        };
+
+        setUsers(grouped);
       } else {
-        toast.error(res.data.message || 'Failed to load users');
+        toast.error(res.data.message || 'Failed to load active users');
       }
     } catch (error) {
+      console.error("Fetch active users error:", error);
       if (error.response?.status === 401) {
         toast.error('Session expired. Please log in again.');
         window.location.href = '/login';
@@ -61,22 +73,28 @@ export default function ActiveUsers() {
 
     try {
       const token = localStorage.getItem('token');
+      const url = userToBlock.isOfficer
+        ? `${import.meta.env.VITE_BACKEND_URL}/api/officers/${userToBlock.id}/block`
+        : `${import.meta.env.VITE_BACKEND_URL}/api/users/${userToBlock.id}/block`;
 
-      await axios.patch(
-        `${import.meta.env.VITE_BACKEND_URL}/api/users/${userToBlock.id}/block`,
-        {},
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+      await axios.patch(url, {}, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
 
-      toast.success(`${userToBlock.role.charAt(0).toUpperCase() + userToBlock.role.slice(1)} has been blocked successfully!`);
+      toast.success(`${userToBlock.roleLabel} has been blocked successfully!`);
 
-      setUsers(prev => ({
-        ...prev,
-        farmers: prev.farmers.filter(u => u._id !== userToBlock.id),
-        buyers: prev.buyers.filter(u => u._id !== userToBlock.id),
-        drivers: prev.drivers.filter(u => u._id !== userToBlock.id),
-        officers: prev.officers.filter(o => o._id !== userToBlock.id)
-      }));
+      // Remove from state
+      setUsers(prev => {
+        if (userToBlock.isOfficer) {
+          return { ...prev, officers: prev.officers.filter(o => o._id !== userToBlock.id) };
+        } else {
+          const roleKey = userToBlock.role;
+          return {
+            ...prev,
+            [roleKey]: prev[roleKey].filter(u => u._id !== userToBlock.id)
+          };
+        }
+      });
 
       setShowModal(false);
       setUserToBlock(null);
@@ -88,8 +106,17 @@ export default function ActiveUsers() {
     }
   };
 
-  const openBlockModal = (id, role) => {
-    setUserToBlock({ id, role });
+  const openBlockModal = (user, isOfficer = false) => {
+    const roleLabel = isOfficer
+      ? (user.role === 'admin' ? 'Admin' : 'Agri Officer')
+      : (user.role === 'farmer' ? 'Farmer' : user.role === 'buyer' ? 'Buyer' : 'Driver');
+
+    setUserToBlock({
+      id: user._id,
+      role: user.role,
+      roleLabel,
+      isOfficer
+    });
     setShowModal(true);
   };
 
@@ -97,17 +124,16 @@ export default function ActiveUsers() {
     if (!searchTerm.trim()) return data;
     const term = searchTerm.toLowerCase().trim();
     return data.filter(user =>
-      user.name?.toLowerCase().includes(term) ||
-      user.email?.toLowerCase().includes(term) ||
-      user.phone?.includes(term) ||
-      user.address?.toLowerCase().includes(term) ||
-      user.district?.toLowerCase().includes(term) ||
-      user.driverDetails?.licenseNumber?.includes(term) ||
-      user.role?.toLowerCase().includes(term)
+      (user.name && user.name.toLowerCase().includes(term)) ||
+      (user.email && user.email.toLowerCase().includes(term)) ||
+      (user.phone && user.phone.includes(term)) ||
+      (user.address && user.address.toLowerCase().includes(term)) ||
+      (user.district && user.district.toLowerCase().includes(term)) ||
+      (user.driverDetails?.licenseNumber && user.driverDetails.licenseNumber.includes(term))
     );
   };
 
-  const renderTable = (data, columns, actions = true) => {
+  const renderTable = (data, columns, actions = true, isOfficer = false) => {
     const filtered = filteredData(data);
 
     return (
@@ -131,21 +157,25 @@ export default function ActiveUsers() {
             ) : (
               filtered.map(user => (
                 <tr key={user._id} className="hover:bg-gray-50 transition-colors">
-                  {columns.map(col => (
-                    <td key={col} className="px-6 py-4 text-sm">
-                      {col === 'License Number'
-                        ? user.driverDetails?.licenseNumber || 'N/A'
-                        : col === 'Role'
-                          ? user.role.replace('agriOfficer', 'Agri Officer')
-                          : user[col.toLowerCase().replace(' ', '')]
-                            ? user[col.toLowerCase().replace(' ', '')]
-                            : 'N/A'}
-                    </td>
-                  ))}
+                  {columns.map(col => {
+                    let value = 'N/A';
+                    if (col === 'License Number') {
+                      value = user.driverDetails?.licenseNumber || 'N/A';
+                    } else if (col === 'Role') {
+                      // For officers tab, show 'admin' or 'Agri Officer'
+                      value = user.role === 'admin' ? 'admin' : 'Agri Officer';
+                    } else if (col === 'District') {
+                      value = user.district || 'N/A';
+                    } else {
+                      const key = col.toLowerCase().replace(' ', '');
+                      value = user[key] !== undefined ? user[key] : 'N/A';
+                    }
+                    return <td key={col} className="px-6 py-4 text-sm">{value}</td>;
+                  })}
                   {actions && (
                     <td className="px-6 py-4">
                       <button
-                        onClick={() => openBlockModal(user._id, user.role)}
+                        onClick={() => openBlockModal(user, isOfficer)}
                         className="bg-red-600 hover:bg-red-700 text-white py-1 px-3 rounded text-sm transition-colors"
                       >
                         Block
@@ -173,7 +203,7 @@ export default function ActiveUsers() {
           { id: 'farmers', label: 'Farmers' },
           { id: 'buyers', label: 'Buyers' },
           { id: 'drivers', label: 'Drivers' },
-          { id: 'officers', label: 'Officers' }
+          { id: 'officers', label: 'Officers' } // This tab now shows both admins and agri officers
         ].map(tab => (
           <button
             key={tab.id}
@@ -212,7 +242,12 @@ export default function ActiveUsers() {
           renderTable(users.drivers, ['Name', 'Email', 'Phone', 'Address', 'District', 'License Number'], true)
         }
         {activeTab === 'officers' &&
-          renderTable(users.officers, ['Name', 'Email', 'Phone', 'NIC', 'District', 'Role'], true)
+          renderTable(
+            users.officers, // Combined list of admins and agri officers
+            ['Name', 'Email', 'Phone', 'NIC', 'District', 'Role'], // Added 'Role' column
+            true,
+            true // isOfficer = true for blocking logic
+          )
         }
       </div>
 
@@ -227,11 +262,11 @@ export default function ActiveUsers() {
         >
           <div 
             className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 mx-4"
-            onClick={(e) => e.stopPropagation()} // Prevent closing when clicking inside modal
+            onClick={(e) => e.stopPropagation()}
           >
             <h3 className="text-lg font-bold text-gray-900 mb-4">Confirm Block User</h3>
             <p className="text-gray-700 mb-6">
-              Are you sure you want to block <strong>{userToBlock?.role.replace('agriOfficer', 'Agri Officer')}</strong>? This will deactivate their account permanently.
+              Are you sure you want to block <strong>{userToBlock?.roleLabel}</strong>? This will deactivate their account.
             </p>
             <div className="flex justify-end gap-3">
               <button

@@ -2,8 +2,6 @@ import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import toast from 'react-hot-toast';
-import Header from '../../components/header.jsx';
-import Footer from '../../components/footer.jsx';
 
 export default function UploadArticleForm() {
   const [formData, setFormData] = useState({
@@ -195,7 +193,7 @@ export default function UploadArticleForm() {
       if (err.response && err.response.status === 401) {
         toast.error("Authentication failed. Please log in again.");
       } else if (err.response && err.response.data && err.response.data.message) {
-        toast.error("Error: " + err.response.data.message);
+        toast.error(err.response.data.message);
       } else {
         const action = isEditMode ? "updating" : "uploading";
         toast.error(`Error ${action} article. Please try again.`);

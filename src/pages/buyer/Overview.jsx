@@ -15,9 +15,8 @@ import {
   Legend,
   ArcElement
 } from 'chart.js';
-import { Line, Bar, Pie, Doughnut } from 'react-chartjs-2';
+import { Line, Doughnut } from 'react-chartjs-2';
 import {
-  BarChart3,
   TrendingUp,
   Download,
   RefreshCw,
@@ -29,7 +28,6 @@ import {
   Calendar
 } from 'lucide-react';
 
-// Register ChartJS components
 ChartJS.register(
   CategoryScale,
   LinearScale,
@@ -92,10 +90,7 @@ const Overview = () => {
       const response = await axios.get(
         `${import.meta.env.VITE_BACKEND_URL}/api/orders`,
         {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          }
+          headers: { Authorization: `Bearer ${token}` }
         }
       );
 
@@ -978,8 +973,27 @@ const Overview = () => {
                       Based on your ordering patterns, consider seasonal planning to optimize costs.
                     </p>
                   </div>
-                </div>
-              </div>
+                )}
+              </ChartCard>
+
+              <ChartCard title="Order Status">
+                <Doughnut
+                  data={{
+                    labels: ['Delivered', 'Pending/Other'],
+                    datasets: [{
+                      data: [reportData.completedOrders, Math.max(0, reportData.totalOrders - reportData.completedOrders)],
+                      backgroundColor: ['#10B981', '#F59E0B'],
+                      borderWidth: 0
+                    }]
+                  }}
+                  options={{
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom' } }
+                  }}
+                  height={250}
+                />
+              </ChartCard>
             </div>
           </div>
         )}
@@ -996,5 +1010,40 @@ const Overview = () => {
     </div>
   );
 };
+
+const MetricCard = ({ title, value, subtitle, icon, color, border, growth }) => (
+  <div className={`bg-gradient-to-br ${color} p-5 rounded-xl border-l-4 ${border} shadow-sm`}>
+    <div className="flex items-start">
+      <div className="p-2 bg-white rounded-lg shadow-sm">{icon}</div>
+      <div className="ml-4">
+        <p className="text-sm text-gray-600">{title}</p>
+        <p className="text-xl font-bold text-gray-900 mt-1">{value}</p>
+        {subtitle && (
+          <p className={`text-xs mt-1 ${
+            growth !== undefined 
+              ? (growth >= 0 ? 'text-green-600' : 'text-red-600')
+              : 'text-gray-500'
+          }`}>
+            {subtitle}
+          </p>
+        )}
+      </div>
+    </div>
+  </div>
+);
+
+const ChartCard = ({ title, children }) => (
+  <div className="bg-gray-50 p-5 rounded-xl">
+    <h3 className="font-semibold text-gray-800 mb-3">{title}</h3>
+    <div className="h-64">{children}</div>
+  </div>
+);
+
+const InsightItem = ({ label, value, highlight = 'text-gray-900' }) => (
+  <div className="flex justify-between border-b pb-2 border-gray-200">
+    <span className="text-gray-600">{label}:</span>
+    <span className={`font-medium ${highlight}`}>{value}</span>
+  </div>
+);
 
 export default Overview;

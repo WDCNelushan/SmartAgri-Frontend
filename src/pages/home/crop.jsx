@@ -15,7 +15,7 @@ export default function Crop() {
         if (loading === "loading" && !cropsLoaded) {
             axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/crops/`)
                 .then((res) => {
-                    // Filter crops to only show approved ones
+                    // Filter crops to only show approved ones and only active farmers
                     const approvedCrops = res.data.list.filter(crop => crop.state === "Approv");
                     console.log('Fetched crops with farmer data:', approvedCrops.map(crop => ({
                         cropID: crop.cropID,

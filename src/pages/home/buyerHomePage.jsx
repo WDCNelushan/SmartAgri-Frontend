@@ -8,6 +8,7 @@ import { useAuth } from '../../context/AuthContext';
 import ProfilePicture from '../../components/ProfilePicture';
 import AvailableFarmers from '../buyer/AvailableFarmers';
 import AvailableDrivers from '../buyer/AvailableDrivers';
+import OrderHistory from '../buyer/OrderHistory';
 
 export default function BuyerHomePage() {
     const [userState, setUserState] = useState("buyer"); // Mock user state
@@ -84,9 +85,7 @@ export default function BuyerHomePage() {
                 <Route path="/Notifications" element={<BuyerNotifications />} />
                 <Route path="/AvailableFarmers" element={<AvailableFarmers />} />
                 <Route path="/AvailableDrivers" element={<AvailableDrivers />} />
-                {/*<Route path="/OrderDetails/:id" element={<OrderDetails />} />
-                <Route path="/Reviews" element={<ReviewFarmerForm />} />
-                <Route path="/AwarenessHub" element={<AwarenessHub />} />*/}
+                
                 <Route path="*" element={
                     <div className="bg-gray-100 p-6 rounded text-center">
                     <h1 className="text-2xl font-bold mb-2">404 - Page Not Found</h1>
