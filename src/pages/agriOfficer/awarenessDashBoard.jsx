@@ -105,6 +105,20 @@ export default function AwarenessDashboard() {
   }
 };
 
+  // Helper function to clean text for PDF (remove emojis and special characters)
+  const cleanTextForPDF = (text) => {
+    if (!text) return '';
+    return text
+      .replace(/[\u{1F600}-\u{1F64F}]/gu, '') // Emoticons
+      .replace(/[\u{1F300}-\u{1F5FF}]/gu, '') // Misc symbols
+      .replace(/[\u{1F680}-\u{1F6FF}]/gu, '') // Transport symbols
+      .replace(/[\u{1F1E0}-\u{1F1FF}]/gu, '') // Flags
+      .replace(/[\u{2600}-\u{26FF}]/gu, '')   // Misc symbols
+      .replace(/[\u{2700}-\u{27BF}]/gu, '')   // Dingbats
+      .replace(/[^\x00-\x7F]/g, '')           // Remove non-ASCII characters
+      .trim();
+  };
+
   // Enhanced report generation function with detailed API data
   const generateReport = async () => {
     try {
@@ -185,9 +199,9 @@ export default function AwarenessDashboard() {
             }
             
             // Extract information with proper field mapping
-            const title = (videoData.title || 'Untitled').substring(0, 25);
+            const title = cleanTextForPDF(videoData.title || 'Untitled').substring(0, 25);
             const rawCategory = videoData.category || 'crop cultivation';
-            const category = getVideoCategoryLabel(rawCategory).substring(0, 12);
+            const category = cleanTextForPDF(getVideoCategoryLabel(rawCategory)).substring(0, 12);
             
             // Enhanced date handling
             const dateField = videoData.publish_date || videoData.createdAt || videoData.created_at || 
@@ -208,8 +222,8 @@ export default function AwarenessDashboard() {
           } catch (error) {
             console.error(`Error fetching video ${i+1}:`, error);
             // Use fallback data from the list
-            const title = (video.title || 'Untitled').substring(0, 25);
-            const category = getVideoCategoryLabel(video.category || 'crop cultivation').substring(0, 12);
+            const title = cleanTextForPDF(video.title || 'Untitled').substring(0, 25);
+            const category = cleanTextForPDF(getVideoCategoryLabel(video.category || 'crop cultivation')).substring(0, 12);
             const formattedDate = video.createdAt ? new Date(video.createdAt).toLocaleDateString() : 'N/A';
             
             pdf.setFontSize(7);
@@ -295,8 +309,8 @@ export default function AwarenessDashboard() {
             }
             
             // Extract information with proper field mapping
-            const title = (articleData.title || 'Untitled').substring(0, 25);
-            const author = (articleData.author || articleData.authorName || 'Unknown Author').substring(0, 12);
+            const title = cleanTextForPDF(articleData.title || 'Untitled').substring(0, 25);
+            const author = cleanTextForPDF(articleData.author || articleData.authorName || 'Unknown Author').substring(0, 12);
             
             // Enhanced date handling
             const dateField = articleData.publish_date || articleData.createdAt || articleData.created_at ||
@@ -319,8 +333,8 @@ export default function AwarenessDashboard() {
           } catch (error) {
             console.error(`Error fetching article ${i+1}:`, error);
             // Use fallback data from the list
-            const title = (article.title || 'Untitled').substring(0, 20);
-            const author = (article.author || article.authorName || 'Unknown').substring(0, 12);
+            const title = cleanTextForPDF(article.title || 'Untitled').substring(0, 20);
+            const author = cleanTextForPDF(article.author || article.authorName || 'Unknown').substring(0, 12);
             const formattedDate = article.createdAt ? new Date(article.createdAt).toLocaleDateString() : 'N/A';
             
             pdf.setFontSize(7);
@@ -405,9 +419,9 @@ export default function AwarenessDashboard() {
             }
             
             // Extract information
-            const title = (tipData.title || 'Untitled').substring(0, 20);
+            const title = cleanTextForPDF(tipData.title || 'Untitled').substring(0, 20);
             const rawCategory = tipData.category || 'other';
-            const category = getTipCategoryLabel(rawCategory).substring(0, 12);
+            const category = cleanTextForPDF(getTipCategoryLabel(rawCategory)).substring(0, 12);
             const status = tipData.status === 'inactive' || tipData.isActive === false ? 'Inactive' : 'Active';
             const likeCount = tipData.likes_count || tipData.likesCount || tipData.likes || tipData.likeCount || 0;
             
@@ -423,8 +437,8 @@ export default function AwarenessDashboard() {
           } catch (error) {
             console.error(`Error fetching tip ${i+1}:`, error);
             // Use fallback data from the list
-            const title = (tip.title || 'Untitled').substring(0, 20);
-            const category = getTipCategoryLabel(tip.category || 'other').substring(0, 12);
+            const title = cleanTextForPDF(tip.title || 'Untitled').substring(0, 20);
+            const category = cleanTextForPDF(getTipCategoryLabel(tip.category || 'other')).substring(0, 12);
             const status = 'Active';
             const likeCount = 0;
             
