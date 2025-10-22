@@ -156,7 +156,7 @@ export default function LoginPage() {
                 id="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="email@gmail.com"
+                placeholder="Enter email"
                 className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 transition-all
                   ${errors.email
                     ? "border-red-500 focus:ring-red-200"
@@ -179,7 +179,7 @@ export default function LoginPage() {
                   id="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
+                  placeholder="Enter password"
                   className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 transition-all
                     ${errors.password
                       ? "border-red-500 focus:ring-red-200"

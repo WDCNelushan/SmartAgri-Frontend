@@ -367,7 +367,7 @@ export default function ProfilePage() {
               </Link>
 
               {/* Deactivate Account Button (Hidden for Admin) */}
-              {['farmer', 'buyer', 'driver', 'agriOfficer'].includes(profileData.role) && (
+              {['farmer', 'buyer', 'driver', 'agriOfficer', 'admin'].includes(profileData.role) && (
                 <button
                   type="button"
                   onClick={() => setShowDeactivateModal(true)}
