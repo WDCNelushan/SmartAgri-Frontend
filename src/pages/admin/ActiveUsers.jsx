@@ -26,7 +26,7 @@ export default function ActiveUsers() {
   const fetchAllUsers = async () => {
     try {
       const token = localStorage.getItem('token');
-      const res = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/users`, {
+      const res = await axios.get(`${import.meta.env.VITE_BACKEND_URL}/api/officers/active-users`, {
         headers: { Authorization: `Bearer ${token}` }
       });
 

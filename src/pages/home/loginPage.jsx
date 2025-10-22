@@ -15,23 +15,23 @@ export default function LoginPage() {
   const { login } = useAuth();
 
   // Show toast messages after email verification
-  // useEffect(() => {
-  //   const params = new URLSearchParams(window.location.search);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
 
-  //   if (params.get('verified') === 'true') {
-  //     const userType = params.get('type');
-  //     toast.success(
-  //       userType === 'officer'
-  //         ? 'Officer email verified! You can now log in.'
-  //         : 'Email verified! You can now log in.',
-  //       { duration: 5000 }
-  //     );
-  //   }
+    if (params.get('verified') === 'true') {
+      const userType = params.get('type');
+      toast.success(
+        userType === 'officer'
+          ? 'Officer email verified! You can now log in.'
+          : 'Email verified! You can now log in.',
+        { duration: 5000 }
+      );
+    }
 
-  //   if (params.get('alreadyVerified') === 'true') {
-  //     toast.info('Your email was already verified.', { duration: 4000 });
-  //   }
-  // }, []);
+    if (params.get('alreadyVerified') === 'true') {
+      toast.info('Your email was already verified.', { duration: 4000 });
+    }
+  }, []);
 
   function validateForm() {
     const newErrors = {};
@@ -156,7 +156,7 @@ export default function LoginPage() {
                 id="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="email@gmail.com"
+                placeholder="Enter email"
                 className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 transition-all
                   ${errors.email
                     ? "border-red-500 focus:ring-red-200"
@@ -179,7 +179,7 @@ export default function LoginPage() {
                   id="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
+                  placeholder="Enter password"
                   className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 transition-all
                     ${errors.password
                       ? "border-red-500 focus:ring-red-200"

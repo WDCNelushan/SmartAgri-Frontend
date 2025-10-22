@@ -51,6 +51,8 @@ export default function AvailableJobs() {
                 }
             );
             
+            console.log('Crops API response for farmerId', farmerId, ':', response.data);
+            
             // Find crops by this farmer to get farmer name
             let cropsData = [];
             if (Array.isArray(response.data)) {
@@ -64,12 +66,36 @@ export default function AvailableJobs() {
                 }
             }
             
+            console.log('Searching for farmerId:', farmerId);
+            console.log('Available crops:', cropsData.map(crop => ({
+                id: crop._id,
+                farmerId: crop.farmerId,
+                farmerName: crop.farmerName,
+                name: crop.name
+            })));
+            
             // Find a crop by this farmer to get farmer name
-            const farmerCrop = cropsData.find(crop => crop.farmerId === farmerId);
+            const farmerCrop = cropsData.find(crop => 
+                crop.farmerId?._id === farmerId || 
+                crop.farmerId === farmerId ||
+                crop._id === farmerId ||
+                crop.farmer?.id === farmerId ||
+                crop.farmer?._id === farmerId
+            );
+            
+            console.log('Found farmer crop:', farmerCrop);
+            
             const farmerInfo = {
-                name: farmerCrop?.farmerName || farmerCrop?.farmer?.name || 'Unknown Farmer',
+                name: farmerCrop?.farmerName || 
+                      farmerCrop?.farmerId?.name || 
+                      farmerCrop?.farmer?.name || 
+                      farmerCrop?.farmer?.fullName ||
+                      farmerCrop?.createdBy?.name ||
+                      'Unknown Farmer',
                 id: farmerId
             };
+            
+            console.log('Final farmer info:', farmerInfo);
             
             setFarmerDetails(prev => ({
                 ...prev,
@@ -233,7 +259,7 @@ export default function AvailableJobs() {
             });
             
             // Fetch farmer details for all unique farmer IDs
-            Promise.all(
+            await Promise.all(
                 Array.from(farmerIds).map(farmerId => fetchFarmerDetails(farmerId))
             );
         } catch (error) {
@@ -379,7 +405,7 @@ export default function AvailableJobs() {
                 
                 {/* Notification Bell */}
                 <div className="relative notification-dropdown">
-                    <button
+                    {/* <button
                         onClick={() => setShowNotifications(!showNotifications)}
                         className="relative p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-full transition-colors"
                     >
@@ -391,7 +417,7 @@ export default function AvailableJobs() {
                                 {unreadCount > 99 ? '99+' : unreadCount}
                             </span>
                         )}
-                    </button>
+                    </button> */}
 
                     {/* Notification Dropdown */}
                     {showNotifications && (

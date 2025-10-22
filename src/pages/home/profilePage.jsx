@@ -1,3 +1,4 @@
+// pages/profile/ProfilePage.jsx
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
@@ -6,15 +7,28 @@ import { toast } from 'react-hot-toast';
 import Header from '../../components/header';
 import { getUserProfilePictureUrl } from '../../utils/azureBackendForUsersApi';
 import { Link } from 'react-router-dom';
+import { LogOut } from "lucide-react";
 
 export default function ProfilePage() {
   const { user: currentUser, logout } = useAuth();
   const [profileData, setProfileData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [showDeactivateModal, setShowDeactivateModal] = useState(false);
+  
+  // 🌟 Rating State
+  const [rating, setRating] = useState(null);
+  const [reviewCount, setReviewCount] = useState(0);
 
   useEffect(() => {
     fetchProfile();
   }, []);
+
+  // After profile is loaded → fetch rating
+  useEffect(() => {
+    if (profileData) {
+      fetchRating();
+    }
+  }, [profileData]);
 
   const fetchProfile = async () => {
     if (!currentUser?.id) {
@@ -45,6 +59,34 @@ export default function ProfilePage() {
       }
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Inside ProfilePage component
+  const fetchRating = async () => {
+    if (!profileData || !['farmer', 'driver'].includes(profileData.role)) {
+      setRating(null);
+      setReviewCount(0);
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem('token');
+      const res = await apiClient.get(`/api/reviews/average/${profileData._id}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      if (res.data.success) {
+        setRating(res.data.rating);           // Can be null if no reviews
+        setReviewCount(res.data.reviewCount);
+      } else {
+        setRating(null);
+        setReviewCount(0);
+      }
+    } catch (error) {
+      console.error("Failed to fetch rating:", error);
+      setRating(null);
+      setReviewCount(0);
     }
   };
 
@@ -201,11 +243,22 @@ export default function ProfilePage() {
                     <div className="border border-gray-300 rounded-lg px-3 py-2 bg-gray-50">
                       <div className="flex items-center gap-1">
                         {[...Array(5)].map((_, i) => (
-                          <svg key={i} xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-yellow-400" viewBox="0 0 20 20" fill="currentColor">
+                          <svg 
+                            key={i} 
+                            xmlns="http://www.w3.org/2000/svg" 
+                            className={`h-5 w-5 ${i < Math.floor(rating || 0) ? 'text-yellow-400' : 'text-gray-300'}`} 
+                            viewBox="0 0 20 20" 
+                            fill="currentColor"
+                          >
                             <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.652a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.652a1 1 0 00-1.175 0l-3.976 2.652c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.652c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
                           </svg>
                         ))}
-                        <span className="ml-2 text-gray-700">4.8 / 5.0</span>
+                        <span className="ml-2 text-gray-700">
+                          {rating !== null 
+                            ? `${rating}/5.0 (${reviewCount} review${reviewCount !== 1 ? 's' : ''})` 
+                            : 'No reviews yet'
+                          }
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -280,12 +333,12 @@ export default function ProfilePage() {
                   <p><strong>District Assigned:</strong> {profileData.district}</p>
                 </div>
               )}
-
-              
             </div>
 
-            {/* Edit & Change Password Buttons */}
+            {/* Edit, Change Password & Deactivate Buttons */}
             <div className="px-6 py-4 bg-gray-50 border-t border-gray-200 flex flex-wrap gap-3 justify-end">
+
+              {/* Edit Profile Button */}
               <Link
                 to={
                   ['farmer', 'buyer', 'driver'].includes(profileData.role)
@@ -312,10 +365,90 @@ export default function ProfilePage() {
                 </svg>
                 Change Password
               </Link>
+
+              {/* Deactivate Account Button (Hidden for Admin) */}
+              {['farmer', 'buyer', 'driver', 'agriOfficer', 'admin'].includes(profileData.role) && (
+                <button
+                  type="button"
+                  onClick={() => setShowDeactivateModal(true)}
+                  className="inline-flex items-center bg-red-600 hover:bg-red-700 text-white text-sm py-2 px-4 rounded-lg transition-colors"
+                >
+                  <LogOut className="h-4 w-4 mr-1" />
+                  Deactivate Account
+                </button>
+              )}
             </div>
           </div>
         </main>
 
+        {/* === Deactivation Confirmation Modal === */}
+        {showDeactivateModal && (
+          <div 
+            className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+            onClick={() => setShowDeactivateModal(false)}
+          >
+            <div 
+              className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 mx-4"
+              onClick={(e) => e.stopPropagation()} // Prevent closing when clicking inside modal
+            >
+              <h3 className="text-lg font-bold text-gray-900 mb-4">Confirm Account Deactivation</h3>
+              <p className="text-gray-700 mb-6">
+                Are you sure you want to deactivate your account? This action <strong>cannot be undone</strong>.
+              </p>
+              <div className="flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowDeactivateModal(false)}
+                  className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      // First check if farmer has undelivered orders
+                      if (profileData.role === 'farmer') {
+                        const token = localStorage.getItem('token');
+                        const checkRes = await apiClient.get('/api/users/check-deactivation-eligibility', {
+                          headers: { Authorization: `Bearer ${token}` }
+                        });
+
+                        if (!checkRes.data.canDeactivate) {
+                          toast.error(checkRes.data.message || 'You have undelivered orders. Cannot deactivate.');
+                          setShowDeactivateModal(false);
+                          return;
+                        }
+                      }
+
+                      // Proceed with deactivation
+                      const token = localStorage.getItem('token');
+                      const res = await apiClient.post('/api/users/deactivate-account', {}, {
+                        headers: { Authorization: `Bearer ${token}` }
+                      });
+
+                      if (res.data.success) {
+                        toast.success(res.data.message);
+                        // Clear auth state
+                        localStorage.removeItem('token');
+                        // Close modal
+                        setShowDeactivateModal(false);
+                        // Redirect to homepage
+                        window.location.href = '/';
+                      }
+                    } catch (error) {
+                      toast.error(error.response?.data?.message || 'Deactivation failed. Try again.');
+                      setShowDeactivateModal(false);
+                    }
+                  }}
+                  className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors"
+                >
+                  Deactivate Account
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </>
   );
