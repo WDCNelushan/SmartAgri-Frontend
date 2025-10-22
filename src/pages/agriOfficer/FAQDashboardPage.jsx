@@ -452,7 +452,7 @@ const generatePDFReport = () => {
   return (
     <div className="min-h-screen bg-gradient-to-b from-green-50 to-white">
    
-      {/* 👇 ENHANCED MAIN NAV TABS — Bigger, Highlighted */}
+      {/* ENHANCED MAIN NAV TABS — Bigger, Highlighted */}
 <div className="bg-gradient-to-r from-green-50 to-white border-b border-green-200 shadow-sm px-6 py-4">
   <div className="max-w-7xl mx-auto">
     <nav className="flex space-x-6">
